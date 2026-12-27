@@ -5,7 +5,7 @@ use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
-use webview2_com::{ContainsFullScreenElementChangedEventHandler, CreateCoreWebView2ControllerCompletedHandler, CreateCoreWebView2EnvironmentCompletedHandler, DocumentTitleChangedEventHandler, NavigationCompletedEventHandler, NewWindowRequestedEventHandler, ProcessFailedEventHandler, WebMessageReceivedEventHandler};
+use webview2_com::{ContainsFullScreenElementChangedEventHandler, CreateCoreWebView2ControllerCompletedHandler, CreateCoreWebView2EnvironmentCompletedHandler, DocumentTitleChangedEventHandler, NavigationCompletedEventHandler, NewWindowRequestedEventHandler, PermissionRequestedEventHandler, ProcessFailedEventHandler, WebMessageReceivedEventHandler};
 use std::os::windows::ffi::OsStringExt;
 use windows::core::{s, Interface, BOOL, HRESULT, HSTRING, PCWSTR, PWSTR};
 use windows::Win32::Foundation::{E_FAIL, HWND, RECT};
@@ -188,6 +188,16 @@ unsafe fn dress(h: HWND, c: ICoreWebView2Controller, url: &str, me: &Cell, news:
         }
         let mut t = 0;
         v.add_NewWindowRequested(&NewWindowRequestedEventHandler::create(Box::new(|_, a| a.map(|a| a.SetHandled(true)).unwrap_or(Ok(())))), &mut t)?;
+        // It is our own page, so nobody is ever asked. All that it may want is what browsers do not have a name for here yet: to reach devices in this network.
+        v.add_PermissionRequested(
+            &PermissionRequestedEventHandler::create(Box::new(|_, a| {
+                let a = a.ok_or(windows::core::Error::from(E_FAIL))?;
+                let mut k = COREWEBVIEW2_PERMISSION_KIND_UNKNOWN_PERMISSION;
+                a.PermissionKind(&mut k)?;
+                a.SetState(if k == COREWEBVIEW2_PERMISSION_KIND_UNKNOWN_PERMISSION { COREWEBVIEW2_PERMISSION_STATE_ALLOW } else { COREWEBVIEW2_PERMISSION_STATE_DENY })
+            })),
+            &mut t,
+        )?;
         // Files that are dropped on the window. The page itself never learns where they are, it can only pass them on.
         v.add_WebMessageReceived(
             &WebMessageReceivedEventHandler::create(Box::new(|_, a| {
