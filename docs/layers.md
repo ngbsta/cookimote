@@ -3,29 +3,33 @@
 Which part knows what. The point of the borders: a new way to the PC, a phone app, a player or a theme is an addition, not a rewrite.
 
 ```
-        phone                                                PC
+        whoever controls a PC                                the PC that is controlled
   themes      web/themes/*/                            themes      web/themes/*/  (src/themes.rs)
-  screens     pad, typing, player, screen,             actions     media, stream, power, clip, files,
-              clip, more, phone (.js)                              touch, keys, devices, events
+  screens     on a phone: pad, typing, player,         actions     media, stream, power, clip, files,
+              screen, clip, more, phone (.js)                      touch, keys, devices, events, desk
+              on a PC: web/remote/
   core        web/core/: link, mirror,                 conversation  session.rs, asks.rs
               far, call, code, seal, known, retry
   ─────────────────────────────── docs/protocol.md ───────────────────────────────
   way         way.js  (at home)                        way         local/   (at home)
-              core/far.js  (from afar)                             remote/  (from afar)
+              core/far.js  (from afar, and                         remote/  (from afar, and
+              between two PCs)                                     between two PCs)
   platform    host, store, line, scan (.js)            Windows     win/  (mock/ in the tests)
 ```
+
+A PC can be either of the two. It is the same program on both sides, but the two halves know nothing of each other: what controls another PC is a page in a window of ours, and to the other PC it is what a phone is.
 
 ## The core
 
 `web/core/` is what everybody uses who controls a PC, whatever kind of device that is and whatever its screens look like: finding the PC, pairing, sealing, the conversation, unpacking and drawing the picture.
 It does not know where it runs. Nothing in it asks which platform this is; what is different somewhere is brought in from outside, in four small parts:
 
-| Part | What it does | In a page on a phone | In the little page |
-| --- | --- | --- | --- |
-| `host` | what only this platform can do: the whole screen, the clipboard, a tick under the finger, being seen or not | `web/host.js` | `door/browser.js` |
-| `store` | settings, the PCs that this device knows, their keys | `web/store.js` | `door/browser.js` |
-| `line` | carries the letters to the introduction service | not needed, the little page has connected already | `door/browser.js` |
-| camera | reads the QR code of a PC | `web/scan.js` | the same |
+| Part | What it does | In a page on a phone | In the little page | In our own windows on a PC |
+| --- | --- | --- | --- | --- |
+| `host` | what only this platform can do: the whole screen, the clipboard, a tick under the finger, being seen or not | `web/host.js` | `door/browser.js` | `web/own/program.js` |
+| `store` | settings, the PCs that this device knows, their keys | `web/store.js` | `door/browser.js` | the program (`mates` in the same file) |
+| `line` | carries the letters to the introduction service | not needed, the little page has connected already | `door/browser.js` | the program (`src/remote/line.rs`) |
+| camera | reads the QR code of a PC | `web/scan.js` | the same | not needed |
 
 What somebody sees of it is the business of the screens: they bring `view` ([link.js](../web/core/link.js) says what has to be in it).
 
@@ -34,6 +38,8 @@ What somebody sees of it is the business of the screens: they bring `view` ([lin
 - **`far.js`** is a way to the PC (see `way.js` below) over the internet and in the same house, **`call.js`** one attempt at it: the letters, the connection, the requests in it. **`seal.js`** seals the letters.
 - **`code.js`** gets an invitation out of the six digits. **`known.js`** is the list of PCs that this device knows, and reads invitations. **`retry.js`** says when the next attempt is due.
 
+Whatever is different from one kind of device to another is said by the screens when they ask for something, never by the core. `view` for example can say that nobody pays for the pictures (`free`): the window on a PC does, a phone
+does not.
 
 ## On the phone
 
@@ -55,16 +61,32 @@ What somebody sees of it is the business of the screens: they bring `view` ([lin
 The page is put together into one file by `src/pages.rs`. It needs nothing else, so it can just as well be shown from inside an app: `tests/test_protocol.py` opens it from a file, with either way.
 `tests/test_code.py` watches over these borders.
 
+## In a window on the PC
+
+The program shows its windows as pages, too. They lie in three folders, and only this program can open them: the address is on this PC alone (127.0.0.1), and a word in it is new with every start.
+
+- **`web/own/`** is what they have in common: `program.js` speaks to the program and brings `host`, `line` and the paired PCs (`mates`).
+- **`web/window/`** is the main window: the devices (`devices.js`), adding one (`add.js`), files (`files.js`), settings (`settings.js`), and what is asked and answered at the top (`window.js`). It uses the core for the six digits and to see
+  whether a PC is there.
+- **`web/remote/`** is the window with the screen of another PC, one for each. Its screens are built on the core as those of a phone are:
+  - `stage.js` puts the picture there: as large as the window allows, asked for with as many points as the window has, and which monitor.
+  - `pointer.js` draws the pointer of the other PC, `mouse.js` says what the mouse does, `keys.js` what the keyboard does. They only ever send; what they did is seen in the picture.
+  - `says.js` is the one word in the middle when there is no picture, and `bar.js` the bar at the top.
+  - `remote.js` puts them together and speaks to the program: what is remembered, what is in the list, when the window appears and goes.
+
 ## On the PC
 
 - **`link.rs`** says what a way to a phone is: something to speak into (`Out`), something to listen to (`In`), and which road it is.
 - **`local/`** is the web server for the home network: WebSocket, HTTP, the greeting with keys (`greet.rs`), the name in the network (`mdns.rs`). It answers private addresses only.
-- **`remote/`** is the way by the page on the internet, at home and away, see [remote.md](remote.md).
+- **`remote/`** is the way by the page on the internet, at home and away, see [remote.md](remote.md). Between two PCs it is the only one: `pairing.rs` is how they become each other's, and `line.rs` carries the letters of our own windows, at home
+  straight to the other PC.
 - **`session.rs`** is one connected phone. The same code turns its messages into actions, whichever way they came. **`asks.rs`** does the same for requests: files, clipboard, pictures.
-- **`devices.rs`** is the list of phones and their keys, **`nets.rs`** the list of networks and whether they are trusted, **`config.rs`** the settings file.
+- **`mates.rs`** is what is known of a paired PC besides: how this one gets there, and how its window was. It is kept in a file of its own (`pcs.json`). **`desk.rs`** decides which PC controls which: one at a time, and never in both directions.
+- **`devices.rs`** is the list of phones and PCs that may come here, and their keys, **`nets.rs`** the list of networks and whether they are trusted, **`config.rs`** the settings file.
 - **`media.rs`** decides which player counts, **`stream.rs`** what of the screen goes to which phone (`tiles.rs` what has changed, `jpeg.rs` and `cpu.rs` how it is packed, `thrift.rs` how much of it
   a phone gets that is not at home).
-- **`win/`** is everything that speaks to Windows, **`win/players/`** one file for each player ([players.md](players.md)). **`mock/`** offers the same functions to the tests on Linux: a pretend PC.
+- **`win/`** is everything that speaks to Windows, **`win/players/`** one file for each player ([players.md](players.md)). `win/web.rs` opens a page in a window, `win/ui.rs` holds the main one, `win/far.rs` those with the screens of other PCs,
+  `win/sign.rs` the small sign that says who controls this PC. **`mock/`** offers the same functions to the tests on Linux: a pretend PC.
   Nothing outside these two folders calls Windows.
 - **`log.rs`** writes down why something did not work, without anything that belongs to a person.
 

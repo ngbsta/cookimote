@@ -1,9 +1,9 @@
 # From anywhere
 
-How a phone reaches the PC, at home and from another network, and what keeps everybody else out.
+How a phone reaches the PC, at home and from another network, how one PC reaches another, and what keeps everybody else out.
 
 **A device that is paired can use the PC from anywhere, with everything it can do.** There is no switch for that and no permission of its own. Whoever should not have it any more is taken off the list
-*Paired devices*, in the window on the PC or on any other paired phone. It is out at that moment, and gets in from nowhere. So: if a phone is lost, take it off the list. It can only ask to come back, and
+*Devices*, in the window on the PC or on any other paired phone. It is out at that moment, and gets in from nowhere. So: if a phone is lost, take it off the list. It can only ask to come back, and
 then the window asks you.
 
 ## The idea
@@ -26,8 +26,19 @@ That works at home only.
 The camera of a phone opens the QR code in its browser, and an icon on the home screen hears nothing of that. So *New connection* on the little page reads the code itself: with the camera, or from a photo if the page gets none. What is in the code is
 treated like a link that somebody opens. The pictures stay on the phone, and the camera is only asked for when somebody presses *Scan the QR code*. The address in the home network has no https, and without that no browser gives a page the camera.
 
-*Use a code* in the window shows six digits. They are for a phone that cannot come by its camera, and can be typed on the little page as well as at the address in the home network. The
-phone has to be in the same house; from anywhere else the window asks, as it does with the QR code.
+Below the QR code the window shows six digits. They are for a phone that cannot come by its camera, and can be typed on the little page as well as at the address in the home network. The
+phone has to be in the same house; from anywhere else the window asks, as it does with the QR code. The digits are also what one PC types to be paired with another.
+
+## One PC and another
+
+With another PC it is the same way, only that there is no little page: the window of Cookimote on the one PC does what the page does on a phone, with the same code ([layers.md](layers.md)). It speaks to its own program, and that carries the sealed letters. If the
+two were in one house the last time, it brings them straight to the web server of the other PC. So at home two paired PCs find each other without the internet and without the introduction service. Only the first pairing needs both.
+
+- **Paired once, paired both ways.** Each of the two has a pair of keys of its own for the other one, so either can come to the other. Whoever takes the other one off his list takes both ways away, and the other PC does so too as soon as it hears of it.
+- **One at a time.** A PC is controlled by one other PC, and it cannot be controlled while it controls one itself. Whoever finds the place taken sees who has it, and can take over: that has to be pressed twice. Phones are not concerned.
+- **It shows.** As long as another PC is in control, a small sign stands on top of everything on the PC that is controlled. It says who that is and has a button that ends it, and it is in the picture that the other side sees, too. Then the other PC does
+  not come back by itself.
+- **It does not go to sleep meanwhile**, and neither does its screen. When the session is over, what is set in Windows counts again.
 
 ## What each part can see
 
@@ -72,7 +83,14 @@ then two, ten, an hour, six hours, a day. The PC forgets such phones after 90 da
 **The one in the middle.** The keys for the direct connection (the fingerprints of DTLS) travel in the sealed letters. Whoever runs or takes over the introduction service can keep the two apart, but cannot get between them,
 read along or change anything.
 
-**Keys that cannot be carried away.** On the phone the private key is made by the browser and never leaves it: no script can read it. On the PC it is locked with Windows' own protection for the user's account (DPAPI).
+**Keys that cannot be carried away.** On the phone the private key is made by the browser and never leaves it: no script can read it. On the PC it is locked with Windows' own protection for the user's account (DPAPI), and so are the keys with which it
+comes to other PCs (`pcs.json`). They leave the program only for a window of its own that is just open, over an address that exists on this PC alone and with a word that is new with every start.
+
+**The other PC is a guest here, not a master.** Whoever controls another PC opens a window onto it and nothing more: what comes back is a picture, a pointer and words. It cannot start a program here, open a file or reach another page, and its name is
+shown as text, whatever is in it. A PC that comes in is held to everything that counts for a phone: an invitation that works once, waiting after wrong attempts, a question when it is not in the house, no open port.
+
+**Letters at home.** The web server at home takes sealed letters of other PCs, on the port that it has anyway. It takes no more of them than the introduction service would, answers nobody whose letter does not open, and is shut on a network that was not said to be one's own.
+It has nothing to do with web pages: no browser can knock there.
 
 **The little page is the weak spot.** Whoever can change it can use the PCs of those who open it. So it is small, loads nothing from anywhere else (its content security policy forbids it), and is built from this repository. So it is
 as safe as the account that can write to this repository. It has an address of its own, because other pages under the same one could not read the keys, but they could use them. Until 3.0 it was at
@@ -138,7 +156,8 @@ GitHub Pages: 100 GB a month. The page and its icons weigh about 260 KB once, an
 
 Cloudflare Workers, free: 100,000 requests a day. A PC makes one whenever its line begins, and one for each code of six digits. A phone makes one for each connection, at home as well, one for six digits that are typed, and one for each other PC it knows whenever it
 has to show the list of them: it asks once who is there, not again and again. A message on a line counts a twentieth, and as long as the window of the PC is
-open it sends one every three minutes, because its code is a new one then. A line on which nobody says anything costs nothing. Counted (`tests/measure_service.py`): a connection takes one request and two messages, a few
+open it sends one every three minutes, because its code is a new one then. A line on which nobody says anything costs nothing. Two PCs in one house need none for a connection. In two houses it is one, and one more each time a window with a paired PC in its list looks whether that is
+there: when it is opened, and then once a minute at most for as long as somebody can see it. The code in the window goes away when nobody has touched it for a quarter of an hour, and at once when it cannot be seen. Counted (`tests/measure_service.py`): a connection takes one request and two messages, a few
 more if addresses are found late. A PC that is on all day, whose phone is opened 50 times and whose window is open for an hour, needs about 60 requests, so one day is enough for roughly 1,600 such PCs. With 150 times it
 is enough for about 600. If it is used up, new connections by the little page wait until midnight UTC, and the address at home goes on working. Nobody pays anything: there is no card on file.
 
