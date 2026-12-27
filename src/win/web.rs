@@ -35,6 +35,8 @@ pub enum Page {
     /// It wants the whole screen, or no longer.
     Whole(bool),
     Title(String),
+    /// These were dropped on it.
+    Files(Vec<PathBuf>),
 }
 /// There is no WebView2 on this PC, so trying again is of no use.
 pub const MISSING: &str = "WebView2";
@@ -208,10 +210,11 @@ unsafe fn dress(h: HWND, c: ICoreWebView2Controller, url: &str, me: &Cell, news:
             &mut t,
         )?;
         // Files that are dropped on the window. The page itself never learns where they are, it can only pass them on.
+        let tell = news.clone();
         v.add_WebMessageReceived(
-            &WebMessageReceivedEventHandler::create(Box::new(|_, a| {
+            &WebMessageReceivedEventHandler::create(Box::new(move |_, a| {
                 if let Some(l) = a.and_then(|a| dropped(&a).ok()) {
-                    super::shell::chosen(l);
+                    tell(Page::Files(l));
                 }
                 Ok(())
             })),

@@ -8,7 +8,7 @@ AUDIT = open(os.path.join(HERE, 'audit.js')).read()
 ALL = sorted(f[:-5] for f in os.listdir(os.path.join(ROOT, 'web', 'lang'))); LANGS = [a for a in sys.argv[1:] if a in ALL] or ALL
 OUT = next((a for a in sys.argv[1:] if os.path.isdir(a)), None); ONLY = next((a for a in sys.argv[1:] if a not in ALL and not os.path.isdir(a)), '')
 SIZES = [(1120, 674), (700, 440), (484, 310)]; WHOLE = (1920, 1080)
-LONG, SHORT = 'DESKTOP-7K2QF9L-Werkstatt Nord', 'Dizüstü'      # a name has 30 letters at most
+LONG, SHORT, FILE = 'DESKTOP-7K2QF9L-Werkstatt Nord', 'Dizüstü', 'Projektunterlagen_final_v7_wirklich_final_(2)_überarbeitet.docx'      # a name has 30 letters at most
 BASE = '''(o => {
   const M = (w, h, name) => ({ w, h, name, main: false });
   if (!window.first_) { window.first_ = true; send = () => {}; tryAgain = connect = () => {}; const c = $$('canvas', $('plane'))[0]; c.style.background = 'linear-gradient(160deg,#7fb6c4,#2f6f86 45%,#d7c19a 46%,#8f7a55)'; }
@@ -20,6 +20,7 @@ BASE = '''(o => {
   $('note').hidden = $('menu').hidden = true;
   $('far').className = o.whole ? 'full' + (o.peeks ? ' peeks' : '') : '';
   $('tip').hidden = !o.tip;
+  $('dropz').hidden = !o.drop;
   says.shut(''); says.blind('');
   says.state('on');
   if (o.off) { const p = performance.now; if (o.late) performance.now = () => p.call(performance) - 20000; says.state('wait', ''); performance.now = p; says.state(...o.off); }
@@ -38,6 +39,7 @@ def off(why, late=False, **k): return dict(off=['off', why, k], late=late)
 STATES = {
     'connected': dict(), 'a long name and four monitors': dict(name=LONG, mons=4), 'options': dict(menu=True, mons=2), 'options, and no sound': dict(menu=True, mute=True), 'a window of an administrator': dict(note=True),
     'the clipboard goes over': dict(note=['clipGoes']), 'files on it': dict(note=['clipFiles']), 'too much on it': dict(note=['clipBig', ['20.4 MB']]), 'it did not get there': dict(note=['clipNo']), 'it did not get here': dict(note=['clipNoIn']),
+    'files are held over it': dict(drop=True), 'a file goes': dict(note=['fGo', [FILE]]), 'a file is there': dict(note=['fThere', [FILE]]), 'a file did not go': dict(note=['fBad', [FILE]]),
     'a secret from there': dict(note=['secIn', [], dict(k='secInY')]), 'a secret from here': dict(ask=True),
     'it looks for it': dict(off=['wait', '']), 'locked': dict(shut='lock'), 'Windows asks': dict(shut='ask'), 'no screen': dict(blind='none'), 'no picture': dict(blind='other'),
     **{f'gone for {k}': off(k) for k in ('sleep', 'shut', 'again')}, 'ended over there': off('ended'), 'taken': off('taken', who=LONG), 'no longer paired': off('gone'), 'somebody is there': off('busy', who=LONG), 'it controls one itself': off('managing'),

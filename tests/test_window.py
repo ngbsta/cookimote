@@ -87,6 +87,7 @@ STATES = {
     'shutting down, connected': dict(devices=MANY, here=['ph'], more=dict(power=dict(do='timer', left=5100000))),
     'going to sleep, while it asks': dict(devices=MANY, here=['ph'], more=dict(power=dict(do='sleep', left=9000), **ask())),
     'which device?': dict(devices=MANY, here=['ph', 'tb'], more=dict(ask=dict(n=12, name=FILE, to=[dict(id='ph', name='iPhone', on=True), dict(id='tb', name=SOFA, tablet=True, on=True), dict(id='gr', name=GRAN, on=False)]))),
+    'which device, PCs as well?': dict(devices=MANY, here=['ph'], more=dict(ask=dict(n=1, name=FILE, to=[dict(id='ph', name='iPhone', on=True), dict(id='pc', name=DEPOT, pc=True, on=False, seen=1.798201e12), dict(id='p2', name='OFFICE-PC', pc=True, on=True)]))),
     'no device to send to': dict(more=dict(ask=dict(n=1, name=FILE, to=[]))),
     'files are held over it': dict(devices=MANY, here=['ph'], drop=1),
     # the rows of the devices
@@ -104,6 +105,7 @@ STATES = {
     'no files yet': dict(devices=MANY, here=['ph'], tab='files'),
     'files': dict(devices=MANY, here=['ph'], tab='files', more=dict(sends=[send(0, 'go', .423), send(1, 'wait'), send(2, 'wait', on=False), send(3, 'come'), send(4, 'there', 1)], came=[dict(id='c', name='IMG_4127.jpg', at=1.798201e12, **{'from': GRAN})])),
     'files that did not go': dict(devices=MANY, here=['ph'], tab='files', more=dict(sends=[send(i, s, n=1 + 11 * (i % 2)) for i, s in enumerate(('left', 'gone', 'changed', 'cloud'))])),
+    'files for another PC': dict(devices=MANY, here=['ph'], tab='files', more=dict(sends=[dict(send(0, 'go', .423), pc=True, to=DEPOT), dict(send(1, 'wait'), pc=True, to=DEPOT), dict(send(2, 'wait', on=False), pc=True, to=DEPOT), dict(send(3, 'full'), pc=True, to=DEPOT)])),
     # the settings
     'settings': dict(devices=MANY, here=['ph'], tab='set', more=dict(log=[dict(id=i, a=a, t=1.7982e12, n=1) for i, a in (('phone-on', ['iPhone']), ('pc-new', [DEPOT]), ('far-strict', [GRAN]), ('open-failed', ['spotify']), ('started', ['3.3.0']))])),
     'themes': dict(devices=MANY, here=['ph'], tab='set', click=['#worn']),

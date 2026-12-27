@@ -67,7 +67,6 @@ html.oven #tol .dev{background:linear-gradient(#efdfbd,#dcc598);box-shadow:inset
 html.oven #tol .dev:is(:hover,:focus-visible){background:linear-gradient(#f6e9cb,#e6d2a6)}
 html.oven #tol .dev:focus-visible{outline-color:#1f6d66;border-radius:14px}
 html.oven #tol .dev:not(.on) .dk{background:#5a3c2018}
-html.oven #dropz b{font:700 24px/1.2 Corben,Georgia,serif;color:#fdf0d2}
 html.oven #land :focus-visible:not(input){outline-color:#1f6d66}
 @media (max-height:565px){html.oven #digits{inset:32px 0}}
 @media (max-height:493px){html.oven #top{--h:25px;--qr:122px;padding-bottom:22px}html.oven #pc.told #top{--qr:86px}html.oven #digits{inset:22px 0}}

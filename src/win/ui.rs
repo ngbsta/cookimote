@@ -227,6 +227,7 @@ pub fn main() {
         for s in app().phones() {
             s.release();
         }
+        crate::files::give_up();
         tray(NIM_DELETE, None);
     }
     std::process::exit(0);
@@ -550,6 +551,7 @@ fn load(h: HWND) {
                 sys::open(&tab);
                 SetTimer(Some(host()), T_FREE, 10, None);
             }
+            Page::Files(l) => shell::chosen(l),
             Page::Whole(_) | Page::Title(_) => {}
         }
     });

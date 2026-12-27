@@ -50,6 +50,8 @@ pub struct Session {
     marks: Mutex<VecDeque<(u64, u32)>>,
     /// It has said goodbye.
     leaves: AtomicBool,
+    /// It is there for files and gets nothing else.
+    carries: AtomicBool,
 }
 /// Left, right, middle, back and forward.
 const BUTTONS: &str = "lrmxy";
@@ -68,6 +70,7 @@ impl Drop for Leave {
         stream::stop(s);
         s.out.kill();
         app().sessions.get().retain(|x| x.id != s.id);
+        send::dropped(s.id);
         app().media.wake();
         app().desk.left(s.id);
         if s.pc {
@@ -143,6 +146,47 @@ pub fn serve(ses: Arc<Session>, r: &mut dyn In, last: impl FnOnce() -> bool, ok:
     }
 }
 
+/// Another PC is connected for nothing but files. It hears what there is for it, and may hand something in: see files.rs and send.rs.
+pub fn carry(ses: Arc<Session>, r: &mut dyn In, last: impl FnOnce() -> bool, ok: Value) -> io::Result<()> {
+    struct Leave(Arc<Session>);
+    impl Drop for Leave {
+        fn drop(&mut self) {
+            self.0.out.kill();
+            app().carriers.get().retain(|x| x.id != self.0.id);
+            send::dropped(self.0.id);
+        }
+    }
+    {
+        // From here on it hears of every change, so nothing may change in between. And no key is taken back.
+        let _turn = app().turn();
+        if !last() {
+            return Ok(ses.dismiss("gone"));
+        }
+        ses.carries.store(true, Ordering::Relaxed);
+        app().carriers.get().push(ses.clone());
+        let mut v = json!({"t": "ok", "pc": plat::pc_name(), "addr": app().addresses(), "files": send::list(&ses)});
+        if let (Some(v), Value::Object(ok)) = (v.as_object_mut(), ok) {
+            v.extend(ok);
+        }
+        ses.out.json(&v);
+    }
+    let _leave = Leave(ses.clone());
+    let _awake = plat::Awake::new();
+    log::line("phone", &format!("{} is here for files, {}", log::who(&ses.device), ses.road().name()));
+    r.patience(Duration::from_secs(20))?;
+    while let Some(m) = r.next()? {
+        let Msg::Text(t) = m else { continue };
+        if ses.out.dead() || t == r#"{"t":"leave"}"# {
+            break;
+        }
+        if t.starts_with('p') {
+            ses.out.text(&t);
+        } else if let Some(v) = serde_json::from_str::<Value>(&t).ok().filter(|v| v["t"] == "file") {
+            send::said(&ses, v["id"].as_str().unwrap_or(""), v["do"].as_str().unwrap_or(""));
+        }
+    }
+    Ok(())
+}
 /// Shows on this PC which other one controls it.
 fn sign() {
     let name = app().desk.by().and_then(|id| app().device(&id)).map(|d| d.name);
@@ -176,11 +220,14 @@ impl Session {
         self.out.close();
     }
     pub fn new(out: Arc<dyn Out>, device: &str, token: String, cover: String) -> Arc<Session> {
-        Arc::new(Session { id: app().id(), out, device: device.into(), token, cover, road: AtomicU8::new(0), icon: Mutex::default(), at: Mutex::default(), used: AtomicU64::new(0), ms: AtomicU32::new(0), mon: AtomicUsize::new(0), held: Mutex::default(), keys: Mutex::default(), locks: Mutex::default(), barred: Mutex::default(), since: Instant::now(), pc: app().device(device).is_some_and(|d| d.pc.is_some()), shut: Mutex::default(), view: Default::default(), tells: AtomicBool::new(false), marks: Mutex::default(), leaves: AtomicBool::new(false) })
+        Arc::new(Session { id: app().id(), out, device: device.into(), token, cover, road: AtomicU8::new(0), icon: Mutex::default(), at: Mutex::default(), used: AtomicU64::new(0), ms: AtomicU32::new(0), mon: AtomicUsize::new(0), held: Mutex::default(), keys: Mutex::default(), locks: Mutex::default(), barred: Mutex::default(), since: Instant::now(), pc: app().device(device).is_some_and(|d| d.pc.is_some()), shut: Mutex::default(), view: Default::default(), tells: AtomicBool::new(false), marks: Mutex::default(), leaves: AtomicBool::new(false), carries: AtomicBool::new(false) })
     }
     /// Whether it is another PC.
     pub fn is_pc(&self) -> bool {
         self.pc
+    }
+    pub fn carries(&self) -> bool {
+        self.carries.load(Ordering::Relaxed)
     }
     /// What it is called right now: names can change while it is connected.
     pub fn name(&self) -> String {

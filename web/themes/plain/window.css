@@ -29,5 +29,3 @@ html.plain #skins .i{color:var(--yel)}
 html.plain .dn input{font-weight:600}
 html.plain .dev.goes .dn span{color:var(--yel)}
 html.plain #tol .dev{border-radius:14px}
-html.plain #dropz::before{background:var(--bg);opacity:.94}
-html.plain #dropz>div{border:2px dashed #7c7c7c;border-radius:24px}

@@ -4,6 +4,7 @@
 mod app;
 mod asks;
 mod before;
+mod carry;
 mod clip;
 mod config;
 mod cpu;
@@ -58,6 +59,7 @@ pub fn start(dir: std::path::PathBuf, old: Option<std::path::PathBuf>) -> std::i
     util::forever("power", 256, || app::app().power.run())?;
     util::forever("nets", 256, || app::app().nets.run())?;
     remote::start()?;
+    files::tidy();
     if util::test_switch("COOKIMOTE_MDNS").as_deref() != Some("0") {
         util::forever("name", 256, local::mdns::run)?;
     }

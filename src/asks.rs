@@ -53,8 +53,14 @@ pub fn answer(a: Ask) -> Option<Answer> {
         Some(s) => f(&s, a),
         None => Answer::no(403, ""),
     };
+    // Nobody sees that such a PC is connected, so it does not get to see anything either.
+    if a.from.as_ref().is_some_and(|s| s.carries()) && !matches!(a.path, "/up" | "/get") {
+        return Some(Answer::no(403, ""));
+    }
     Some(match (a.post, a.path) {
         (true, "/up") => known(a, files::receive),
+        // How much of a file from another PC is here already.
+        (false, "/up") => known(a, |s, a| files::piece(&s.device, a, &|| false)),
         (true, "/clip") => known(a, clip::receive),
         (false, "/clip") => known(a, clip::give),
         (false, "/get") => known(a, send::piece),

@@ -92,14 +92,16 @@ const says = (() => {
       });
     },
     /* A word that leaves the picture where it is, with a button if there is something to be done about it: { k, go }. Without a word the last one goes. */
-    note(k, a = [], button = null) {
+    note(k, a = [], button = null) { this.text(k && t(k, ...a), button); },
+    /* The same in words that come from the program. */
+    text(words, button = null) {
       clearTimeout(noted);
       const hide = () => { $('note').hidden = true; };
-      $('notet').textContent = k && t(k, ...a);
+      $('notet').textContent = words;
       $('notea').textContent = button && t(button.k);
       $('notea').hidden = !button;
       $('notea').onclick = () => { hide(); keys.focus(); button.go(); };
-      $('note').hidden = !k;
+      $('note').hidden = !words;
       noted = setTimeout(hide, button ? 14000 : 8000);
     },
   };

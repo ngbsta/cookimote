@@ -105,17 +105,20 @@ fn plain(s: &str) -> String {
 fn core() -> Vec<String> {
     vec![web!("own/program.js"), web!("core/seal.js"), web!("core/code.js"), web!("core/call.js"), web!("core/known.js")]
 }
-/// A page in one of our own windows. It knows where the servers are that tell a PC its address, and what this PC speaks with others.
-fn own(html: String, css: &[String], js: &[String], start: String, part: &str, theme: &Theme) -> Page {
+/// They know where the servers are that tell a PC its address, and what this PC speaks with others.
+fn filled(s: &str) -> String {
     let stun: Vec<String> = crate::remote::places().map(|p| p.stun.iter().map(|s| format!("stun:{s}")).collect()).unwrap_or_default();
-    let fill = |s: &String| s.replace("/*STUN*/[]", &serde_json::json!(stun).to_string()).replace("/*MATE*/0", &crate::mates::TALK.to_string()).replace("%NUMBER%", env!("BUILD_NUMBER"));
-    build(html, css, &js.iter().map(fill).collect::<Vec<_>>(), &fill(&start), part, theme, false)
+    s.replace("/*STUN*/[]", &serde_json::json!(stun).to_string()).replace("/*MATE*/0", &crate::mates::TALK.to_string()).replace("%NUMBER%", env!("BUILD_NUMBER"))
+}
+/// A page in one of our own windows.
+fn own(html: String, css: &[String], js: &[String], start: String, part: &str, theme: &Theme) -> Page {
+    build(html, css, &js.iter().map(|s| filled(s)).collect::<Vec<_>>(), &filled(&start), part, theme, false)
 }
 /// The main window.
 pub fn pc() -> Arc<Page> {
     kept("window", |t| {
         let css = [web!("base.css"), web!("own/own.css"), web!("window/window.css"), web!("theme.css")];
-        let js = [vec![web!("shared.js"), web!("words.js"), web!("store.js"), web!("theme.js")], core(), vec![web!("window/add.js"), web!("window/devices.js"), web!("window/files.js"), web!("window/settings.js")]].concat();
+        let js = [vec![web!("shared.js"), web!("words.js"), web!("store.js"), web!("theme.js")], core(), vec![web!("window/add.js"), web!("window/devices.js"), web!("window/files.js"), web!("window/settings.js"), web!("own/drop.js")]].concat();
         own(web!("window/window.html"), &css, &js, web!("window/window.js"), "window", t)
     })
 }
@@ -124,10 +127,18 @@ pub fn pc() -> Arc<Page> {
 pub fn far() -> Arc<Page> {
     kept("remote", |t| {
         let css = [web!("base.css"), web!("own/own.css"), web!("remote/remote.css"), web!("theme.css")];
-        let line = vec![web!("core/far.js"), web!("core/retry.js"), web!("core/link.js"), web!("core/mirror.js"), web!("core/sound.js"), web!("core/clip.js"), web!("own/clip.js")];
+        let line = vec![web!("core/far.js"), web!("core/retry.js"), web!("core/link.js"), web!("core/mirror.js"), web!("core/sound.js"), web!("core/clip.js"), web!("own/clip.js"), web!("own/carry.js"), web!("own/drop.js")];
         let screens = vec![web!("remote/order.js"), web!("remote/stage.js"), web!("remote/pointer.js"), web!("remote/mouse.js"), web!("remote/clips.js"), web!("remote/keys.js"), web!("remote/bar.js"), web!("remote/says.js")];
         let js = [vec![web!("shared.js"), web!("words.js"), web!("store.js"), web!("theme.js")], core(), line, screens].concat();
         own(web!("remote/remote.html"), &css, &js, web!("remote/remote.js"), "remote", t)
+    })
+}
+
+/// A page that nobody sees and that only carries files to another PC and back, see src/carry.rs. It has neither words nor looks.
+pub fn unseen() -> Arc<Page> {
+    kept("unseen", |_| {
+        let js = [core(), vec![web!("core/far.js"), web!("core/link.js"), web!("own/carry.js"), web!("own/unseen.js")]].concat().concat();
+        Page::new(&format!("<!doctype html><meta charset=\"utf-8\"><title>{}</title><script>{}</script>", crate::app::NAME, filled(&js)))
     })
 }
 

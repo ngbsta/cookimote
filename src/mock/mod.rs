@@ -215,6 +215,13 @@ pub fn close_far(id: &str, now: bool) {
         app().far_say(id, &json!({"t": "leave"}));
     }
 }
+/// A page that nobody sees, see carry.rs.
+pub fn open_unseen(id: &str) {
+    PC.get().note(json!({"unseen": id}));
+}
+pub fn close_unseen(id: &str) {
+    PC.get().note(json!({"unseen": id, "do": "close"}));
+}
 pub fn small_far(id: &str) {
     PC.get().note(json!({"far": id, "do": "small"}));
 }
@@ -605,7 +612,9 @@ pub fn test(path: &str, q: &Request) -> String {
     if path == "/test/send" {
         // Chosen in the Explorer.
         let l: Vec<String> = serde_json::from_str(q.q("j")).unwrap_or_default();
-        crate::send::these(l.into_iter().map(PathBuf::from).collect());
+        let l = l.into_iter().map(PathBuf::from).collect();
+        // Dropped on the window with that PC's screen, or anywhere else.
+        if q.q("to").is_empty() { crate::send::these(l) } else { crate::send::drop_on(q.q("to"), l) }
     }
     if path == "/test/set" {
         let v: Value = serde_json::from_str(q.q("j")).unwrap_or_default();

@@ -161,6 +161,7 @@ If it breaks before `kept` has arrived, the first one does not know whether the 
 | Kind | Text |
 | --- | --- |
 | `offer` | as from a phone, and `"mate":2`. `"take":true`: whoever controls that PC now has to go, because somebody wants that |
+| `offer` | `{…,"carry":true}`: only for files, see [below](#files-between-two-pcs). None of the three answers below comes to this |
 | `offer` | `{…,"look":true}`: only the question whether it is there. Answer: `{"here":true,"mate":2}`, or `{"no":"gone"}` |
 | `offer` | `{…,"gone":true}`: we have taken you off our list. No answer; it is off there as well then |
 
@@ -288,7 +289,23 @@ There are two ways to fetch them.
 - **By the browser itself**, at home only: `at + "/get/" + key + "/" + N + "/" + any name`, as large as it may be, and in parts (`Range`) if it goes on after a break. `all` instead of N: all of them in one zip file. `?see=1` shows a photo,
   `?keep=1` is for Safari, which shows a PDF in the place of the page unless its kind is unknown, `?page=1` is a small page that leads to the file. The address opens nothing else, works for this phone alone and for a day at most.
 
-409: the PC is still getting it from the cloud. 423: another program holds it, so try again. 404 and 410: it is over.
+409: the PC is still getting it from the cloud, or another connection carries it already (`goes`, only between two PCs). 423: another program holds it, so try again. 404 and 410: it is over.
+
+## Files between two PCs
+
+Either of them can have something for the other, whichever of the two has called. What the one that was called has comes as above: `files` says what there is, and the caller fetches it in pieces and says `got`. What the
+caller has goes the other way with `POST /up`, which between two PCs has some more to say, so that a large file can go on where it was when the connection broke:
+
+| | |
+| --- | --- |
+| `GET /up?k=KEY&all=BYTES` | how much of it is there already: `{"at":BYTES}`. Or `{"name":NAME}`: all of it, and this is what it is called there. `KEY` is new with everything that is sent |
+| `POST /up?n=NAME&k=KEY&all=BYTES&from=BYTE` | the rest of it. Answered by `{"name":NAME}` once it is complete. 409: it belongs elsewhere, `at` says where. 507: the disk is full |
+| `POST /up?k=KEY&drop=1` | nobody wants it any more. What is there of it is thrown away |
+
+Half a file waits for a quarter of an hour, under a name that nobody takes for a file. It gets its own once it is complete.
+
+If neither of the two has a window with the screen of the other, whoever has something calls all the same, with `"carry":true` in the letter. Such a connection is there for files and for nothing else: the first message only says what the PC is
+called and what files it has, everything else that is said there does not count, nobody's place is taken by it, and no sign appears. A connection for a window puts an end to it, and takes over what it carried.
 
 ## The live screen
 

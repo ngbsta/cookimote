@@ -1,5 +1,5 @@
-//! Files from this PC to a phone. Somebody has chosen them here, for one device, and they wait until it takes them. A phone never sees what else there
-//! is on this PC: it hears the names of what was chosen for it, without the folders, and can ask for nothing but that.
+//! Files from this PC to a phone or to another PC. Somebody has chosen them here, for one device, and they wait until it takes them. Nobody there sees what else there is on this PC: a device
+//! hears the names of what was chosen for it, without the folders, and can ask for nothing but that. How they get to another PC says carry.rs.
 //! Nothing of this is written down anywhere, and after a day at the latest nobody can take anything any more.
 use crate::app::app;
 use crate::asks::{Answer, Ask};
@@ -35,7 +35,7 @@ pub enum State {
     There,
     /// The phone did not want it, or did not come for a day.
     Left,
-    /// It cannot be sent any more: the file is "gone", has "changed", or did not come out of the "cloud".
+    /// It cannot be sent any more: the file is "gone", has "changed", or did not come out of the "cloud". Or the disk of the other PC is "full".
     Bad(&'static str),
 }
 impl State {
@@ -114,6 +114,8 @@ struct Now {
     last: Instant,
     told: Instant,
     end: Option<Instant>,
+    /// Which connection carries it to another PC: there may be more than one between the two, and nothing goes twice.
+    by: u64,
     /// Where the phone was when it began to fetch: address and network card. A browser goes on with a download long after the page that asked for it was put aside.
     from: Vec<(IpAddr, Option<String>)>,
 }
@@ -184,17 +186,18 @@ pub fn these(files: Vec<PathBuf>) {
         }
     }
 }
-/// Who comes into question: whoever is connected, the one that used the PC last first. If nobody is, everybody on the list.
+/// Who comes into question: the phones that are connected, the one that used the PC last first, or all of them if none is. And always the other PCs: they need nobody there who takes it.
 fn candidates() -> Vec<(String, bool)> {
     let a = app();
-    let mut l: Vec<(u64, String)> = a.phones().iter().filter(|s| !s.device.is_empty() && !s.is_pc()).map(|s| (s.used(), s.device.clone())).collect();
-    let on = !l.is_empty();
-    if !on {
-        l = a.cfg.get().devices.iter().filter(|d| d.pc.is_none()).map(|d| (d.seen, d.id.clone())).collect();
+    let mut l: Vec<(bool, u64, String)> = a.phones().iter().filter(|s| !s.device.is_empty() && !s.is_pc()).map(|s| (true, s.used(), s.device.clone())).collect();
+    let some = !l.is_empty();
+    l.extend(a.cfg.get().devices.iter().filter(|d| d.pc.is_some() || !some).map(|d| (false, d.seen, d.id.clone())));
+    for c in &mut l {
+        c.0 |= crate::carry::is_near(&c.2);
     }
     l.sort_by(|a, b| b.cmp(a));
     let mut o: Vec<(String, bool)> = Vec::new();
-    for (_, id) in l {
+    for (on, _, id) in l {
         if !o.iter().any(|x| x.0 == id) {
             o.push((id, on));
         }
@@ -216,6 +219,23 @@ pub fn first(device: &str) {
         choose(Some(device));
     }
 }
+/// Files that were dropped on the window with that PC's screen: there is no question whom they are for. What cannot be sent is said in that window.
+pub fn drop_on(device: &str, files: Vec<PathBuf>) {
+    let n = files.len();
+    let l: Vec<PathBuf> = files.into_iter().filter(|f| f.is_file()).take(MOST + 1).collect();
+    let many = MOST.to_string();
+    let says = |id: &str, args: &[&str]| app().far_say(device, &json!({"t": "says", "v": crate::lang::tray(app().lang(), id, args)}));
+    if l.len() > MOST {
+        return says("send-many", &[&many]);
+    }
+    if l.is_empty() {
+        return says("send-folder", &[]);
+    }
+    if l.len() < n {
+        says("send-folders", &[]);
+    }
+    start(device, l, false);
+}
 /// What has to be said on the PC. The window shows it if it is open. Otherwise the icon beside the clock says it, or the window comes up for it.
 fn tell_here(id: &str, args: &[&str], loud: bool) {
     app().event(id, args);
@@ -234,7 +254,7 @@ fn start(device: &str, files: Vec<PathBuf>, asked: bool) -> Option<Arc<Sending>>
         .collect();
     let far: Vec<PathBuf> = files.iter().filter(|t| plat::in_cloud(&t.path)).map(|t| t.path.clone()).collect();
     let state = if far.is_empty() { State::Waiting } else { State::Coming };
-    let now = Now { device: device.into(), state, done: vec![Sent::default(); files.len()], whole: Default::default(), busy: 0, last: Instant::now(), told: Instant::now(), end: None, from: Vec::new() };
+    let now = Now { device: device.into(), state, done: vec![Sent::default(); files.len()], whole: Default::default(), busy: 0, last: Instant::now(), told: Instant::now(), end: None, by: 0, from: Vec::new() };
     let s = Arc::new(Sending { id: random_text::<12>(), key: random_text::<32>(), files, made: Instant::now(), at: crate::util::unix_ms(), asked, now: Mutex::new(now) });
     if s.files.is_empty() {
         return None;
@@ -254,9 +274,10 @@ fn start(device: &str, files: Vec<PathBuf>, asked: bool) -> Option<Arc<Sending>>
         });
     }
     let here = app().phones().iter().any(|p| p.device == device);
-    if !here {
-        let name = app().device(device).map(|d| d.name).unwrap_or_default();
-        tell_here("send-later", &[&name, &s.title()], false);
+    let to = app().device(device);
+    // Another PC may well be there although there is no connection. If it is not, carry.rs says so.
+    if !here && to.as_ref().is_some_and(|d| d.pc.is_none()) {
+        s.later();
     }
     tell(device);
     watch();
@@ -277,6 +298,7 @@ fn watch() {
                 s.rest();
             }
         }
+        crate::carry::again();
         if !l.iter().any(|s| s.alive()) {
             *app().sends.guard.get() = false;
             return;
@@ -317,6 +339,11 @@ pub fn merge(from: &str, into: &str) {
 impl Sending {
     pub fn device(&self) -> String {
         self.now.get().device.clone()
+    }
+    /// It cannot go right now, and somebody here should know that.
+    pub fn later(&self) {
+        let name = app().device(&self.device()).map(|d| d.name).unwrap_or_default();
+        tell_here("send-later", &[&name, &self.title()], false);
     }
     pub fn state(&self) -> State {
         self.now.get().state
@@ -426,7 +453,7 @@ impl Sending {
     /// It was fetched only in part, and nobody goes on with it. So it waits again.
     fn rest(&self) {
         let mut n = self.now.get();
-        if n.state == State::Going && n.busy == 0 && n.last.elapsed() > Duration::from_secs(30) {
+        if n.state == State::Going && n.busy == 0 && n.by == 0 && n.last.elapsed() > Duration::from_secs(30) {
             n.state = State::Waiting;
             drop(n);
             tell(&self.device());
@@ -494,9 +521,10 @@ impl Sending {
 fn tell(device: &str) {
     {
         let _turn = app().turn();
-        app().phones().iter().filter(|s| s.device == device).for_each(|s| s.out.json(&json!({"t": "files", "l": list(s)})));
+        app().ends(device).iter().for_each(|s| s.out.json(&json!({"t": "files", "l": list(s)})));
     }
     app().windows_changed();
+    crate::carry::look(device);
 }
 /// What there is for the phone, the newest first. Where others can listen, the address is covered.
 pub fn list(to: &Session) -> Vec<Value> {
@@ -533,7 +561,7 @@ pub fn window() -> Value {
             let id = s.device();
             let d = app().device(&id);
             let p = s.part(&s.now.get());
-            json!({"id": s.id, "at": s.at, "to": d.as_ref().map(|d| d.name.as_str()), "tablet": d.as_ref().is_some_and(|d| d.tablet), "on": here.iter().any(|x| x.device == id), "n": s.files.len(), "name": s.files[0].name, "size": s.size(), "s": s.state().name(), "p": p})
+            json!({"id": s.id, "at": s.at, "to": d.as_ref().map(|d| d.name.as_str()), "tablet": d.as_ref().is_some_and(|d| d.tablet), "pc": d.as_ref().is_some_and(|d| d.pc.is_some()), "on": here.iter().any(|x| x.device == id) || crate::carry::is_near(&id), "n": s.files.len(), "name": s.files[0].name, "size": s.size(), "s": s.state().name(), "p": p})
         })
         .collect()
 }
@@ -544,7 +572,7 @@ pub fn question() -> Value {
         (o.len(), o.first().and_then(|f| f.file_name()).map(|n| n.to_string_lossy().into_owned()))
     };
     let Some(name) = first else { return Value::Null };
-    let to: Vec<Value> = candidates().iter().filter_map(|(id, on)| app().device(id).map(|d| json!({"id": id, "name": d.name, "tablet": d.tablet, "on": on, "seen": d.seen}))).collect();
+    let to: Vec<Value> = candidates().iter().filter_map(|(id, on)| app().device(id).map(|d| json!({"id": id, "name": d.name, "tablet": d.tablet, "pc": d.pc.is_some(), "on": on, "seen": d.seen}))).collect();
     json!({"n": n, "name": name, "to": to})
 }
 /// What a phone says about something that is meant for it: it takes it now, has it, puts it off, or does not want it.
@@ -586,28 +614,111 @@ pub fn copied(to: &Session, files: Vec<PathBuf>) -> Option<String> {
     start(&to.device, l, true).map(|s| s.id.clone())
 }
 
-/// A piece of a file, for a page that puts it together itself: how phones that are not at home get theirs.
+/// A piece of a file, for a page that puts it together itself: how phones that are not at home get theirs, and other PCs.
 pub fn piece(to: &Arc<Session>, a: Ask) -> Answer {
-    let Some(s) = find(a.q("id")).filter(|s| s.device() == to.device && s.alive()) else { return Answer::no(410, "left") };
-    if s.state() == State::Coming {
-        return Answer::no(409, "come");
+    match find(a.q("id")).filter(|s| s.device() == to.device && s.alive()) {
+        Some(s) => s.cut(&a, if to.is_pc() { to.id } else { 0 }),
+        None => Answer::no(410, "left"),
     }
-    let num = |k: &str| a.q(k).parse::<u64>().unwrap_or(0);
-    let (i, from, n) = (num("i") as usize, num("from"), num("n").min(PIECE));
-    let mut f = match s.open(i) {
-        Ok(f) => f,
-        Err(why) => return Answer::no(if why == "locked" { 423 } else { 410 }, why),
-    };
-    let mut body = Vec::with_capacity(n as usize);
-    if f.seek(SeekFrom::Start(from)).and_then(|_| f.by_ref().take(n).read_to_end(&mut body)).is_err() || body.len() as u64 != n.min(s.files[i].size.saturating_sub(from)) {
-        return Answer::no(423, "locked");
-    }
-    // Looking at a small picture in advance is not taking it.
-    if a.q("look").is_empty() {
-        s.got(Some(i), from, from + body.len() as u64);
-    }
-    Answer { code: 200, kind: "application/octet-stream", body, keep: crate::asks::Keep::Never }
 }
+/// The same for a page of our own, which carries it to another PC. It says itself which one it is.
+pub fn mine(a: Ask) -> Answer {
+    match find(a.q("id")).filter(|s| s.alive()) {
+        Some(s) => s.cut(&a, a.q("by").parse().unwrap_or(0)),
+        None => Answer::no(410, "left"),
+    }
+}
+impl Sending {
+    fn cut(&self, a: &Ask, by: u64) -> Answer {
+        if self.state() == State::Coming {
+            return Answer::no(409, "come");
+        }
+        if by > 0 && !self.held(by) {
+            return Answer::no(409, "goes");
+        }
+        let num = |k: &str| a.q(k).parse::<u64>().unwrap_or(0);
+        let (i, from, n) = (num("i") as usize, num("from"), num("n").min(PIECE));
+        let mut f = match self.open(i) {
+            Ok(f) => f,
+            Err(why) => return Answer::no(if why == "locked" { 423 } else { 410 }, why),
+        };
+        let mut body = Vec::with_capacity(n as usize);
+        if f.seek(SeekFrom::Start(from)).and_then(|_| f.by_ref().take(n).read_to_end(&mut body)).is_err() || body.len() as u64 != n.min(self.files[i].size.saturating_sub(from)) {
+            return Answer::no(423, "locked");
+        }
+        // Looking at a small picture in advance is not taking it.
+        if a.q("look").is_empty() {
+            self.got(Some(i), from, from + body.len() as u64);
+        }
+        Answer { code: 200, kind: "application/octet-stream", body, keep: crate::asks::Keep::Never }
+    }
+    /// Whether this connection carries it. If none does, it is this one from now on.
+    fn held(&self, by: u64) -> bool {
+        let mut n = self.now.get();
+        if n.by == 0 {
+            n.by = by;
+        }
+        n.by == by
+    }
+}
+
+// ---- to another PC ----
+
+/// What waits for it, the oldest first, for a page of ours that is connected to it.
+pub fn for_pc(device: &str) -> Vec<Value> {
+    let l = app().sends.all.get().clone();
+    let of = |s: &Arc<Sending>| json!({"id": s.id, "s": s.state().name(), "name": s.title(), "f": s.files.iter().map(|t| json!([t.name, t.size])).collect::<Vec<_>>()});
+    l.iter().rev().filter(|s| s.device() == device && matches!(s.state(), State::Waiting | State::Going)).map(of).collect()
+}
+/// It takes longer than somebody may think who has just sent something there.
+pub fn later(device: &str) {
+    let l = app().sends.all.get().clone();
+    if let Some(s) = l.iter().find(|s| s.device() == device && s.waits()) {
+        s.later();
+    }
+}
+/// The other PCs for which something waits.
+pub fn wanted() -> Vec<String> {
+    let l = app().sends.all.get().clone();
+    let mut o: Vec<String> = l.iter().filter(|s| matches!(s.state(), State::Waiting | State::Going)).map(|s| s.device()).filter(|d| app().device(d).is_some_and(|d| d.pc.is_some())).collect();
+    o.dedup();
+    o
+}
+/// A connection has ended. What it carried waits for the next one.
+pub fn dropped(by: u64) {
+    let l = app().sends.all.get().clone();
+    for s in &l {
+        let mut n = s.now.get();
+        if by == 0 || n.by != by {
+            continue;
+        }
+        n.by = 0;
+        if n.state == State::Going {
+            n.state = State::Waiting;
+            drop(n);
+            tell(&s.device());
+        }
+    }
+}
+/// What our own page says about something that it carries: everything is there ("got"), or it cannot go there.
+pub fn carried(id: &str, what: &str) {
+    let Some(s) = find(id) else { return };
+    match what {
+        "got" => {
+            s.set(State::There);
+            s.now.get().end = None;
+            crate::carry::moved(&s.device());
+        }
+        "full" => s.set(State::Bad("full")),
+        // Not now, for whatever reason.
+        "back" => {
+            let by = s.now.get().by;
+            dropped(by);
+        }
+        _ => {}
+    }
+}
+
 /// A small picture of a photo or a film.
 pub fn thumb(to: &Arc<Session>, a: Ask) -> Answer {
     let s = find(a.q("id")).filter(|s| s.device() == to.device && s.alive());

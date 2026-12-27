@@ -25,3 +25,8 @@
 .sw.on::before,.sw.on .ck{transform:translateX(21px)}
 /* the colours of the frame around a window, as in theme.json */
 :root{--bar:#152151;--edge:#2a3a72;--bart:#aab8de}
+/* ---- files are held over the window ---- */
+#dropz{position:absolute;inset:0;z-index:9;display:grid;padding:16px;overflow:hidden}
+#dropz::before{content:"";position:absolute;inset:0;background:var(--night);opacity:.87}
+#dropz>div{position:relative;display:grid;place-content:center;justify-items:center;gap:10px;border:3px dashed var(--moon);border-radius:26px;pointer-events:none}
+#dropz b{font-size:26px}

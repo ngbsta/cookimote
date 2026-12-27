@@ -130,10 +130,6 @@ button.dev:focus-visible{outline-offset:-2px;border-radius:12px}
 #tol .dev:focus-visible{outline:2.5px solid var(--milk);outline-offset:-2.5px;border-radius:18px}
 
 /* ---- files that are held over the window ---- */
-#dropz{position:absolute;inset:0;z-index:9;display:grid;padding:16px;overflow:hidden}
-#dropz::before{content:"";position:absolute;inset:0;background:var(--night);opacity:.87}
-#dropz>div{position:relative;display:grid;place-content:center;justify-items:center;gap:10px;border:3px dashed var(--moon);border-radius:26px;pointer-events:none}
-#dropz b{font-size:26px}
 #gone{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;font-size:18px}
 
 /* ---- a TV at 200% leaves less room than the window wants ---- */

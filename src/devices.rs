@@ -351,6 +351,7 @@ impl App {
         };
         self.end_window(id, "gone", "");
         crate::send::forget(|d| d == id);
+        plat::close_unseen(id);
         Some(d)
     }
     /// Starts over: every phone has to pair again.
@@ -371,14 +372,17 @@ impl App {
             self.cut_off(|_| true);
             all
         };
-        all.iter().for_each(|d| self.end_window(&d.id, "gone", ""));
+        for d in &all {
+            self.end_window(&d.id, "gone", "");
+            plat::close_unseen(&d.id);
+        }
         crate::send::forget(|_| true);
         self.save();
         self.event("new-key", &[]);
         all.iter().for_each(part);
     }
     fn cut_off(&self, who: impl Fn(&crate::session::Session) -> bool) {
-        self.phones().iter().filter(|s| who(s)).for_each(|s| s.dismiss("gone"));
+        self.phones().iter().chain(self.carriers.get().iter()).filter(|s| who(s)).for_each(|s| s.dismiss("gone"));
     }
     /// The list as the window shows it: who is there first, then who was there last.
     pub fn device_list(&self) -> Value {

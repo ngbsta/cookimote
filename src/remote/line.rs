@@ -190,6 +190,10 @@ pub fn open(hub: &str, slot: &str) -> Option<Line> {
     let way = home(hub, slot, &tx).or_else(|| service(hub, slot, &tx))?;
     Some(Line { way, tx, rx })
 }
+/// Whether that PC is in this house and answers. Nobody else is asked for that.
+pub fn is_home(hub: &str, slot: &str) -> bool {
+    home(hub, slot, &mpsc::channel().0).is_some()
+}
 /// The page of one of our windows writes to another PC.
 pub fn relay(s: TcpStream, rest: Vec<u8>, to: (&str, &str), line: Line) -> io::Result<()> {
     s.set_read_timeout(None)?;

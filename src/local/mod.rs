@@ -210,6 +210,7 @@ fn serve(mut s: TcpStream, ip: IpAddr) -> io::Result<()> {
                 ws::accept(&mut s, &q)?;
                 return match q.path.as_str() {
                     "/ws" => greet::run(s, buf, ip, q.h("user-agent")),
+                    _ if !q.q("unseen").is_empty() => pcui::run_unseen(s, buf, q.q("unseen")),
                     _ if !q.q("far").is_empty() => pcui::run_far(s, buf, q.q("far")),
                     _ => pcui::run(s, buf),
                 };
@@ -279,7 +280,10 @@ fn take(mut s: TcpStream, first: Vec<u8>, q: &Request) -> io::Result<()> {
     let size = q.h("content-length").parse::<u64>().ok();
     let mut body = Body { first, s: s.try_clone()?, left: size.unwrap_or(0) };
     if q.path.starts_with("/own/") {
-        return own::answer(&mut s, q, Some((&mut body, size)));
+        let r = own::answer(&mut s, q, Some((&mut body, size)));
+        // What was not wanted is let in as well, or the answer would go down with the connection.
+        let _ = io::copy(&mut body, &mut io::sink());
+        return r;
     }
     let a = asks::answer(Ask { from: session::by_token(q.q("s"), q.ip), post: true, size, body: &mut body, path: &q.path, query: &q.query }).unwrap_or_else(|| Answer::no(404, ""));
     reply(&mut s, a.code, a.kind, &a.body, &q.readable(), true)?;
@@ -371,6 +375,7 @@ fn route(s: &mut impl Write, q: &Request) -> io::Result<()> {
         "/" => page(s, q, &pages::phone()),
         "/pc" if own::is_ours(q) => page(s, q, &pages::pc()),
         "/far" if own::is_ours(q) => page(s, q, &pages::far()),
+        "/unseen" if own::is_ours(q) => page(s, q, &pages::unseen()),
         // Lets a phone that came in by IP find a lasting name, and check that it leads to this same PC.
         "/id" => reply(s, 200, "application/json", json!({"app": NAME, "id": app().run, "names": app().addresses().iter().filter(|a| a.contains(".local")).collect::<Vec<_>>()}).to_string().as_bytes(), &(q.readable() + "Cache-Control: no-store\r\n"), false),
         "/favicon.ico" | "/icon-48.png" => reply(s, 200, "image/png", pages::ICON_48, DAY, false),

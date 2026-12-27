@@ -59,12 +59,24 @@ class Pc:
         r.goto(f'http://127.0.0.1:{s.port}/far?t={s.s.info["pc"]}&far={id}' + ('&take=1' if take else ''))
         if wait: assert until(lambda: r.evaluate("live && mirror.drawn > 0"), 12), r.evaluate("[phase, why, live]"); time.sleep(.15)
         return r
+    # Pages that nobody sees, which the program opens for files. Windows does that in reality, here it is `carries`, whenever a test has a moment.
+    unseen = None; told = 0
+    def carries(s):
+        s.unseen = s.unseen or {}
+        if s.s.p.poll() is not None: return True
+        l = [x for x in s.s.log() if isinstance(x, dict) and 'unseen' in x]; new = l[s.told:]; s.told = len(l)
+        for x in new:
+            if x.get('do') == 'close':
+                if g := s.unseen.pop(x['unseen'], None): s.two.old += g.errors; g.close()
+            elif x['unseen'] not in s.unseen:
+                g = s.b.new_page(); g.errors = []; g.on('pageerror', lambda e, g=g: g.errors.append(str(e))); [g.add_init_script(k) for k in s.scripts]; s.unseen[x['unseen']] = g; g.goto(f'http://127.0.0.1:{s.port}/unseen?t={s.s.info["pc"]}&unseen={x["unseen"]}')
+        return True
 def word(r):
     """What stands in the middle of a window with another PC's screen: title, text and button. None while there is only the picture."""
     return r.evaluate("$('word').hidden ? null : ['wordt','wordb','worda'].map(i => $(i).hidden ? '' : $(i).textContent.replace(/\u2060/g, ''))")
 class Two:
     def __init__(s, pw, home=True, hub={}, names=('OFFICE-PC', 'DEPOT-PC'), on=True, env=None, **net):
-        s.pw = pw; s.net = Net(**net); s.hub = s.net.hub(**hub) if on else None; s.door = s.net.door()
+        s.old = []; s.pw = pw; s.net = Net(**net); s.hub = s.net.hub(**hub) if on else None; s.door = s.net.door()
         if home: s.net.go('home')
         time.sleep(.5)
         s.A = Pc(s, names[0], 'ck-pc', '192.168.1.10', 2770, on=on, env=env or {}); s.B = Pc(s, names[1], 'ck-phone', '192.168.1.20' if home else '10.0.0.10', 2772, on=on, env=env or {})
@@ -78,9 +90,12 @@ class Two:
     def third(s, name='STUDIO-PC'):
         """One more, in the house of A."""
         s.C = Pc(s, name, 'ck-pc', '192.168.1.10', 2774); return s.C
-    C = None
+    C = None; old = ()
+    def until(s, f, sec=10):
+        """The same as `until`, but the pages that nobody sees come and go meanwhile."""
+        return until(lambda: all(p.carries() for p in s.pcs()) and f(), sec)
     def pcs(s): return [p for p in (s.A, s.B, s.C) if p]
-    def errors(s): return [e for p in s.pcs() for e in p.g.errors]
+    def errors(s): return [e for p in s.pcs() for e in p.g.errors] + s.old + [e for p in s.pcs() for g in (p.unseen or {}).values() for e in g.errors]
     def end(s):
         for p in s.pcs(): p.b.close(); p.s.stop()
         if s.hub: s.hub.stop()

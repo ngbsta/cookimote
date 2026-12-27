@@ -188,6 +188,11 @@ pub fn chosen(files: Vec<PathBuf>) {
         let _ = std::thread::Builder::new().name("send".into()).spawn(move || crate::send::these(files.into_iter().map(real).collect()));
     }
 }
+/// Dropped on the window with the screen of that PC.
+pub fn chosen_for(device: &str, files: Vec<PathBuf>) {
+    let device = device.to_string();
+    let _ = std::thread::Builder::new().name("send".into()).spawn(move || crate::send::drop_on(&device, files.into_iter().map(real).collect()));
+}
 /// The window of Windows in which files are chosen. It belongs to ours, if that is there.
 pub unsafe fn pick(owner: Option<HWND>) -> Result<Vec<PathBuf>> {
     unsafe {

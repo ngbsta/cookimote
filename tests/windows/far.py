@@ -1,6 +1,6 @@
 """The window with the screen of another PC on a real Windows: far.py <Cookimote.exe> <other.exe, see other.py> <folder for pictures> [part …]
 Both run on this machine and share its screen. The other one only writes down what the mouse and the keyboard would do there. Needs Pillow, and the internet, because the two are paired through the
-real introduction service. Parts: opens sign moves whole typing layouts away looks large ends, and with a second monitor (screens.py) mons"""
+real introduction service. Parts: opens sign moves whole typing layouts away carry looks large ends, and with a second monitor (screens.py) mons"""
 import ctypes, json, os, re, subprocess, sys, time, winreg
 from ctypes import wintypes as T
 from PIL import ImageGrab
@@ -250,6 +250,49 @@ def away(A, B, h, r):
     r.evaluate("keys.focus()"); keys('win', 'd'); time.sleep(.8); check('the desktop is shown: it is small', W.IsIconic(P(h)) or front() != h, kind(front())); keys('win', 'd'); time.sleep(.8); W.SetForegroundWindow(P(h)); time.sleep(.3); log.new(); key('f5'); l = log.keys(); check('  … and once more: the keyboard is over there again', l == ['f5+', 'f5-'] and front() == h, (l, kind(front()), W.IsIconic(P(h)), 'the keyboard belongs to', kind(under(h)), r.evaluate("[document.hasFocus(), document.visibilityState, keys.here, live]")))
     host = find('CookimoteHost'); W.PostMessageW(P(host), 0x2b1, 7, 0); check('this PC is locked: nothing is pressed over there, no pictures', until(lambda: r.evaluate("stage.still"), 3)); W.PostMessageW(P(host), 0x2b1, 8, 0); check('  … and unlocked: they come again', until(lambda: not r.evaluate("stage.still"), 3))
 
+# ---- the clipboard of this machine. Both PCs have the same one here, so what goes over comes back to where it was; but it goes the whole way ----
+class Clip:
+    """Puts something there as a program does it, or looks at what is there."""
+    def __init__(s): U_, K_ = ctypes.WinDLL('user32'), ctypes.WinDLL('kernel32'); s.u, s.k = U_, K_; K_.GlobalAlloc.restype = K_.GlobalLock.restype = U_.SetClipboardData.restype = U_.GetClipboardData.restype = P; K_.GlobalLock.argtypes = K_.GlobalUnlock.argtypes = [P]; U_.SetClipboardData.argtypes = [T.UINT, P]
+    def open(s): return until(lambda: s.u.OpenClipboard(None), 3)
+    def named(s, n): return s.u.RegisterClipboardFormatW(n)
+    def put(s, *l):
+        assert s.open(), 'the clipboard does not open'; s.u.EmptyClipboard()
+        for f, b in l: h = s.k.GlobalAlloc(2, max(1, len(b))); p = s.k.GlobalLock(h); ctypes.memmove(p, b, len(b)); s.k.GlobalUnlock(h); s.u.SetClipboardData(f, h)
+        s.u.CloseClipboard()
+    def text(s, t, *more): s.put((13, (t + '\0').encode('utf-16-le')), *more)
+    def has(s, f): return bool(s.u.IsClipboardFormatAvailable(f))
+    def now(s):
+        if not s.open(): return
+        h = s.u.GetClipboardData(13); t = ctypes.wstring_at(s.k.GlobalLock(h)) if h else None
+        if h: s.k.GlobalUnlock(h)
+        s.u.CloseClipboard(); return t
+    def number(s): return s.u.GetClipboardSequenceNumber()
+SECRET = 'ExcludeClipboardContentFromMonitorProcessing'
+def into(page, files):
+    """Gives files to a page of ours as if somebody had dropped them on its window: the page only hands them on."""
+    page.evaluate("() => { const f = document.createElement('input'); f.type = 'file'; f.multiple = true; f.id = 'given'; f.style.display = 'none'; document.body.append(f); }"); n = page.ask('Runtime.evaluate', expression="$('given')")['result']['result']['objectId']; page.ask('DOM.setFileInputFiles', files=files, objectId=n)
+    return page.evaluate("() => { const l = $('given').files, n = l.length; chrome.webview.postMessageWithAdditionalObjects('files', l); $('given').remove(); return n; }")
+def carry(A, B, h, r):
+    """Clipboards and files, both ways, and files without a window."""
+    k = Clip(); words = lambda: r.inner_text('#notet') if r.is_visible('#note') else ''; W.SetForegroundWindow(P(h)); r.evaluate("keys.focus()"); time.sleep(.4); log.new()
+    k.text('von hier ığ 🍪'); n = k.number(); keys('ctrl', 'v'); check('Ctrl+V: the clipboard goes over, then the key', until(lambda: k.number() != n and k.has(k.named('Cookimote')), 4) and k.now() == 'von hier ığ 🍪', (k.now(), n, k.number())); l = log.keys(); check('  … and the key is pressed there', l[:2] == ['ctrl+', '0x2f+'] and sorted(l) == sorted(['ctrl+', '0x2f+', '0x2f-', 'ctrl-']), l)
+    k.text('geheim', (k.named(SECRET), b'1')); log.new(); keys('ctrl', 'v'); check('a secret: a question first', until(lambda: r.is_visible('#wordn'), 4), r.inner_text('#word')); shot('secret'); time.sleep(.7); check('  … and no key meanwhile', '0x2f+' not in log.keys()); r.evaluate("$('worda').click()"); check('  … yes: it goes, and stays a secret', until(lambda: k.has(k.named('Clipboard Viewer Ignore')), 4) and k.has(k.named(SECRET)) and k.now() == 'geheim', k.now()); time.sleep(.3); l = log.keys(); check('  … and is pasted', '0x2f+' in l, l)
+    f = os.path.join(TEMP, 'carry small.txt'); open(f, 'w').write('x' * 5000); k.put((15, bytes([20, 0, 0, 0] + [0] * 12 + [1, 0, 0, 0]) + (f + '\0\0').encode('utf-16-le'))); log.new(); keys('ctrl', 'v'); check('a file on it: it says how that gets there', until(lambda: 'drag them' in words(), 4), words()); check('  … and nothing is pasted', '0x2f+' not in log.keys())
+    r.evaluate("keys.focus()"); log.new(); keys('ctrl', 'c'); k.text('dort kopiert'); n = k.number(); check('Ctrl+C: what is copied there comes here', until(lambda: k.has(k.named('Cookimote')) and k.number() != n, 5) and k.now() == 'dort kopiert', (k.now(), k.number() - n)); n = k.number(); time.sleep(1.5); check('  … once', k.number() == n, k.number() - n)
+    pixels = bytes([40, 0, 0, 0, 64, 0, 0, 0, 48, 0, 0, 0, 1, 0, 32, 0] + [0] * 24) + b'\x10\x80\xf0\xff' * 64 * 48; k.put((8, pixels)); n = k.number(); keys('ctrl', 'v'); check('a picture goes over as well', until(lambda: k.has(k.named('PNG')) and k.number() != n, 6), k.number() - n)
+    # files. Both have the same folder for what arrives
+    box = os.path.join(os.environ['USERPROFILE'], 'Downloads', 'Cookimote'); os.makedirs(box, exist_ok=True); had = set(os.listdir(box)); new = lambda: sorted(set(os.listdir(box)) - had); same = lambda n, f: open(os.path.join(box, n), 'rb').read() == open(f, 'rb').read()
+    f = os.path.join(TEMP, 'taşınan ığüşöç.bin'); open(f, 'wb').write(os.urandom(30_000_000)); t = time.time(); check('a file is dropped on the window', into(r, [f]) == 1); check('  … it is over there', until(lambda: os.path.basename(f) in new(), 30), new()); print('      30 MB after', round(time.time() - t, 2), 's'); check('  … byte for byte', new() and same(new()[0], f)); check('  … the window says so', until(lambda: 'was sent' in words(), 4), words()); shot('sent')
+    into(r, [TEMP]); check('a folder: it says why not', until(lambda: 'Folders cannot be sent' in words(), 4), words()); n = A.browsers(); r.evaluate("$('bye').click()"); until(lambda: not visible(find(FAR)), 5); time.sleep(2)
+    W.PostMessageW(P(find('CookimoteHost')), 0x8003, 0, 0); until(lambda: visible(find('CookimoteWindow')), 5); A.g = until(lambda: A.page('/pc?'), 5) and A.page('/pc?'); had.update(new()); f = os.path.join(TEMP, 'ohne Fenster.bin'); open(f, 'wb').write(os.urandom(20_000_000)); into(A.g, [f]); t = time.time()
+    if until(lambda: A.g.is_visible('#tol .dev'), 3): A.g.evaluate("$$('#tol .dev').find(e => e.querySelector('use').getAttribute('href').includes('pc')) ?.click()")
+    check('no window is open: the file gets there all the same', until(lambda: os.path.basename(f) in new(), 40), (new(), A.g.inner_text('#pc'))); print('      20 MB after', round(time.time() - t, 2), 's'); check('  … byte for byte', new() and same(new()[0], f)); check('  … no window has opened, and nobody is controlled', not visible(find(FAR)) and not visible(find('TwomoteSign'))); m = [0, 0]
+    def fewer(): nonlocal m; m = A.browsers(); return not A.page('/unseen?')
+    check('  … and the page for it is gone', until(fewer, 15, .5), m); shot('carried'); W.PostMessageW(P(find('CookimoteWindow')), 0x10, 0, 0); time.sleep(.6); h, r, _ = reopen(A); return h, r
+def reopen(A):
+    W.PostMessageW(P(find('CookimoteHost')), 0x8003, 0, 0); until(lambda: visible(find('CookimoteWindow')), 5); A.g = until(lambda: A.page('/pc?'), 5) and A.page('/pc?'); o = open_(A); aside(); return o
+
 def awake(p):
     """What this program asks of Windows: that the PC does not go to sleep, and that its screen stays on."""
     t = subprocess.run(['powercfg', '/requests'], capture_output=True, text=True).stdout; return [k for k, v in re.findall(r'^([A-Z]+):\s*\n(.*?)(?=^[A-Z]+:|\Z)', t, re.M | re.S) if os.path.basename(p.exe).lower() in v.lower()]
@@ -316,7 +359,7 @@ def mons(A, B, h, r):
     check('it is plugged in again: one can choose again', two.plug() and until(lambda: r.is_visible('#mons'), 10)); W.SetWindowPos(P(h), None, monitors()[1]['x'] + 200, 200, 0, 0, 0x15); time.sleep(.3); drag(*free(h, r), free(h, r)[0] + 10, free(h, r)[1] + 5); a = rect(h); W.PostMessageW(P(h), 0x10, 0, 0); until(lambda: not visible(find(FAR)), 5); two.pull(); time.sleep(1)
     W.PostMessageW(P(find('CookimoteHost')), 0x8003, 0, 0); until(lambda: visible(find('CookimoteWindow')), 5); A.g = until(lambda: A.page('/pc?'), 5) and A.page('/pc?'); h2, r2, t = open_(A); b = seen_rect(h2); sw, sh = SCREEN(); check('the monitor where it was is not there any more: it opens on this one', a[0] >= sw and 0 <= b[0] and b[0] + b[2] <= sw + 1 and 0 <= b[1] and b[1] + b[3] <= sh + 1, (a, b)); shot('moved-in')
 
-PART = dict(opens=opens, sign=sign, moves=moves, whole=whole, typing=typing, layouts=layouts, away=away, looks=looks, large=large, ends=ends, mons=mons)
+PART = dict(opens=opens, sign=sign, moves=moves, whole=whole, typing=typing, layouts=layouts, away=away, carry=carry, looks=looks, large=large, ends=ends, mons=mons)
 def main():
     for f in (LOG, LAYOUT):
         if os.path.exists(f): os.remove(f)

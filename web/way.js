@@ -8,7 +8,7 @@
      keep(path)              the same for what never changes: files of the themes. Good for as long as the page is there
      get(path)               the bytes behind a path, as a promise
      post(path, body, how)   hands something in under a path, as a promise that fails with { why }. From afar how(0…1) hears how far it is, and if it throws nothing more goes
-     put(file, name, how)    sends a file, how(0…1) hears how far it is; promises the name it got, or fails with { why }
+     put(file, name, how, more)   sends a file, how(0…1) hears how far it is; promises the name it got, or fails with { why }. more: what else stands in the address, only between PCs
      paired()                whether there is a key to come in with
      code(digits)            the next attempt pairs with the six digits. "" takes them back
      carried                 what a page at another address has kept and sent along, as text

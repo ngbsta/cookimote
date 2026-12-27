@@ -537,20 +537,24 @@ impl Remote {
             }
             // Or it only wants to know whether it still stands here. Then it is there itself, and our window need not ask.
             self.say(&who, json!({"here": true, "mate": TALK}));
-            return app().windows_say(&json!({"t": "here", "id": device}));
+            app().windows_say(&json!({"t": "here", "id": device}));
+            return crate::carry::is_there(device);
         }
         if let Some(d) = app().device(device).filter(|d| d.pc.is_some()) {
-            if let Err(no) = self.let_control(&d, v) {
+            if let Err(no) = self.let_in(&d, v) {
                 return self.say(&who, no);
             }
         }
         self.offer(who, slot, device, v, json!({}), false);
     }
-    /// Whether that PC may control this one right now. Whoever has to go for that goes.
-    fn let_control(&self, d: &Device, v: &Value) -> Result<(), Value> {
+    /// Whether that PC may control this one right now. Whoever has to go for that goes. If it only brings files, or comes for some, nobody has to.
+    fn let_in(&self, d: &Device, v: &Value) -> Result<(), Value> {
         match v["mate"].as_u64() {
             Some(TALK) => {}
             n => return Err(json!({"no": "old", "who": if n.unwrap_or(0) < TALK { "phone" } else { "pc" }})),
+        }
+        if v["carry"] == true {
+            return Ok(());
         }
         let first = self.hub_name() < d.pc.as_ref().map(|m| m.hub.clone());
         let ends = app().desk.enter(&d.id, v["take"] == true, first).map_err(|n| n.says())?;
@@ -595,16 +599,18 @@ impl Remote {
             }
             app().remote.say(&who, v);
         });
-        let job = peer::Job { sdp: v["sdp"].as_str().unwrap_or_default().into(), device: device.into(), slot: slot.into(), look, pairs: look && v["mate"].is_u64(), reply };
+        let carries = v["carry"] == true && app().device(device).is_some_and(|d| d.pc.is_some());
+        let job = peer::Job { sdp: v["sdp"].as_str().unwrap_or_default().into(), device: device.into(), slot: slot.into(), look, pairs: look && v["mate"].is_u64(), carries, reply };
         {
             let mut s = self.s.get();
             s.peers.retain(|p| !p.1.line.dead());
-            // The same place on the same phone comes again because its old connection is dead, whether we know that already or not.
+            // The same place on the same phone comes again because its old connection is dead, whether we know that already or not. Files alone do not take anything away from a window.
             s.peers.retain(|p| {
-                if p.1.slot == slot {
+                let old = p.1.slot == slot && (p.1.carries || !carries);
+                if old {
                     p.1.line.kill();
                 }
-                p.1.slot != slot
+                !old
             });
             if s.peers.len() < PEERS {
                 s.peers.extend(peer::start(job).map(|h| (from, h)));
@@ -1053,7 +1059,7 @@ impl Remote {
     fn unsafe_now(&self) {
         app().cfg.get().remote.unsafe_version = VERSION.into();
         app().save();
-        app().phones().iter().filter(|s| s.road() != Road::Home).for_each(|s| s.dismiss("faroff"));
+        app().phones().iter().chain(app().carriers.get().iter()).filter(|s| s.road() != Road::Home).for_each(|s| s.dismiss("faroff"));
         {
             let mut s = self.s.get();
             s.invites.clear();

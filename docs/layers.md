@@ -66,7 +66,8 @@ The page is put together into one file by `src/pages.rs`. It needs nothing else,
 
 The program shows its windows as pages, too. They lie in three folders, and only this program can open them: the address is on this PC alone (127.0.0.1), and a word in it is new with every start.
 
-- **`web/own/`** is what they have in common: `program.js` speaks to the program and brings `host`, `line` and the paired PCs (`mates`). `clip.js` is the clipboard of this PC.
+- **`web/own/`** is what they have in common: `program.js` speaks to the program and brings `host`, `line` and the paired PCs (`mates`). `clip.js` is the clipboard of this PC, `carry.js` takes files to another PC and
+  back, and `drop.js` hands on what is dropped on a window. `unseen.js` is a page for nothing but files, that nobody sees.
 - **`web/window/`** is the main window: the devices (`devices.js`), adding one (`add.js`), files (`files.js`), settings (`settings.js`), and what is asked and answered at the top (`window.js`). It uses the core for the six digits and to see
   whether a PC is there.
 - **`web/remote/`** is the window with the screen of another PC, one for each. Its screens are built on the core as those of a phone are:
@@ -85,11 +86,12 @@ The program shows its windows as pages, too. They lie in three folders, and only
   straight to the other PC.
 - **`session.rs`** is one connected phone. The same code turns its messages into actions, whichever way they came. **`asks.rs`** does the same for requests: files, clipboard, pictures.
 - **`mates.rs`** is what is known of a paired PC besides: how this one gets there, and how its window was. It is kept in a file of its own (`pcs.json`). **`desk.rs`** decides which PC controls which: one at a time, and never in both directions.
+- **`send.rs`** is what was chosen here for a device, **`files.rs`** what has come from one. **`carry.rs`** finds a way for files to another PC: a window that is open, or a page that nobody sees.
 - **`devices.rs`** is the list of phones and PCs that may come here, and their keys, **`nets.rs`** the list of networks and whether they are trusted, **`config.rs`** the settings file.
 - **`media.rs`** decides which player counts, **`stream.rs`** what of the screen goes to which phone (`tiles.rs` what has changed, `jpeg.rs` and `cpu.rs` how it is packed, `thrift.rs` how much of it
   a phone gets that is not at home), **`hear.rs`** what goes to the loudspeaker.
 - **`win/`** is everything that speaks to Windows, **`win/players/`** one file for each player ([players.md](players.md)). `win/web.rs` opens a page in a window, `win/ui.rs` holds the main one, `win/far.rs` those with the screens of other PCs,
-  `win/sign.rs` the small sign that says who controls this PC, `win/letters.rs` the letters of the theme for it. **`mock/`** offers the same functions to the tests on Linux: a pretend PC.
+  `win/unseen.rs` the pages that nobody sees, `win/sign.rs` the small sign that says who controls this PC, `win/letters.rs` the letters of the theme for it. **`mock/`** offers the same functions to the tests on Linux: a pretend PC.
   Nothing outside these two folders calls Windows.
 - **`log.rs`** writes down why something did not work, without anything that belongs to a person.
 

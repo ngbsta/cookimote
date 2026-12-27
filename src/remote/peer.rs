@@ -60,12 +60,15 @@ pub struct Job {
     pub look: bool,
     /// It is another PC that wants to be paired: this connection is for that conversation and for nothing else.
     pub pairs: bool,
+    /// It is another PC that comes for nothing but files.
+    pub carries: bool,
     /// Says something to the phone as long as there is no direct connection.
     pub reply: Box<dyn Fn(Value) + Send>,
 }
 /// A connection that is on its way or stands.
 pub struct Handle {
     pub slot: String,
+    pub carries: bool,
     pub line: Arc<Line>,
     tell: mpsc::Sender<Do>,
 }
@@ -330,7 +333,7 @@ impl Flow {
 pub fn start(job: Job) -> Option<Handle> {
     let (tell, rx) = mpsc::channel();
     let line = Arc::new(Line { q: Mutex::default(), tell: Mutex::new(tell.clone()), told: AtomicBool::new(false), pairs: AtomicBool::new(false) });
-    let h = Handle { slot: job.slot.clone(), line: line.clone(), tell: tell.clone() };
+    let h = Handle { slot: job.slot.clone(), carries: job.carries, line: line.clone(), tell: tell.clone() };
     std::thread::Builder::new().name("peer".into()).stack_size(1 << 20).spawn(move || run(job, line, tell, rx)).ok()?;
     Some(h)
 }
@@ -691,9 +694,16 @@ impl Peer {
         let new = app().device(&self.job.device).is_some_and(|d| d.made + 60_000 > unix_ms() && d.keys.is_empty() && d.far.len() < 2);
         let icon = app().remote.untried(&self.job.slot);
         let (device, slot, road) = (self.job.device.clone(), self.job.slot.clone(), self.road().name());
+        let carries = self.job.carries;
         let _ = std::thread::Builder::new().name("far".into()).stack_size(512 << 10).spawn(move || {
             let last = || super::may(&device, &slot);
-            let _ = session::serve(ses, &mut Ear { heard, patience: Duration::from_secs(10) }, last, json!({"road": road, "new": new, "icon": icon, "mate": crate::mates::TALK, "v": crate::link::SPOKEN, "min": crate::link::OLDEST}));
+            let mut ear = Ear { heard, patience: Duration::from_secs(10) };
+            let (mate, v, min) = (crate::mates::TALK, crate::link::SPOKEN, crate::link::OLDEST);
+            let _ = if carries {
+                session::carry(ses, &mut ear, last, json!({"road": road, "mate": mate, "v": v, "min": min}))
+            } else {
+                session::serve(ses, &mut ear, last, json!({"road": road, "new": new, "icon": icon, "mate": mate, "v": v, "min": min}))
+            };
         });
     }
     /// A request: its number, what this piece of it is, and the piece.
@@ -819,7 +829,7 @@ fn reply(from: &Arc<Session>, path: &str, size: Option<u64>, body: &mut Body) ->
     if path != "/" && from.is_untried() {
         return Answer::no(404, "");
     }
-    if path == "/" {
+    if path == "/" && !from.carries() {
         // The page itself, for the little one that stands on the internet.
         let p = pages::phone_alone();
         return Answer { code: 200, kind: "text/html", body: if query.contains_key("plain") { p.html() } else { p.gz.clone() }, keep: asks::Keep::Never };

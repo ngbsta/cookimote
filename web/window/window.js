@@ -107,7 +107,7 @@ function choices(q) {
   if (is === chosen) return;
   chosen = is;
   if (!is) return;
-  $('tol').innerHTML = q.to.map(d => `<button class="dev${d.on ? ' on' : ''}" data-d="${esc(d.id)}"><i class="dk">${icon(d.tablet ? 'tablet' : 'phone', 22)}</i><span class="dn"><b>${esc(d.name)}</b><span>${esc(d.on ? t('on') : t('s-later', d.name))}</span></span></button>`).join('');
+  $('tol').innerHTML = q.to.map(d => `<button class="dev${d.on ? ' on' : ''}" data-d="${esc(d.id)}"><i class="dk">${icon(d.pc ? 'pc' : d.tablet ? 'tablet' : 'phone', 22)}</i><span class="dn"><b>${esc(d.name)}</b><span>${esc(d.on ? t('on') : d.pc ? devices.seen(d) : t('s-later', d.name))}</span></span></button>`).join('');
   const l = $$('#tol button');
   l.forEach(b => { b.onclick = () => tell({ t: 'to', id: b.dataset.d }); });
   arrows($('tol'), 1);
@@ -183,25 +183,6 @@ addEventListener('keydown', e => {
   if (!devices.closeMenu() && !settings.close() && !q) adding.cancel();
 });
 
-/* Files that are dropped here, whichever tab is open. A page never learns where they are, so it hands them on unseen to the program around it. */
-(() => {
-  const out = window.chrome && chrome.webview;
-  if (!out || !out.postMessageWithAdditionalObjects) return;
-  let k = 0;
-  const some = e => [...e.dataTransfer.types].includes('Files');
-  function over(on) {
-    $('dropz').hidden = !on;
-    clearTimeout(k);
-    if (on) k = setTimeout(over, 500, false);
-  }
-  addEventListener('dragover', e => { if (!some(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; over(true); });
-  addEventListener('drop', e => {
-    if (!some(e)) return;
-    e.preventDefault();
-    over(false);
-    if (e.dataTransfer.files.length) out.postMessageWithAdditionalObjects('files', e.dataTransfer.files);
-  });
-})();
 $('send').onclick = () => tell({ t: 'pick' });
 
 /* ---- what the program says ---- */

@@ -1,11 +1,11 @@
-//! Photos and files from the phone. They land in Downloads\Cookimote, under a name that never replaces another file.
+//! Photos and files from a phone, and files from another PC. They land in Downloads\Cookimote, under a name that never replaces another file.
 use crate::app::app;
 use crate::asks::{Answer, Ask};
 use crate::plat;
 use crate::session::Session;
 use crate::util::Lock;
 use serde_json::{json, Value};
-use std::fs::{self, File};
+use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -37,22 +37,56 @@ fn free_name(dir: &Path, name: &str) -> PathBuf {
     (1..10_000).map(|i| dir.join(if i == 1 { name.to_string() } else { format!("{stem} ({i}){ext}") })).find(|p| !p.exists()).unwrap_or_else(|| dir.join(name))
 }
 
+/// A file that is not complete. Nothing half-finished is left behind.
 struct Partial(PathBuf);
+impl Partial {
+    fn new(dir: &Path) -> io::Result<Partial> {
+        fs::create_dir_all(dir)?;
+        Ok(Partial(dir.join(format!(".{}.part", crate::util::hex(&crate::util::random::<6>())))))
+    }
+    /// Everything is there: it gets its name.
+    fn done(self, dir: &Path, name: &str) -> io::Result<PathBuf> {
+        // Two phones may send files with the same name at the same time.
+        static NAME: Mutex<()> = Mutex::new(());
+        let _turn = NAME.get();
+        let p = free_name(dir, name);
+        fs::rename(&self.0, &p)?;
+        Ok(p)
+    }
+}
 impl Drop for Partial {
     fn drop(&mut self) {
         let _ = fs::remove_file(&self.0);
     }
 }
+/// What was left when the program ended in the middle of something.
+pub fn tidy() {
+    let half = |n: &str| n.strip_prefix('.').and_then(|n| n.strip_suffix(".part")).is_some_and(|n| n.len() == 12 && n.bytes().all(|b| b.is_ascii_hexdigit()));
+    for f in fs::read_dir(plat::inbox()).into_iter().flatten().flatten() {
+        if f.file_name().to_str().is_some_and(half) {
+            let _ = fs::remove_file(f.path());
+        }
+    }
+}
+fn no_room(dir: &Path, size: u64) -> bool {
+    let full = plat::free_space(dir).is_some_and(|f| f < size.saturating_add(200 << 20));
+    if full {
+        app().event("file-full", &[]);
+    }
+    full
+}
 
 pub fn receive(from: &Arc<Session>, a: Ask) -> Answer {
+    if !a.q("k").is_empty() {
+        return piece(&from.device, a, &|| from.removed());
+    }
     let Some(size) = a.size else { return Answer::no(411, "") };
     let dir = plat::inbox();
-    if plat::free_space(&dir).is_some_and(|f| f < size.saturating_add(200 << 20)) {
-        app().event("file-full", &[]);
+    if no_room(&dir, size) {
         return Answer::no(507, "");
     }
     let name = safe_name(a.q("n"));
-    let mut coming = Coming::begin(from);
+    let mut coming = Coming::begin(&from.device);
     match store(a.body, size, &dir, &name, &|| from.removed()) {
         Ok(p) => {
             let shown = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or(name);
@@ -122,13 +156,14 @@ struct Coming {
     name: Option<String>,
 }
 impl Coming {
-    fn begin(from: &Session) -> Coming {
-        let device = if from.device.is_empty() { from.name() } else { from.device.clone() };
+    fn begin(device: &str) -> Coming {
+        let device = device.to_string();
         let mut l = PILES.get();
         match l.iter_mut().find(|p| p.device == device) {
             Some(p) => p.going += 1,
             None => {
-                l.push(Pile { device: device.clone(), from: from.name(), going: 1, names: Vec::new(), last: Instant::now() });
+                let from = app().device(&device).map_or_else(|| "Phone".into(), |d| d.name);
+                l.push(Pile { device: device.clone(), from, going: 1, names: Vec::new(), last: Instant::now() });
                 let d = device.clone();
                 let _ = std::thread::Builder::new().name("pile".into()).stack_size(256 << 10).spawn(move || tell(&d));
             }
@@ -165,28 +200,194 @@ fn tell(device: &str) {
 
 /// `end` says that nobody wants it any more.
 fn store(s: &mut dyn Read, size: u64, dir: &Path, name: &str, end: &dyn Fn() -> bool) -> io::Result<PathBuf> {
-    fs::create_dir_all(dir)?;
-    let tmp = Partial(dir.join(format!(".{}.part", crate::util::hex(&crate::util::random::<6>()))));
+    let tmp = Partial::new(dir)?;
     let mut f = File::create(&tmp.0)?;
+    let (_, e) = pour(s, &mut f, size, end);
+    e?;
+    drop(f);
+    tmp.done(dir, name)
+}
+/// Writes down what comes, and says how much that was, also if it breaks off.
+fn pour(s: &mut dyn Read, f: &mut File, size: u64, end: &dyn Fn() -> bool) -> (u64, io::Result<()>) {
     let mut left = size;
     let mut b = vec![0u8; 256 << 10];
-    while left > 0 {
+    let mut one = |left: u64| -> io::Result<usize> {
         let want = (b.len() as u64).min(left) as usize;
-        let r = s.read(&mut b[..want])?;
-        if r == 0 || end() {
+        let n = s.read(&mut b[..want])?;
+        if n == 0 || end() {
             return Err(io::ErrorKind::UnexpectedEof.into());
         }
-        f.write_all(&b[..r])?;
-        left -= r as u64;
+        f.write_all(&b[..n])?;
+        Ok(n)
+    };
+    while left > 0 {
+        match one(left) {
+            Ok(n) => left -= n as u64,
+            Err(e) => return (size - left, Err(e)),
+        }
     }
-    f.flush()?;
-    drop(f);
-    // Two phones may send files with the same name at the same time.
-    static NAME: Mutex<()> = Mutex::new(());
-    let _turn = NAME.get();
-    let p = free_name(dir, name);
-    fs::rename(&tmp.0, &p)?;
-    Ok(p)
+    (size, Ok(()))
+}
+
+// ---- files from another PC, which go on where they were when the connection broke ----
+
+/// One of them, as far as it has come.
+struct Part {
+    device: String,
+    /// What the other PC calls it: it is new with everything that is sent.
+    key: String,
+    size: u64,
+    at: u64,
+    file: Partial,
+    last: Instant,
+    /// As long as it is on its way what came before it is not all there is to tell, see `Pile`.
+    coming: Option<Coming>,
+}
+#[derive(Default)]
+struct Parts {
+    open: Vec<Part>,
+    /// Whoever has not heard that something has arrived asks once more.
+    done: Vec<(String, String, String)>,
+    /// Nobody wants these any more, but somebody may just be writing one of them.
+    dropped: Vec<(String, String)>,
+    guard: bool,
+}
+impl Parts {
+    /// It waits for its other half.
+    fn keep(&mut self, p: Part) {
+        if !self.dropped.iter().any(|d| d.0 == p.device && d.1 == p.key) {
+            self.open.push(p);
+        }
+    }
+}
+static PARTS: Mutex<Parts> = Mutex::new(Parts { open: Vec::new(), done: Vec::new(), dropped: Vec::new(), guard: false });
+/// So long half a file waits for its other half, and so many of them.
+const PATIENCE: Duration = Duration::from_secs(900);
+const HALVES: usize = 8;
+
+/// A piece of a file, or only the question how much of it is here. `k` is what it is called on its way, `all` how large it is, `from` where the piece belongs. Answered by `at`, how much is here
+/// now, or by `name` once that is everything. With `drop` nobody wants the rest any more.
+pub fn piece(device: &str, a: Ask, end: &dyn Fn() -> bool) -> Answer {
+    let (key, num) = (a.q("k").to_string(), |k: &str| a.q(k).parse::<u64>().ok());
+    let is = |p: &Part| p.device == device && p.key == key;
+    if a.q("drop") == "1" {
+        let mut l = PARTS.get();
+        l.open.retain(|p| !is(p));
+        l.dropped.push((device.into(), key.clone()));
+        if l.dropped.len() > 200 {
+            l.dropped.drain(..100);
+        }
+        return Answer::json(200, json!({}));
+    }
+    if let Some(d) = PARTS.get().done.iter().find(|d| d.0 == device && d.1 == key) {
+        return Answer::json(200, json!({"name": d.2}));
+    }
+    // Whoever writes takes it out, so nobody else can meanwhile.
+    let old = {
+        let mut l = PARTS.get();
+        let i = l.open.iter().position(is);
+        if !a.post {
+            return Answer::json(200, json!({"at": i.map_or(0, |i| l.open[i].at)}));
+        }
+        i.map(|i| l.open.swap_remove(i))
+    };
+    let (Some(all), Some(from), Some(size)) = (num("all"), num("from"), a.size) else { return Answer::no(400, "") };
+    let mut p = match old {
+        Some(p) => p,
+        None => match begin(device, &key, all) {
+            Ok(p) => p,
+            Err(no) => return no,
+        },
+    };
+    if p.at != from || p.size != all || size > all - from.min(all) {
+        let at = p.at;
+        PARTS.get().keep(p);
+        return Answer::json(409, json!({"why": "at", "at": at}));
+    }
+    if p.coming.is_none() {
+        p.coming = Some(Coming::begin(device));
+    }
+    let e = OpenOptions::new().create(true).append(true).open(&p.file.0).and_then(|mut f| {
+        let (n, e) = pour(a.body, &mut f, size, end);
+        p.at += n;
+        e
+    });
+    p.last = Instant::now();
+    if let Err(e) = e {
+        let full = e.kind() == io::ErrorKind::StorageFull;
+        // It may have been taken off the list in between. Then nothing of it stays.
+        if !full && !end() {
+            PARTS.get().keep(p);
+            guard();
+        }
+        return Answer::no(if full { 507 } else { 500 }, &e.to_string());
+    }
+    if p.at < p.size {
+        let at = p.at;
+        PARTS.get().keep(p);
+        guard();
+        return Answer::json(200, json!({"at": at}));
+    }
+    arrived(p, &safe_name(a.q("n")))
+}
+fn begin(device: &str, key: &str, size: u64) -> Result<Part, Answer> {
+    let dir = plat::inbox();
+    if no_room(&dir, size) {
+        return Err(Answer::no(507, ""));
+    }
+    let file = Partial::new(&dir).map_err(|e| Answer::no(500, &e.to_string()))?;
+    let mut l = PARTS.get();
+    if l.open.len() >= HALVES {
+        if let Some(i) = (0..l.open.len()).min_by_key(|i| l.open[*i].last) {
+            l.open.swap_remove(i);
+        }
+    }
+    Ok(Part { device: device.into(), key: key.into(), size, at: 0, file, last: Instant::now(), coming: None })
+}
+fn arrived(p: Part, name: &str) -> Answer {
+    let from = app().device(&p.device).map(|d| d.name).unwrap_or_default();
+    let path = match p.file.done(&plat::inbox(), name) {
+        Ok(path) => path,
+        Err(e) => {
+            app().event("file-failed", &[name, &e.to_string()]);
+            return Answer::no(500, &e.to_string());
+        }
+    };
+    let shown = path.file_name().map_or_else(|| name.into(), |n| n.to_string_lossy().into_owned());
+    {
+        let mut l = PARTS.get();
+        l.done.push((p.device, p.key, shown.clone()));
+        if l.done.len() > 4000 {
+            l.done.drain(..2000);
+        }
+    }
+    app().event("file", &[&shown, &from]);
+    if let Some(mut c) = p.coming {
+        c.name = Some(shown.clone());
+    }
+    remember(&shown, &from);
+    Answer::json(200, json!({"name": shown}))
+}
+/// Throws away what nobody goes on with. Only there as long as there is something.
+fn guard() {
+    if std::mem::replace(&mut PARTS.get().guard, true) {
+        return;
+    }
+    let _ = std::thread::Builder::new().name("parts".into()).stack_size(256 << 10).spawn(|| loop {
+        std::thread::sleep(Duration::from_secs(5));
+        let mut l = PARTS.get();
+        l.open.retain(|p| p.last.elapsed() < PATIENCE && app().device(&p.device).is_some());
+        l.open.iter_mut().filter(|p| p.last.elapsed() > Duration::from_secs(10)).for_each(|p| p.coming = None);
+        if l.open.is_empty() {
+            l.guard = false;
+            return;
+        }
+    });
+}
+/// The program ends.
+#[cfg(windows)]
+pub fn give_up() {
+    PARTS.get().open.clear();
 }
 
 #[cfg(test)]

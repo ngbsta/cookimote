@@ -54,8 +54,6 @@ html.pixel #langs [aria-selected=true]{background:#ffc35f;color:#1d1140}
 html.pixel #pc #log div{grid-template-columns:50px minmax(0,1fr)}
 html.pixel #pc :is(#log time,#ver){color:var(--far)}
 html.pixel #pc #log .bad :is(span,time){color:var(--warn)}
-html.pixel #dropz>div{border-radius:0;border-width:var(--u2);border-color:#ffc35f}
-html.pixel #pc #dropz b{font:400 var(--f3)/36px "Jersey 20","Jersey 15",system-ui,sans-serif;color:#ffe08a}
 /* the answer that lets somebody in stands out from the one that does not */
 html.pixel body #pc :is(#yes,.btn.main){--fc:#ffc35f;--hi:#ffeab8;--lo:#c9793a;color:#120a28}
 html.pixel body #pc :is(#yes,.btn.main):hover{--fc:#ffd184}

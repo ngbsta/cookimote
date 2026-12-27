@@ -103,7 +103,7 @@ function wayTo(p, { keep, lose, wait, page, hears, says, more }) {
     fetch: far,
     get: path => far(path).then(r => r.body.buffer),
     post: (path, body, how) => far(path, new Blob([body]), how).then(() => {}),
-    put: (file, name, how) => far('/up?n=' + encodeURIComponent(name), file, how).then(r => JSON.parse(textOf(r.body)).name),
+    put: (file, name, how, more = '') => far('/up?n=' + encodeURIComponent(name) + more, file, how).then(r => JSON.parse(textOf(r.body)).name),
     /* Where these screens stand is of no interest here. A page in a browser has more to say about it, and brings that along in `more`. */
     keep: path => far(path).then(r => URL.createObjectURL(new Blob([r.body], { type: r.kind }))),
     settle: async () => 'name', where: () => ({ at: '' }), local: () => '',

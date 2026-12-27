@@ -21,3 +21,5 @@ html.pixel .pop button[aria-checked=true]{background:#ffc35f;color:#1d1140}
 html.pixel .pop button.sure{background:#c93a56;color:#fff}
 /* the colours of the frame around a window, as in theme.json */
 html.pixel{--bar:#0c0b26;--edge:#4a3390;--bart:#fff4dc}
+html.pixel #dropz>div{border-radius:0;border-width:var(--u2);border-color:#ffc35f}
+html.pixel body #dropz b{font:400 var(--f3)/36px "Jersey 20","Jersey 15",system-ui,sans-serif;color:#ffe08a}

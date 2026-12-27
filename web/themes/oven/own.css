@@ -14,3 +14,4 @@ html.oven .pop button[aria-checked=true]{background:#1f6d66;color:#fdf0d2}
 html.oven .pop button.sure{background:#8c220c;color:#fff0d4}
 /* the colours of the frame around a window, as in theme.json */
 html.oven{--bar:#1f6d66;--edge:#2f8178;--bart:#f8ebcd}
+html.oven #dropz b{font:700 24px/1.2 Corben,Georgia,serif;color:#fdf0d2}

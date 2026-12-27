@@ -30,7 +30,7 @@ const devices = (() => {
   }
   function said(id, v) {
     if (v === 'gone') return tell({ t: 'lost', id });
-    if (v === 'here') last[id] = performance.now();
+    if (v === 'here') { last[id] = performance.now(); tell({ t: 'online', id }); }
     online[id] = v === 'here' ? true : v === 'away' ? false : undefined;
     render();
   }
@@ -49,8 +49,10 @@ const devices = (() => {
     if (on === 'by') return t('dBy');
     if (on === 'of') return listed(t('dOf'), deskOf(d).ms && t('delay', deskOf(d).ms));
     if (busy(d)) return f.why === 'busy' ? t('dBusy', f.who) : t('dManaging');
-    return online[d.id] ? t('dOnline') : t(online[d.id] === false ? 'dOff' : 'lastOn', ago(d.seen));
+    return seen(d);
   }
+  /* Whether it is there, as far as somebody has asked. */
+  const seen = d => online[d.id] ? t('dOnline') : t(online[d.id] === false ? 'dOff' : 'lastOn', ago(d.seen));
   function says(d) {
     if (d.pc) return saysPc(d);
     const p = st.phones.find(x => x.id === d.id);
@@ -157,7 +159,7 @@ const devices = (() => {
   }
   setInterval(() => { if (!document.hidden && tab === 'devs') render(); }, 20000);
   return {
-    render, said,
+    render, said, seen,
     failed(v) { fails[v.id] = v; if (v.why === 'away') online[v.id] = false; render(); },
     closeMenu() { if (!menu) return false; const id = menu; menu = ''; render(); focus(id, '[data-do=menu]'); return true; },
   };
