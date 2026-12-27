@@ -323,7 +323,7 @@ fn watch(mon: usize) {
                         told = 2;
                         app().event("screen-failed", &[&e]);
                     }
-                    dark(&vs, plat::shut());
+                    dark(&vs, plat::why_dark());
                     std::thread::sleep(Duration::from_millis(700));
                     continue;
                 }

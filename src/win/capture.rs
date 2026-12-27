@@ -39,6 +39,14 @@ pub fn shut() -> &'static str {
     if locked { "lock" } else { "ask" }
 }
 
+/// Why there is no picture of the screen: one of those two, or "none" if no screen is connected, or nothing if nobody knows.
+pub fn why_dark() -> &'static str {
+    match shut() {
+        "" if !super::sys::connected() => "none",
+        why => why,
+    }
+}
+
 /// One pass writes a single-channel picture: brightness on top, the two colour planes below it.
 /// `n` samples per direction are averaged for every output pixel, so small text stays readable when it is scaled down.
 const HLSL: &str = r"

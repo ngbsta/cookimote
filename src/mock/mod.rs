@@ -159,6 +159,9 @@ pub fn clock() -> String {
 pub fn shut() -> &'static str {
     PC.get().shut
 }
+pub fn why_dark() -> &'static str {
+    shut()
+}
 pub fn networks() -> Vec<(Ipv4Addr, Option<String>)> {
     PC.get().nets.iter().filter_map(|n| Some((n.0.parse().ok()?, Some(n.1.clone()).filter(|m| !m.is_empty())))).collect()
 }

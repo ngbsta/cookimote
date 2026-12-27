@@ -142,11 +142,16 @@ fn list_monitors() -> Vec<Monitor> {
         }
         BOOL(1)
     }
+    // With the lid closed and nothing plugged in, Windows goes on with a monitor that does not exist.
+    let paths = paths();
+    if paths.as_ref().is_some_and(Vec::is_empty) {
+        return Vec::new();
+    }
     let mut v: Vec<(String, Monitor)> = Vec::new();
     unsafe {
         let _ = EnumDisplayMonitors(None, None, Some(each), LPARAM(&mut v as *mut _ as isize));
     }
-    let names = monitor_names();
+    let names: Vec<_> = paths.iter().flatten().filter_map(names_of).collect();
     v.sort_by_key(|(_, m)| (!m.main, m.x, m.y));
     v.into_iter()
         .map(|(d, mut m)| {
@@ -156,30 +161,31 @@ fn list_monitors() -> Vec<Monitor> {
         .collect()
 }
 
-/// Names people know ("SAMSUNG"), keyed by the device name Windows uses inside.
-fn monitor_names() -> Vec<(String, String)> {
-    let text = |b: &[u16]| String::from_utf16_lossy(&b[..b.iter().position(|c| *c == 0).unwrap_or(b.len())]);
+/// What is switched on: every way from the graphics card to a screen. None if Windows does not say, as in a session from another computer.
+fn paths() -> Option<Vec<DISPLAYCONFIG_PATH_INFO>> {
     unsafe {
         let (mut np, mut nm) = (0, 0);
-        if GetDisplayConfigBufferSizes(QDC_ONLY_ACTIVE_PATHS, &mut np, &mut nm).is_err() {
-            return Vec::new();
-        }
+        GetDisplayConfigBufferSizes(QDC_ONLY_ACTIVE_PATHS, &mut np, &mut nm).ok().ok()?;
         let mut p = vec![DISPLAYCONFIG_PATH_INFO::default(); np as usize];
         let mut m = vec![DISPLAYCONFIG_MODE_INFO::default(); nm as usize];
-        if QueryDisplayConfig(QDC_ONLY_ACTIVE_PATHS, &mut np, p.as_mut_ptr(), &mut nm, m.as_mut_ptr(), None).is_err() {
-            return Vec::new();
-        }
-        p[..np as usize]
-            .iter()
-            .filter_map(|p| {
-                let mut s = DISPLAYCONFIG_SOURCE_DEVICE_NAME::default();
-                s.header = DISPLAYCONFIG_DEVICE_INFO_HEADER { r#type: DISPLAYCONFIG_DEVICE_INFO_GET_SOURCE_NAME, size: size_of_val(&s) as u32, adapterId: p.sourceInfo.adapterId, id: p.sourceInfo.id };
-                let mut t = DISPLAYCONFIG_TARGET_DEVICE_NAME::default();
-                t.header = DISPLAYCONFIG_DEVICE_INFO_HEADER { r#type: DISPLAYCONFIG_DEVICE_INFO_GET_TARGET_NAME, size: size_of_val(&t) as u32, adapterId: p.targetInfo.adapterId, id: p.targetInfo.id };
-                (DisplayConfigGetDeviceInfo(&mut s.header) == 0 && DisplayConfigGetDeviceInfo(&mut t.header) == 0).then(|| (text(&s.viewGdiDeviceName), text(&t.monitorFriendlyDeviceName).trim().to_string()))
-            })
-            .collect()
+        QueryDisplayConfig(QDC_ONLY_ACTIVE_PATHS, &mut np, p.as_mut_ptr(), &mut nm, m.as_mut_ptr(), None).ok().ok()?;
+        p.truncate(np as usize);
+        Some(p)
     }
+}
+/// Whether there is a screen at the end of any of them. If Windows does not say, there is.
+pub fn connected() -> bool {
+    paths().is_none_or(|p| p.iter().any(|p| p.targetInfo.targetAvailable.as_bool()))
+}
+/// The name people know ("SAMSUNG"), after the one that Windows uses inside.
+fn names_of(p: &DISPLAYCONFIG_PATH_INFO) -> Option<(String, String)> {
+    let text = |b: &[u16]| String::from_utf16_lossy(&b[..b.iter().position(|c| *c == 0).unwrap_or(b.len())]);
+    let mut s = DISPLAYCONFIG_SOURCE_DEVICE_NAME::default();
+    s.header = DISPLAYCONFIG_DEVICE_INFO_HEADER { r#type: DISPLAYCONFIG_DEVICE_INFO_GET_SOURCE_NAME, size: size_of_val(&s) as u32, adapterId: p.sourceInfo.adapterId, id: p.sourceInfo.id };
+    let mut t = DISPLAYCONFIG_TARGET_DEVICE_NAME::default();
+    t.header = DISPLAYCONFIG_DEVICE_INFO_HEADER { r#type: DISPLAYCONFIG_DEVICE_INFO_GET_TARGET_NAME, size: size_of_val(&t) as u32, adapterId: p.targetInfo.adapterId, id: p.targetInfo.id };
+    let known = unsafe { DisplayConfigGetDeviceInfo(&mut s.header) == 0 && DisplayConfigGetDeviceInfo(&mut t.header) == 0 };
+    known.then(|| (text(&s.viewGdiDeviceName), text(&t.monitorFriendlyDeviceName).trim().to_string()))
 }
 
 // ---- network ----
