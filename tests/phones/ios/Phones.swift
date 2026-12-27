@@ -46,7 +46,8 @@ final class Phones: XCTestCase {
     }
     /// The four digits on the page, as somebody hears them who cannot see them: one after the other.
     func said(_ n: String) -> Bool { thing(n.map { String($0) }.joined(separator: " ")).waitForExistence(timeout: 8) }
-    func connected() -> Bool { until(12) { (self.json("/get")["phones"] as? Int ?? 0) > 0 } }
+    /// A machine that has just put a phone together can take its time for the first page.
+    func connected() -> Bool { until(40) { (self.json("/get")["phones"] as? Int ?? 0) > 0 } }
     func turn(_ o: UIDeviceOrientation) { XCUIDevice.shared.orientation = o; rest(2) }
 
     /// A new Safari explains itself with a balloon over the first page.

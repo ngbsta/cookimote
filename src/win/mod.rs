@@ -5,6 +5,7 @@ mod crypt;
 mod desk;
 mod far;
 mod input;
+mod letters;
 mod media;
 mod players;
 mod shell;

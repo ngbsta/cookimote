@@ -5,5 +5,6 @@
   "letters": {"Jersey 10": "jersey10.woff2", "Jersey 15": "jersey15.woff2", "Jersey 20": "jersey20.woff2"},
   "phone": ["both.css", "phone.css", "engine.js", "icons.js", "cast.js", "city.js", "chase.js", "marks.js", "yard.js", "phone.js"],
   "frame": ["#0c0b26", "#4a3390", "#fff4dc"],
+  "sign": {"name": "Cookimote pixel", "size": 20, "whole": 10},
   "window": ["both.css", "own.css", "window.css", "engine.js", "icons.js", "cast.js", "city.js", "chase.js", "marks.js", "window.js"]
 }

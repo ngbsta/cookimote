@@ -16,6 +16,15 @@ pub struct Theme {
     files: Vec<(String, Cow<'static, [u8]>)>,
 }
 
+/// Letters for what Windows draws and no browser. `whole`: they are made of pixels, and their size has to be a multiple of this.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub struct Letters {
+    pub name: String,
+    pub file: Vec<u8>,
+    pub size: i32,
+    pub whole: i32,
+}
+
 /// All of them, in their order. The first one is the page as it is without a theme.
 pub fn all() -> Vec<Arc<Theme>> {
     if let Some(d) = crate::util::test_switch("COOKIMOTE_WEB") {
@@ -128,6 +137,14 @@ impl Theme {
     pub fn frame(&self) -> [u32; 3] {
         let get = |t: &Theme, i: usize| u32::from_str_radix(t.about["frame"][i].as_str()?.strip_prefix('#')?, 16).ok();
         [0, 1, 2].map(|i| get(self, i).or_else(|| get(&or_first(""), i)).unwrap_or(0x15_2151))
+    }
+    /// The letters of the sign that says who controls this PC. None: those of the PC.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    pub fn sign(&self) -> Option<Letters> {
+        let first = or_first("");
+        let t = if self.about["sign"].is_null() { &first } else { self };
+        let a = &t.about["sign"];
+        Some(Letters { name: a["name"].as_str()?.into(), file: t.file("fonts/sign.ttf")?.into(), size: a["size"].as_i64()? as i32, whole: a["whole"].as_i64().unwrap_or(0) as i32 })
     }
 }
 

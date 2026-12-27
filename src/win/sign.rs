@@ -1,5 +1,6 @@
 //! A small sign above everything else, for as long as another PC controls this one: which one it is, and a button that ends it. Whoever sits here has to see that, and whoever is at
 //! the other PC sees it in the picture as well. It never takes the keyboard away from anybody, and one can move it.
+use super::letters::{Letters, Picture};
 use super::ui::{frame, icon, paint_frame, run};
 use crate::app::app;
 use crate::util::Lock;
@@ -58,7 +59,10 @@ fn show(name: Option<String>) {
     }
     let k = scale(h);
     let (text, button) = match &name {
-        Some(n) => (shortened(n, k), Some(say("sign-cut", &[]))),
+        Some(n) => {
+            let cut = say("sign-cut", &[]);
+            (shortened(n, &cut, k), Some(cut))
+        }
         None => (say("sign-over", &[]), None),
     };
     SIGN.with(|s| {
@@ -91,39 +95,28 @@ pub(super) unsafe fn register(inst: HINSTANCE) {
         RegisterClassExW(&c);
     }
 }
-/// Another theme.
+/// Another theme: with other letters it is as wide as those need.
 pub(super) fn dress() {
     if let Some(h) = SIGN.with(|s| s.borrow().win) {
         paint_frame(h);
-        let _ = unsafe { InvalidateRect(Some(h), None, true) };
+        place();
     }
 }
 
-fn font(k: i32) -> HFONT {
-    unsafe { CreateFontW(-15 * k / 96, 0, 0, 0, FW_SEMIBOLD.0 as i32, 0, 0, 0, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH.0 as u32, w!("Segoe UI Variable Text")) }
-}
-fn width(s: &str, k: i32) -> i32 {
-    unsafe {
-        let dc = GetDC(None);
-        let f = font(k);
-        let old = SelectObject(dc, f.into());
-        let mut z = SIZE::default();
-        let _ = GetTextExtentPoint32W(dc, &s.encode_utf16().collect::<Vec<_>>(), &mut z);
-        SelectObject(dc, old);
-        let _ = DeleteObject(f.into());
-        ReleaseDC(None, dc);
-        z.cx
-    }
+/// All that it says is written in the same letters.
+fn letters(text: &str, button: &str) -> Letters {
+    Letters::of(&app().skin(), &format!("{text}{button}"))
 }
 /// A long name gets shorter until all of it fits: what the sign is about has to be read to the end.
-fn shortened(name: &str, k: i32) -> String {
+fn shortened(name: &str, cut: &str, k: i32) -> String {
     let whole = say("sign", &[name]);
-    let room = (WIDEST - 3 * PAD - COOKIE) * k / 96 - button_width(&say("sign-cut", &[]), k);
+    let l = letters(&format!("{whole}…"), cut);
+    let room = (WIDEST - 3 * PAD - COOKIE) * k / 96 - button_width(&l, cut, k);
     let c: Vec<char> = name.chars().collect();
-    (0..c.len().saturating_sub(4)).map(|n| if n == 0 { whole.clone() } else { say("sign", &[&format!("{}…", c[..c.len() - n].iter().collect::<String>().trim_end())]) }).find(|t| width(t, k) <= room).unwrap_or(whole)
+    (0..c.len().saturating_sub(4)).map(|n| if n == 0 { whole.clone() } else { say("sign", &[&format!("{}…", c[..c.len() - n].iter().collect::<String>().trim_end())]) }).find(|t| l.width(t, k) <= room).unwrap_or(whole)
 }
-fn button_width(s: &str, k: i32) -> i32 {
-    width(s, k) + 28 * k / 96
+fn button_width(l: &Letters, s: &str, k: i32) -> i32 {
+    l.width(s, k) + 28 * k / 96
 }
 
 /// As wide as what it says, and where it was the last time: at first in the middle of the upper edge.
@@ -139,8 +132,9 @@ pub(super) fn place() {
         let _ = SetWindowPos(h, Some(HWND_TOPMOST), a.left, a.top, 1, 1, SWP_NOACTIVATE);
         let k = scale(h);
         let px = |v: i32| v * k / 96;
-        let (high, wide) = (px(HIGH), px(PAD + COOKIE + 10) + width(&text, k));
-        let b = button.as_ref().map_or(0, |b| button_width(b, k));
+        let l = letters(&text, button.as_deref().unwrap_or(""));
+        let (high, wide) = (px(HIGH), px(PAD + COOKIE + 10) + l.width(&text, k));
+        let b = button.as_ref().map_or(0, |b| button_width(&l, b, k));
         let all = wide + if b > 0 { px(12) + b + px(5) } else { px(PAD + 4) };
         let own = own.filter(|_| there.is_some());
         let x = own.map_or(a.left + (a.right - a.left - all) / 2, |p| p.x.clamp(a.left, (a.right - all).max(a.left)));
@@ -157,17 +151,13 @@ fn lighter(c: COLORREF, n: u32) -> COLORREF {
     COLORREF(one(c.0 & 0xff) | one(c.0 >> 8 & 0xff) << 8 | one(c.0 >> 16 & 0xff) << 16)
 }
 /// A box with round corners and smooth edges. Windows' own drawing has no smooth ones.
-unsafe fn round_box(px: &mut [u32], w: i32, r: RECT, radius: f32, c: COLORREF, on: COLORREF) {
+fn round_box(p: &mut Picture, r: RECT, radius: f32, c: COLORREF) {
     let (cx, cy) = ((r.left + r.right) as f32 / 2.0, (r.top + r.bottom) as f32 / 2.0);
     let (hx, hy) = ((r.right - r.left) as f32 / 2.0 - radius, (r.bottom - r.top) as f32 / 2.0 - radius);
     for y in r.top..r.bottom {
         for x in r.left..r.right {
             let (dx, dy) = (((x as f32 + 0.5 - cx).abs() - hx).max(0.0), ((y as f32 + 0.5 - cy).abs() - hy).max(0.0));
-            let part = (radius - dx.hypot(dy) + 0.5).clamp(0.0, 1.0);
-            let mix = |s: u32| ((c.0 >> s & 0xff) as f32 * part + (on.0 >> s & 0xff) as f32 * (1.0 - part)).round() as u32;
-            if let Some(p) = px.get_mut((y * w + x) as usize) {
-                *p = mix(0) << 16 | mix(8) << 8 | mix(16);
-            }
+            p.mix(x, y, c, (radius - dx.hypot(dy) + 0.5).clamp(0.0, 1.0));
         }
     }
 }
@@ -178,40 +168,26 @@ unsafe fn paint(h: HWND) {
         let mut r = RECT::default();
         let _ = GetClientRect(h, &mut r);
         let (w, high, k) = (r.right, r.bottom, scale(h));
-        let info = BITMAPINFO { bmiHeader: BITMAPINFOHEADER { biSize: size_of::<BITMAPINFOHEADER>() as u32, biWidth: w, biHeight: -high, biPlanes: 1, biBitCount: 32, ..Default::default() }, ..Default::default() };
-        let mut bits = std::ptr::null_mut();
         let dc = CreateCompatibleDC(Some(to));
-        if let Ok(b) = CreateDIBSection(Some(to), &info, DIB_RGB_COLORS, &mut bits, None, 0) {
-            let old = SelectObject(dc, b.into());
-            let [bar, line, letters] = frame();
-            let px = std::slice::from_raw_parts_mut(bits as *mut u32, (w * high) as usize);
-            px.fill((bar.0 & 0xff) << 16 | bar.0 & 0xff00 | bar.0 >> 16);
+        Picture::draw(dc, w, high, |p| {
+            let [bar, line, ink] = frame();
+            p.px.fill((bar.0 & 0xff) << 16 | bar.0 & 0xff00 | bar.0 >> 16);
             SIGN.with(|s| {
                 let s = s.borrow();
+                let button = s.button.as_deref().unwrap_or("");
                 if s.button.is_some() {
-                    round_box(px, w, s.at, 10.0 * k as f32 / 96.0, lighter(line, if s.down { 30 } else if s.over { 16 } else { 0 }), bar);
+                    round_box(p, s.at, 10.0 * k as f32 / 96.0, lighter(line, if s.down { 30 } else if s.over { 16 } else { 0 }));
                 }
                 let z = COOKIE * k / 96;
                 let _ = DrawIconEx(dc, PAD * k / 96, (high - z) / 2, icon(z), z, z, 0, None, DI_NORMAL);
-                let f = font(k);
-                let before = SelectObject(dc, f.into());
-                SetBkMode(dc, TRANSPARENT);
-                SetTextColor(dc, lighter(letters, 55));
-                let put = |t: &str, mut r: RECT, how: DRAW_TEXT_FORMAT| {
-                    let mut t: Vec<u16> = t.encode_utf16().collect();
-                    DrawTextW(dc, &mut t, &mut r, how | DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX);
-                };
-                put(&s.text, RECT { left: (PAD + COOKIE + 10) * k / 96, top: 0, right: if s.button.is_some() { s.at.left } else { w }, bottom: high }, DT_LEFT);
-                if let Some(b) = &s.button {
-                    put(b, s.at, DT_CENTER);
+                let (l, ink) = (letters(&s.text, button), lighter(ink, 55));
+                l.write(p, RECT { left: (PAD + COOKIE + 10) * k / 96, top: 0, right: if s.button.is_some() { s.at.left } else { w }, bottom: high }, &s.text, false, k, ink);
+                if s.button.is_some() {
+                    l.write(p, s.at, button, true, k, ink);
                 }
-                SelectObject(dc, before);
-                let _ = DeleteObject(f.into());
             });
             let _ = BitBlt(to, 0, 0, w, high, Some(dc), 0, 0, SRCCOPY);
-            SelectObject(dc, old);
-            let _ = DeleteObject(b.into());
-        }
+        });
         let _ = DeleteDC(dc);
         let _ = EndPaint(h, &p);
     }

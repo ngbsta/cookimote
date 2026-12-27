@@ -145,7 +145,7 @@ fn sign() {
     let name = app().desk.by().and_then(|id| app().device(&id)).map(|d| d.name);
     plat::sign(name.as_deref());
 }
-/// That one is called something else now, or this PC speaks another language.
+/// That one is called something else now, or this PC speaks another language or wears another theme.
 pub fn sign_anew() {
     if app().desk.by().is_some() {
         sign();

@@ -2,5 +2,6 @@
   "name": {"cs": "Mléko", "de": "Milch", "en": "Milk", "es": "Leche", "fr": "Lait", "pl": "Mleko", "sk": "Mlieko", "tr": "Süt"},
   "place": 1,
   "bar": "#152151",
-  "frame": ["#152151", "#2a3a72", "#aab8de"]
+  "frame": ["#152151", "#2a3a72", "#aab8de"],
+  "sign": {"name": "Cookimote milk", "size": 15}
 }

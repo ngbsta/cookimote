@@ -13,6 +13,10 @@ const ALL: [(&str, u16, &str); 8] = [
     ("tr", 0x1f, include_str!("../web/lang/tr.json")),
 ];
 
+#[cfg(all(test, windows))]
+pub fn codes() -> impl Iterator<Item = &'static str> {
+    ALL.iter().map(|l| l.0)
+}
 pub fn known(code: &str) -> Option<&'static str> {
     ALL.iter().find(|l| l.0 == code).map(|l| l.0)
 }

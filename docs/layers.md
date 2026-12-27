@@ -86,7 +86,7 @@ The program shows its windows as pages, too. They lie in three folders, and only
 - **`media.rs`** decides which player counts, **`stream.rs`** what of the screen goes to which phone (`tiles.rs` what has changed, `jpeg.rs` and `cpu.rs` how it is packed, `thrift.rs` how much of it
   a phone gets that is not at home).
 - **`win/`** is everything that speaks to Windows, **`win/players/`** one file for each player ([players.md](players.md)). `win/web.rs` opens a page in a window, `win/ui.rs` holds the main one, `win/far.rs` those with the screens of other PCs,
-  `win/sign.rs` the small sign that says who controls this PC. **`mock/`** offers the same functions to the tests on Linux: a pretend PC.
+  `win/sign.rs` the small sign that says who controls this PC, `win/letters.rs` the letters of the theme for it. **`mock/`** offers the same functions to the tests on Linux: a pretend PC.
   Nothing outside these two folders calls Windows.
 - **`log.rs`** writes down why something did not work, without anything that belongs to a person.
 

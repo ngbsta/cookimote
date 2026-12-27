@@ -169,6 +169,7 @@ impl App {
         self.fars_say(&self.looks());
         self.windows_changed();
         crate::plat::skin_changed();
+        crate::session::sign_anew();
     }
     pub fn event(&self, id: &str, args: &[&str]) {
         self.events.add(id, args);
