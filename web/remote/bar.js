@@ -3,7 +3,7 @@
 const bar = (() => {
   const far = $('far'), lag = $('lag');
   const QUALITIES = ['q0', 'q1', 'q2'];
-  let full = false, told = false;           // whether it covers the whole screen, and whether somebody has been told how to get back
+  let full = false, told = false, gone = 0;      // whether it covers the whole screen, whether somebody has been told how to get back, and until when that stands there
   const open = () => !$('menu').hidden;
 
   function render() {
@@ -70,10 +70,14 @@ const bar = (() => {
     far.classList.toggle('full', full);
     far.classList.remove('peeks');
     options(false);
-    $('tip').hidden = !full || told;
-    if (full) told = true;
+    hint(full && !told);
   });
-  $('tip').addEventListener('animationend', () => { $('tip').hidden = true; });
+  /* How to get back. Not everybody wants anything to move, so it is not the movement that says when this has been there for long enough. */
+  function hint(v) {
+    clearTimeout(gone);
+    $('tip').hidden = !v;
+    if (v) { told = true; gone = setTimeout(hint, 4600, false); }
+  }
   function near(e) {
     if (!full) return;
     if (e.clientY < 10) far.classList.add('peeks');

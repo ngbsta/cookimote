@@ -318,7 +318,7 @@ unsafe extern "system" fn proc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT
             // Nobody looks at what is only a button on the taskbar, so nothing has to be drawn. The page notices by itself.
             WM_SIZE if w.0 == SIZE_MINIMIZED as usize => f.web.visible(false),
             WM_SIZE => {
-                f.web.visible(true);
+                f.web.back(h);
                 rim(&f.id);
                 let _ = InvalidateRect(Some(h), None, true);
             }

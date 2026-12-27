@@ -601,7 +601,7 @@ unsafe extern "system" fn main_proc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LR
             WM_SIZE if w.0 == SIZE_MINIMIZED as usize => web().visible(false),
             WM_SIZE => {
                 web().resize(h, 0);
-                web().visible(true);
+                web().back(h);
             }
             WM_MOVE => web().moved(),
             WM_SETFOCUS => web().focus(),

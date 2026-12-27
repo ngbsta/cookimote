@@ -2,7 +2,7 @@
    It is about one PC only, and the program around it says which. It opens before anybody sees it, and can be seen from the first picture on. If there is no way to that PC, the list in
    the main window says why, and this one was never there. But once there was a connection it stays, whatever happens. How its parts belong together says docs/layers.md. */
 const offer = { mate: /*MATE*/0, talk: { v: SPEAKS, min: SPEAKS } };      // what this PC says about itself in every letter
-let way = { close() {}, send() {}, paired: () => true };      // the way there. This one leads nowhere: the program has not said yet which PC it is
+let way = { open() {}, close() {}, send() {}, paired: () => true };      // the way there. This one leads nowhere: the program has not said yet which PC it is
 let seen = false, away = false;                  // whether somebody can see this window, and whether nobody is at this PC
 let taken = false;                               // somebody else has the place there
 

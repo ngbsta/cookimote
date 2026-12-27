@@ -48,6 +48,7 @@
 #note{bottom:22px;pointer-events:none}
 #tip{top:22px;pointer-events:none;animation:tip 4.6s both}
 @keyframes tip{0%{opacity:0}8%,86%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#tip{animation:none}}
 
 /* ---- the whole screen ---- */
 #far.full{grid-template-rows:minmax(0,1fr)}
