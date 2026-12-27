@@ -26,8 +26,10 @@ class Pc:
     @property
     def st(s): return s.s.state
     def digits(s):
-        """What stands below the QR code."""
-        ok = s.s.until(lambda st: st['code'] and st['code']['d'], 8); assert ok, s.st.get('code'); time.sleep(.6); return s.st['code']['d']
+        """What stands below the QR code. If the other PC gets one that begins with the same two digits, which happens once in a hundred times, this one moves on to another."""
+        while True:
+            ok = s.s.until(lambda st: st['code'] and st['code']['d'], 8); assert ok, s.st.get('code'); d = s.st['code']['d']; time.sleep(1.2)
+            if (s.st['code'] or {}).get('d') == d: return d
     def says(s): return s.g.inner_text('#addw').replace('\u2060', '')
     def types(s, d):
         if not s.g.is_visible('#kod'): s.g.click('#addb')

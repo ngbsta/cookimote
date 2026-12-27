@@ -57,6 +57,7 @@ def breaks(pw):
     def begin(): B.types(A.digits()); ok = until(lambda: asks(A) and asks(B), 12); assert ok, (B.says(), A.st['remote'])
     begin(); B.g.close(); c('the window in which the code was typed is closed: the other PC stops asking', until(lambda: asks(A) is None, 20), asks(A)); c('  … and nothing is left', nothing(A) and nothing(B)); B.g = B.window()
     begin(); A.g.click('#yes'); w.net.go('none'); c('the line breaks: whoever typed hears so', until(lambda: B.says() in (word(B, 'pBroke'), word(B, 'pLate')), 40), (B.says(), asks(B))); c('  … the other one stops waiting', until(lambda: asks(A) is None, 40), asks(A)); c('  … and nothing is left', nothing(A) and nothing(B)); w.net.go('wifi'); B.s.until(lambda st: st['remote']['up'], 40)
+    begin(); w.net.go('none'); A.g.click('#yes'); c('it is broken already when somebody says yes: the question goes as well', until(lambda: asks(A) is None, 40), asks(A)); until(lambda: B.says(), 40); c('  … and nothing is left', nothing(A) and nothing(B)); w.net.go('wifi'); B.s.until(lambda st: st['remote']['up'], 40)
     begin(); A.off(); c('the PC with the code goes off: whoever typed hears so', until(lambda: B.says() in (word(B, 'pBroke'), word(B, 'pLate')), 40), (B.says(), asks(B))); c('  … and nothing is left', nothing(B)); A.on_again(); c('  … nor there', nothing(A)); fine(w); w.end()
 
 def digits(pw):

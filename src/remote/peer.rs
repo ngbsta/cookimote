@@ -376,7 +376,8 @@ fn run(job: Job, line: Arc<Line>, tell: mpsc::Sender<Do>, rx: mpsc::Receiver<Do>
         return;
     }
     p.live(&rx);
-    if p.gate.is_some() {
+    // There is nobody left to ask about. Two PCs that have begun to speak to each other see to that themselves.
+    if p.gate.is_some() || p.job.pairs && p.yes.is_none() {
         app().remote.left(&p.job.slot);
     }
     // Whoever still listens at the other end hears that it is over, instead of waiting for a silence.
