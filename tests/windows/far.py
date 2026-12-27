@@ -58,6 +58,10 @@ def key(k, down=None):
 def keys(*l):
     for k in l: key(k, True)
     for k in reversed(l): key(k, False)
+def phone(s):
+    """Letters as a phone types them into this PC: there is no key behind them."""
+    for c in s:
+        for up in (0, 2): give(INPUT(1, U(ki=KI(0, ord(c), 4 | up, 0, 0)))); time.sleep(.03)
 
 # ---- the two programs ----
 TEMP = os.environ['TEMP']; LOG, LAYOUT = os.path.join(TEMP, 'two-input.txt'), os.path.join(TEMP, 'two-keyboard.txt')
@@ -175,6 +179,7 @@ def typing(A, B, h, r):
         if n in ('Esc', 'Ctrl+Shift+Esc', 'Alt+F4', 'Alt+Space', 'Alt', 'Ctrl+W', 'Ctrl+P', 'Ctrl+R', 'F5', 'F10', 'F11', 'AltGr') and n != 'Ctrl+Shift+Esc': yes(n, 'window', *k)
         if n not in ('Print Screen', 'Volume up'): yes(n, 'whole', *k)
     check('Alt+Tab and the Windows key stay here in a window', 'win' not in said['Win', 'window'][0] and 'tab' not in said['Alt+Tab', 'window'][0], (said['Win', 'window'], said['Alt+Tab', 'window'])); check('volume always stays here', said['Volume up', 'window'][0] == said['Volume up', 'whole'][0] == '', (said['Volume up', 'window'], said['Volume up', 'whole']))
+    again(); phone('Iığ@€ş'); time.sleep(.3); l = log.keys(); check('what a phone types into this PC goes over as text, and once', l == [f'"{c}"' for c in 'Iığ@€ş'], l)
     again(); key('esc', True); time.sleep(.85); key('esc', False); time.sleep(.6)
 
 LAYOUTS = {'041f': 'Turkish Q', 'f014': 'Turkish F', '0405': 'Czech', '0407': 'German', '0409': 'English'}; KLID = {'041f': '0000041F', 'f014': '0001041F', '0405': '00000405', '0407': '00000407', '0409': '00000409'}
@@ -263,13 +268,17 @@ def looks(A, B, h, r):
 
 def large(A, B, h, r):
     """A pointer that is larger than a browser would draw it. The real mouse stays outside of the window: this machine has only one for both PCs. Its size is chosen before the session."""
-    go = lambda x, y: r.ask('Input.dispatchMouseEvent', type='mouseMoved', x=x, y=y); size = lambda v: W.SystemParametersInfoW(0x2029, 0, P(v), 1); now = lambda: r.evaluate("[$('stage').style.cursor.slice(0, 9), $('cur').hidden, Math.round($('cur').getBoundingClientRect().width), Object.values(pointer.shapes || {}).map(s => [s.w, s.h])]")
+    go = lambda x, y: r.ask('Input.dispatchMouseEvent', type='mouseMoved', x=x, y=y); now = lambda: r.evaluate("[$('stage').style.cursor.slice(0, 9), $('cur').hidden, Math.round($('cur').getBoundingClientRect().width)]")
+    def size(v):
+        """The arrow of this PC, as large as this, as somebody can have it who does not see well. 0: as it was."""
+        if not v: return W.SystemParametersInfoW(0x57, 0, None, 0)
+        W.LoadCursorW.restype = W.CopyImage.restype = P; c = W.CopyImage(P(W.LoadCursorW(None, P(32512))), 2, v, v, 0x4000); check('the arrow is made larger', c and W.SetSystemCursor(P(c), 32512))
     def anew():
         nonlocal h, r
         W.PostMessageW(P(h), 0x10, 0, 0); until(lambda: not visible(find(FAR)), 5); W.PostMessageW(P(find('CookimoteHost')), 0x8003, 0, 0); until(lambda: visible(find('CookimoteWindow')), 5); A.g = until(lambda: A.page('/pc?'), 5) and A.page('/pc?'); h, r, _ = open_(A); aside(); W.MoveWindow(P(h), 100, 60, 1100, 680, True); time.sleep(.6); move(1500, 500); move(1510, 520); go(300, 300)
     anew(); check('an ordinary pointer: the browser draws it', until(lambda: now()[0] == 'image-set' and now()[1], 4), now()); size(96); time.sleep(.5); anew(); check('a large one: the page does, and there is no other', until(lambda: now()[0] == 'none' and not now()[1] and now()[2] > 32, 5), now()); w, y = r.evaluate("[innerWidth, innerHeight]")
     for n, x, z in (('corner', w - 6, y - 6), ('edge', w - 14, 200)): go(x, z); time.sleep(.3); check(f'  … at the {n} of the window as well', now()[0] == 'none' and not now()[1], now()); shot('large-' + n)
-    size(32); time.sleep(.5); anew(); return h, r
+    size(0); time.sleep(.5); anew(); return h, r
 
 def ends(A, B, h, r):
     W.MoveWindow(P(h), 140, 90, 700, 480, True); time.sleep(.6); move(500, 300); drag(*free(h, r), free(h, r)[0] + 10, free(h, r)[1] + 5); a = rect(h); n = A.browsers(); t = time.time(); click(*at(h, r, '#bye')); u = until(lambda: not visible(h), 4); check('the button closes it', u); print('      out of sight after', round(u or 9, 2), 's'); check('  … and the session', until(lambda: not visible(find('TwomoteSign')), 9))

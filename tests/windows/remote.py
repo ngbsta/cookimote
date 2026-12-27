@@ -67,7 +67,7 @@ if __name__ == '__main__':
         check('no port is open to the internet', all(x.split()[0] == 'TCP' or '5353' in x for x in net()), net())
         kept = json.load(open(settings)); check('the keys in the settings are locked by Windows', 'remote' in kept and not any(isinstance(v, str) and len(v) in (64, 194, 43) and v.isalnum() for v in kept['remote'].values()), {k: str(v)[:24] for k, v in kept['remote'].items()})
         if u and how == 'far':
-            open(os.path.join(out, 'address.txt'), 'w').write(u); print('ADDRESS WRITTEN', flush=True); n = until(lambda: 'Let ' in text() and text(), 280); shot('4-asks'); check('somebody comes from afar', n, text()[:500])
+            open(os.path.join(out, 'address.txt'), 'w').write(u); print('ADDRESS WRITTEN', flush=True); n = until(lambda: 'to access this computer?' in text() and text(), 280); shot('4-asks'); check('somebody comes from afar', n, text()[:500])
             if n: press('Allow'); ok = until(lambda: 'connected' in text().lower() or 'iPhone' in text(), 30); time.sleep(8); shot('5-in'); print('      window:', text()[:700].replace('\n', ' | '), flush=True); time.sleep(45); shot('6-later'); log = os.path.join(os.environ['APPDATA'], 'Cookimote', 'settings.json'); print('      events', json.dumps(json.load(open(log)).get('log', []))[:1500])
         elif u:
             from playwright.sync_api import sync_playwright
