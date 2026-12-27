@@ -35,6 +35,8 @@ pub enum State {
     There,
     /// The phone did not want it, or did not come for a day.
     Left,
+    /// Somebody at the other end does not want it.
+    Refused,
     /// It cannot be sent any more: the file is "gone", has "changed", or did not come out of the "cloud". Or the disk of the other PC is "full".
     Bad(&'static str),
 }
@@ -46,6 +48,7 @@ impl State {
             State::Going => "go",
             State::There => "there",
             State::Left => "left",
+            State::Refused => "refused",
             State::Bad(why) => why,
         }
     }
@@ -368,7 +371,7 @@ impl Sending {
     fn set(&self, s: State) {
         {
             let mut n = self.now.get();
-            if n.state == s || n.state == State::Left {
+            if n.state == s || matches!(n.state, State::Left | State::Refused) {
                 return;
             }
             n.state = s;
@@ -530,7 +533,7 @@ fn tell(device: &str) {
 pub fn list(to: &Session) -> Vec<Value> {
     let (l, at) = (app().sends.all.get().clone(), home(to));
     l.iter()
-        .filter(|s| s.device() == to.device && !matches!(s.state(), State::Coming | State::Left) && (s.alive() || matches!(s.state(), State::Bad(_))))
+        .filter(|s| s.device() == to.device && !matches!(s.state(), State::Coming | State::Left | State::Refused) && (s.alive() || matches!(s.state(), State::Bad(_))))
         .map(|s| {
             let (k, n) = to.covered(&s.key, "files");
             let f: Vec<Value> = s.files.iter().map(|t| json!([t.name, t.size, kind(&t.name)])).collect();
@@ -597,7 +600,7 @@ pub fn said(from: &Session, id: &str, what: &str) {
         "no" => {
             // It is not told twice: the list on the phone has just been emptied by hand.
             let was = s.waits();
-            s.set(State::Left);
+            s.set(State::Refused);
             if !was {
                 app().sends.all.get().retain(|x| x.id != id);
             }

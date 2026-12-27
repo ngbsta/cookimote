@@ -165,9 +165,9 @@ def files():
     take('a', 'a photo', ['Fotoğraf ığü 写真 🍪.png']); take('b', 'a document', ['-Vertrag & Anlage %20 (2).docx']); take('c', 'three at once', ['eins.docx', 'zwei.zip', 'drei.mp4'], 200); take('d', 'a PDF', ['Bilet.pdf'])
     # more than a page may hold: the browser fetches it by itself
     most = g.ev('host.keep.most'); g.ev("host.keep.most = 1e6; store.set('addr', []); 0"); take('e', 'a large one', ['40M Film.mkv'], 90); g.ev(f'host.keep.most = {most}; 0')
-    was = g.ev('inbox.length'); pc.get('/test/send?j=' + urllib.parse.quote(json.dumps([make('nicht jetzt.docx')]))); g.on("noteE.classList.contains('open')", 15); time.sleep(.5); g.tap('#notel'); time.sleep(.8)
-    if g.ev("noteE.classList.contains('on') && notes[noteOf].at === 'new'"): print('AGAIN Later', flush=True); g.tap('#notel'); time.sleep(.8)      # a slow emulator loses a touch now and then
-    check('"Later": it waits, and nothing was loaded', g.ev(f"!noteE.classList.contains('on') && inbox.length === {was + 1}") and 'nicht jetzt.docx' not in there(), g.ev('JSON.stringify([was, inbox, notes])'.replace('was', str(was)))); g.ev("over(inbox.find(x => x.f[0][0].startsWith('nicht')).id, 'no')"); whole('"Later"'); moves('after all of them a finger still moves the pointer')
+    was = g.ev('inbox.length'); pc.get('/test/send?j=' + urllib.parse.quote(json.dumps([make('nicht jetzt.docx')]))); g.on("noteE.classList.contains('open')", 15); time.sleep(.5); g.tap('#notex'); time.sleep(.8)
+    if g.ev("noteE.classList.contains('on') && notes[noteOf].at === 'new'"): print('AGAIN Close', flush=True); g.tap('#notex'); time.sleep(.8)      # a slow emulator loses a touch now and then
+    check('closed: it waits, and nothing was loaded', g.ev(f"!noteE.classList.contains('on') && inbox.length === {was + 1}") and 'nicht jetzt.docx' not in there(), g.ev('JSON.stringify([was, inbox, notes])'.replace('was', str(was)))); g.ev("over(inbox.find(x => x.f[0][0].startsWith('nicht')).id, 'no')"); whole('"Later"'); moves('after all of them a finger still moves the pointer')
 files()
 if '--files' in sys.argv:
     # The same as if the page had come over https. Then the browser does not warn.

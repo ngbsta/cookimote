@@ -104,7 +104,7 @@ STATES = {
     # the files
     'no files yet': dict(devices=MANY, here=['ph'], tab='files'),
     'files': dict(devices=MANY, here=['ph'], tab='files', more=dict(sends=[send(0, 'go', .423), send(1, 'wait'), send(2, 'wait', on=False), send(3, 'come'), send(4, 'there', 1)], came=[dict(id='c', name='IMG_4127.jpg', at=1.798201e12, **{'from': GRAN})])),
-    'files that did not go': dict(devices=MANY, here=['ph'], tab='files', more=dict(sends=[send(i, s, n=1 + 11 * (i % 2)) for i, s in enumerate(('left', 'gone', 'changed', 'cloud'))])),
+    'files that did not go': dict(devices=MANY, here=['ph'], tab='files', more=dict(sends=[send(i, s, n=1 + 11 * (i % 2)) for i, s in enumerate(('left', 'refused', 'gone', 'changed', 'cloud'))])),
     'files for another PC': dict(devices=MANY, here=['ph'], tab='files', more=dict(sends=[dict(send(0, 'go', .423), pc=True, to=DEPOT), dict(send(1, 'wait'), pc=True, to=DEPOT), dict(send(2, 'wait', on=False), pc=True, to=DEPOT), dict(send(3, 'full'), pc=True, to=DEPOT)])),
     # the settings
     'settings': dict(devices=MANY, here=['ph'], tab='set', more=dict(log=[dict(id=i, a=a, t=1.7982e12, n=1) for i, a in (('phone-on', ['iPhone']), ('pc-new', [DEPOT]), ('far-strict', [GRAN]), ('open-failed', ['spotify']), ('started', ['3.3.0']))])),
