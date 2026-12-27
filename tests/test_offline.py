@@ -18,7 +18,7 @@ def shows(p, t, ms=15000):
             if 'context was destroyed' not in str(x) and 'navigation' not in str(x): raise
         p.wait(40)
     return False
-def buttons(p): return p.ev("() => [...document.querySelectorAll('#lost button, #lost a, #code')].filter(e => e.checkVisibility()).map(e => e.dataset.do || e.id || 'home')")
+def buttons(p): return p.ev("() => [...document.querySelectorAll('#lost button, #lost a, #code')].filter(e => e.checkVisibility()).map(e => e.dataset.do || e.id || 'home').filter(x => x !== 'tidy')")
 def press(p, what, ms=6000): p.g.locator(f'#losto [data-do={what}]').first.click(timeout=ms)
 def txt(p, i): return p.ev("i => document.getElementById(i).textContent", i)
 def rows(p): return p.ev("() => [...document.querySelectorAll('#losto .dev')].map(e => [e.querySelector('b').textContent, e.querySelector('.dn span').textContent])")
@@ -110,6 +110,9 @@ def cut(pw):
     p.wait(700); n = calls(w, hub['LIVING-ROOM-PC']); b.p.kill(); b.p.wait(); p.ev('lost(); 0'); c('its PC is gone: offline, by its name', shows(p, 'OFFICE-PC is offline', 20000), title(p)); c('  … the other one is there', p.until("document.querySelector('#losto .dev .dn span').textContent === 'Online'", 6000), rows(p)); p.wait(9000); c('  … which was asked exactly once, however often it tries', calls(w, hub['LIVING-ROOM-PC']) == n + 1, (n, calls(w, hub['LIVING-ROOM-PC'])))
     a.p.kill(); a.p.wait(); p.g.reload(); c('both are off, and the page is opened anew', shows(p, 'OFFICE-PC is offline', 20000), title(p)); c('  … the other one is not there either: with the last time it was', p.until("/^Offline, last connected: .*(ago|now)$/.test(document.querySelector('#losto .dev .dn span').textContent)", 8000) and p.ev("document.querySelector('#losto .dev').classList.contains('no')"), rows(p))
     w.pc = a = w.net.pc(home=a.home); a.until(lambda y: y['remote']['up'], 20); press(p, 'to'); c('  … it was switched on meanwhile: the line can be tapped all the same', is_('LIVING-ROOM-PC'), state(p)); fine(p)
+    # one that is no longer there
+    p.wait(500); p.ev('hangUp()'); shows(p, 'Session ended'); press(p, 'tidy'); press(p, 'drop'); c('off the list: it asks once more, on the line itself', 'Tap again' in rows(p)[0][1] and len(known(p)) == 2, rows(p)); press(p, 'tidy'); c('  … thought better of it', 'Tap again' not in rows(p)[0][1] and p.ev("!document.querySelector('[data-do=drop]')"), rows(p))
+    press(p, 'tidy'); press(p, 'drop'); press(p, 'drop'); c('  … gone from this phone', p.until("!document.querySelector('#losto .dev')", 3000) and [x['hub'] for x in known(p)] == [hub['LIVING-ROOM-PC']], known(p)); p.g.reload(); c('  … also after the page was opened anew', is_('LIVING-ROOM-PC') and len(known(p)) == 1, known(p))
     # at home, at the address of the PC
     q = Phone(pw, a, url=a.base + '/#t=' + a.get('/test/code?home=1')['u'].split('#t=')[1]); q.until("app.classList.contains('on')"); q.wait(600); q.ev('closeSheet()'); q.wait(400); q.tap('#st'); q.wait(200); c('at the local address the menu has only one line', q.ev("[...document.querySelectorAll('#conn button')].map(e => e.textContent)") == ['Disconnect']); q.tap('#conn button'); c('  … and the same words', shows(q, 'Session ended') and buttons(q) == ['again', 'new'], (title(q), buttons(q))); q.wait(5000); c('  … it stays like that', title(q) == 'Session ended'); press(q, 'again'); c('  … until somebody wants it back', q.until("live", 9000)); q.close(); w.end()
 def re_num(s): import re; return float(re.search(r'(\d+) s', s.replace('\u00a0', ' '))[1])

@@ -58,7 +58,7 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); if (!window.W
   /* To another PC, to an invitation, or to the start again. From inside the page of a PC only by way of the address, as there is no way back out of it. */
   const leave = to => { history.replaceState(null, '', location.pathname + (to ? '#' + to : '')); location.reload(); return new Promise(() => {}); };
   const offers = {
-    pcs: () => known.list().map(p => ({ id: p.hub, name: p.name || '', used: p.used, gone: !!p.gone, me: p === now })), look: id => there(known.find(id)),
+    pcs: () => known.list().map(p => ({ id: p.hub, name: p.name || '', used: p.used, gone: !!p.gone, me: p === now })), look: id => there(known.find(id)), drop: id => known.drop(known.find(id)),
     to: id => inside ? leave('p=' + id) : visit(known.find(id)), beg: tell => plead(now, () => known.keep(now), tell),
     async meet(d, password) { const { i, pc } = await (password === undefined ? meet(d) : meetBy(d, password)); return inside ? leave(`i=${i}&c=1&n=${encodeURIComponent(pc)}`) : invited(i, { code: true, name: pc }); },
   };

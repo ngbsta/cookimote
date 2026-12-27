@@ -5,6 +5,7 @@
      name()           what the PC is called, "" if nobody knows yet
      pcs()            all that this phone knows, the one that was used last first: [{ id, name, used, gone, me }]
      look(id)         promises whether one of them is there: true, false, or null if that cannot be found out
+     drop(id)         takes one of them off the list of this phone, promises when that is done
      home()           the PC's address at home
      turn(why, more)  shows another reason. Goes through whoever uses this, as there is more on the page than this screen
      rest()           nothing may try to connect by itself now: somebody types, or waits for an answer
@@ -25,7 +26,7 @@ const off = (() => {
     direct: ['directT', '', 'tips again home pcs new'], oldPc: ['oldT', 'oldPc', 'again pcs new'], oldPhone: ['oldT', 'oldPhone', 'again pcs new'], fake: ['fakeT', 'fakeB', 'again pcs new'],
     key: ['keyT', 'keyB', 'new'], ask: ['netAskT', 'netAskB', 'again'], blocked: ['waitT', '', 'again'], box: ['boxT', 'boxB', 'again'],
   }, SLEEPS = { sleep: 'sleepT', shut: 'shutT', again: 'againT', signed: 'signedT' };
-  let is = '', more = {}, was = '', drawn = '', seen = {}, rows = [], slow = 0, busy = 0, door = '', empty = 0, bad = false;
+  let is = '', more = {}, was = '', drawn = '', seen = {}, rows = [], slow = 0, busy = 0, door = '', empty = 0, bad = false, tidies = false, sure = '';
   const me = { at: {}, get why() { return is; }, get more() { return more; } }, note = s => { $('lostw').textContent = s; $('lostw').hidden = !s; };
   /* With the name of the PC. As long as nobody knows that, some texts have another form. */
   const named = k => { const n = me.at.name ? me.at.name() : ''; return !n && t(k + '0') !== k + '0' ? t(k + '0') : t(k, n || 'PC'); };
@@ -33,14 +34,14 @@ const off = (() => {
 
   /* ---- the PCs that this phone knows. Whether they are there is asked once for each, when the screen opens: every such question costs somebody a call ---- */
   const told = p => { const on = seen[p.id], at = p.used ? ago(p.used) : ''; return p.gone ? t('goneT') : on ? t('pcOn') : on === false ? at ? t('pcOffAt', at) : t('pcOff') : at ? t('pcAt', at) : ''; };
-  const row = (p, i) => `<button class="dev${seen[p.id] === false ? ' no' : ''}" data-do="to" data-n="${i}"><i class="dk">${icon('pc', 21)}</i><span class="dn"><b>${esc(p.name || 'PC')}</b><span>${esc(told(p))}</span></span>${icon('right', 18)}</button>`;
+  const row = (p, i) => `<button class="dev${seen[p.id] === false ? ' no' : ''}" data-do="${tidies ? 'drop' : 'to'}" data-n="${i}"><i class="dk">${icon('pc', 21)}</i><span class="dn"><b>${esc(p.name || 'PC')}</b><span>${esc(tidies && sure === p.id ? t('dropSure') : told(p))}</span></span>${icon(tidies ? 'bin' : 'right', 18)}</button>`;
   function look() {
     for (const p of rows.slice(0, 8)) if (!(p.id in seen)) { seen[p.id] = null; me.at.look(p.id).then(v => { seen[p.id] = v; const i = rows.findIndex(q => q.id === p.id), e = $('losto').querySelector(`.dev[data-n="${i}"]`); if (!e) return; e.classList.toggle('no', v === false); e.querySelector('.dn span').textContent = told(rows[i]); drawn = ''; }, () => {}); }
   }
 
   /* ---- all of it ---- */
   function show(why, m = {}) {
-    clearTimeout(slow); if (why !== 'pair') scan.close(); if (why !== is) note(''); const sleeps = SLEEPS[why]; is = why; more = m; let [title, text, does] = WHY[sleeps ? 'away' : why] || WHY.away; does = does.split(' ').filter(Boolean); const goesOn = why === 'away' || !!sleeps;
+    clearTimeout(slow); if (why !== 'pair') scan.close(); if (why !== is) { note(''); tidies = false; sure = ''; } const sleeps = SLEEPS[why]; is = why; more = m; let [title, text, does] = WHY[sleeps ? 'away' : why] || WHY.away; does = does.split(' ').filter(Boolean); const goesOn = why === 'away' || !!sleeps;
     rows = does.includes('pcs') && me.at.pcs ? me.at.pcs().filter(p => why === 'used' || !p.me) : []; const can = { beg: !!me.at.beg, home: !!(me.at.home && me.at.home()), pcs: rows.length > 0, new: !!me.at.meet, scan: !!me.at.take };
     if (why === 'pair' && !me.at.numbers) text = door ? 'pairBD' : 'pairBL'; if (why === 'pair' && me.at.door) me.at.door().then(d => { if (d !== door && is === 'pair') { door = d; show('pair', more); } }); if (why === 'used' && !rows.length) text = 'usedNo'; if (why === 'gone' && !can.beg) text = 'goneNo';
     $('app').classList.toggle('out', why !== 'wait' || !!me.at.alone); $('lost').dataset.why = why; delete $('lost').dataset.hint;
@@ -51,7 +52,7 @@ const off = (() => {
     if (why === 'pair' && door) list.unshift(['door']);
     const html = list.map(([d, label], i) => {
       const main = d !== 'stop' && i === list.findIndex(x => x[0] !== 'tips') ? ' main' : '';
-      return d === 'door' ? `<a class="btn main" href="${esc(door)}">${esc(t('codeDoor'))}</a>` : d === 'tips' ? tip('beside') + tip('else') : d === 'home' ? `<a class="btn" href="${esc(me.at.home())}">${esc(t('homeGo'))}</a>` : d === 'pcs' ? `<h2>${esc(t('pcs'))}</h2>` + rows.map(row).join('')
+      return d === 'door' ? `<a class="btn main" href="${esc(door)}">${esc(t('codeDoor'))}</a>` : d === 'tips' ? tip('beside') + tip('else') : d === 'home' ? `<a class="btn" href="${esc(me.at.home())}">${esc(t('homeGo'))}</a>` : d === 'pcs' ? `<div class="lh"><h2>${esc(t('pcs'))}</h2>${me.at.drop ? `<button data-do="tidy">${esc(t(tidies ? 'editDone' : 'dropPc'))}</button>` : ''}</div>` + rows.map(row).join('')
         : button(d, { again: label || 'retry', beg: 'beg', new: 'pairT', stop: 'askStop', scan: 'qr' }[d], main || (d === 'new' && i === list.length - 1 ? ' ghost' : ''));
     }).join('') + (why === 'pair' && m.back ? button('back', 'goBack', ' ghost') : '') + (goesOn && me.at.aside ? `<div class="tip"><span>${esc(t(me.at.aside))}</span></div>` : '');
     if (html !== drawn) { drawn = html; $('losto').innerHTML = html; $$('[data-do]', $('losto')).forEach(e => { e.onclick = () => DO[e.dataset.do](e.dataset.n); }); }
@@ -59,7 +60,11 @@ const off = (() => {
     if (rows.length) look(); if (why === 'wait') slow = setTimeout(() => me.at.turn('late', m), 4000); if (me.at.sized) me.at.sized();
   }
   const DO = {
-    again() { note(t('trying')); me.at.again(); }, to(i) { me.at.to(rows[i].id); }, stop() { more.stop(); },
+    again() { note(t('trying')); me.at.again(); },
+    /* One that is no longer there would stand on the list for good. It is asked once more, on the line itself. */
+    tidy() { tidies = !tidies; sure = ''; me.at.turn(is, more); },
+    drop(i) { const p = rows[i]; if (sure !== p.id) { sure = p.id; return me.at.turn(is, more); } sure = ''; me.at.drop(p.id).then(() => { tidies = tidies && rows.length > 1; me.at.turn(is, more); }); },
+    to(i) { me.at.to(rows[i].id); }, stop() { more.stop(); },
     /* The keyboard only comes for somebody who has just tapped, so the field has it at once. Where there is the QR code to choose as well, it would only cover that. */
     new() { was = is; me.at.rest(); me.at.turn('pair', { back: true }); if (!me.at.take) $('code').focus({ preventScroll: true }); },
     /* What the QR code brings is an invitation, as if somebody had opened its link here. */

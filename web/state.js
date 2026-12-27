@@ -23,7 +23,7 @@ const view = {
 };
 const sized = () => { if (on.state) queueMicrotask(on.state); };
 off.at = {
-  name: () => info.pc || (way.home ? store.get('pc', '') : way.name) || '', pcs: way.pcs, look: way.look, to: way.to, beg: way.beg, home: () => !way.home && way.local(), sized, steady: way.home, aside: way.home && host.home && 'offIcon',
+  name: () => info.pc || (way.home ? store.get('pc', '') : way.name) || '', pcs: way.pcs, look: way.look, drop: way.drop, to: way.to, beg: way.beg, home: () => !way.home && way.local(), sized, steady: way.home, aside: way.home && host.home && 'offIcon',
   turn(w, more) { if (w === 'wait' || w === 'late') state('slow', why, more, w); else state(w === 'pair' ? 'pair' : 'off', w, more); },
   rest: stopTrying, again() { host.tick(); if (way.home) way.code(''); tryAgain(); },
   /* At home the digits go straight to the PC that this page came from. */

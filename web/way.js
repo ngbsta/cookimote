@@ -23,6 +23,7 @@
                    at()              promises the PC's address on the way that is used right now, "" if nobody says
                    pcs()             all PCs that this phone knows, the one that was used last first: [{ id, name, used, gone, me }]. gone: it took this phone off its list
                    look(id)          promises whether one of them is there: true, false, or null if that cannot be found out. Costs a call
+                   drop(id)          takes one of them off the list of this phone, promises when that is done. An older page on the internet does not have it
                    to(id)            goes to another one of them
                    meet(number, password)  promises to pair with the PC that has this number, wherever that is, or fails with { why, s }. Without a password: the six digits that it shows
                    beg(tell)         asks the PC to let this phone in again after it was taken off the list, gives what takes that back. tell.wait(digits), tell.yes(), tell.no(why, ms)
