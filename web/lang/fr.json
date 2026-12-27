@@ -524,7 +524,7 @@
     "q0": "Fluide",
     "q1": "Moyenne",
     "q2": "Nette",
-    "altTab": "Envoyer Alt+Tab",
+    "sound": "Son de l'ordinateur distant", "mute": "Windows ne dispose d'aucun encodeur audio sur l'ordinateur distant. Le son ne peut donc pas être transmis par Internet.", "altTab": "Envoyer Alt+Tab",
     "winKey": "Envoyer la touche Windows",
     "full": "Plein écran",
     "fullX": "Quitter le plein écran",

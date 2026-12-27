@@ -12,6 +12,7 @@ mod devices;
 mod events;
 mod files;
 mod geom;
+mod hear;
 mod jpeg;
 mod keys;
 mod lang;

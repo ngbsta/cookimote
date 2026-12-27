@@ -43,7 +43,10 @@ on.away = () => {
 on.live = () => {
   keys.begin();
   stage.begin();
+  sound.begin();
 };
+on.gone = sound.end;
+on.muted = () => bar.render();
 /* Somebody wants to go back there. This PC may have something else going on by now. */
 async function rejoin(take) {
   const no = (await program.ask({ t: 'call' })).v;
@@ -84,8 +87,9 @@ const HEARS = {
     dress(v);
     called(v.p);
     if (!v.p) return state('off', 'gone');
-    const { q = 2, mon = 0 } = v.p.window || {}, p = await mates.read(v.p);
+    const { q = 2, mon = 0, sound: heard = true } = v.p.window || {}, p = await mates.read(v.p);
     stage.look(q, mon);
+    sound.play(heard);
     Object.assign(offer, { at: v.at, take: program.take });
     way = wayTo(p, { keep: () => mates.keep(p), lose: () => program.tell({ t: 'lost' }), wait() {}, page: async () => true, says: offer });
     connect();

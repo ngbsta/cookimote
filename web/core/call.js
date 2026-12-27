@@ -379,6 +379,14 @@ function call(p, keep, on, says = {}) {
     ask: (path, blob, how) => asks ? asks.ask(path, blob, how) : Promise.reject({ why: 'failed' }),
     close: word => { close(word).catch(quit); },
     send: text => { if (up && !done) talk.send(text); },
+    /* One more channel, for what may get lost on the way. The connection does not depend on it. */
+    beside(name, hear) {
+      if (!up || done) return null;
+      const c = rtc.createDataChannel(name, { ordered: false, maxRetransmits: 0 });
+      c.binaryType = 'arraybuffer';
+      c.onmessage = e => hear(new Uint8Array(e.data));
+      return { close() { c.onmessage = null; c.close(); } };
+    },
     /* The address of the PC on the way that is used, "" if the browser keeps it to itself. */
     async at() {
       const all = rtc ? [...(await rtc.getStats()).values()] : [], used = all.find(x => x.type === 'candidate-pair' && x.nominated && x.state === 'succeeded');

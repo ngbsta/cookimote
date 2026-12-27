@@ -19,12 +19,15 @@
 .seg :is([aria-pressed=true],[aria-checked=true]){background:var(--milk-big);color:var(--ink)}
 /* what is behind "Options" */
 #more{position:relative;flex:none}
-#menu{top:40px;right:-60px;gap:6px;width:max-content;min-width:244px;padding:12px}
+#menu{top:40px;right:-60px;gap:6px;width:max-content;min-width:244px;max-height:calc(100vh - 48px);padding:12px;overflow-y:auto;scrollbar-width:thin}
 #menu p{padding-left:3px;color:var(--moon);font-size:14px}
 #menu .seg{margin-bottom:5px}
 #menu .seg button{flex:1 0 auto;display:block;height:31px;padding:0 9px;border-radius:9px;font-size:14px;text-align:center}
 #menu .seg button[aria-checked=true]{background:var(--milk-big);color:var(--ink)}
 #menu .seg button:not([aria-checked=true]){background:none}
+#menu .r{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:3px 0 6px 3px;font-size:15px;white-space:nowrap}
+#mute{width:0;min-width:100%;margin-bottom:6px;line-height:1.35;text-wrap:pretty}
+#menu .r:has(+#mute:not([hidden])){padding-bottom:0}
 #menu .btn{display:grid;height:38px;min-height:0;padding:0 14px;border-radius:11px;background:var(--press);font-size:14.5px;text-align:center}
 #menu .btn:is(:hover,:focus-visible){background:var(--milk-big);color:var(--ink)}
 

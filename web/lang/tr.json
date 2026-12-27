@@ -524,7 +524,7 @@
     "q0": "Akıcı",
     "q1": "Dengeli",
     "q2": "Net",
-    "altTab": "Alt+Tab gönder",
+    "sound": "Uzak bilgisayarın sesi", "mute": "Uzak bilgisayardaki Windows'ta ses kodlayıcı bulunmadığı için ses internet üzerinden iletilemiyor.", "altTab": "Alt+Tab gönder",
     "winKey": "Windows tuşunu gönder",
     "full": "Tam ekran",
     "fullX": "Tam ekrandan çık",

@@ -39,7 +39,6 @@ const settings = (() => {
   $('auto').onclick = () => tell({ t: 'auto', v: !st.auto });
   $('menu').onclick = () => tell({ t: 'row', v: !st.row });
 
-  function flip(b, on) { b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }
   function entry(e) {
     const what = t('e:' + e.id, ...e.a.map(e.id === 'timer-on' ? a => duration(+a) : nameOf));
     return `<div${BAD.test(e.id) ? ' class="bad"' : ''}><time>${new Date(e.t).toTimeString().slice(0, 5)}</time><span>${esc(what)}${e.n > 1 ? ' ×' + e.n : ''}</span></div>`;

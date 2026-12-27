@@ -524,7 +524,7 @@
     "q0": "Płynna",
     "q1": "Średnia",
     "q2": "Ostra",
-    "altTab": "Wyślij Alt+Tab",
+    "sound": "Dźwięk komputera zdalnego", "mute": "System Windows na komputerze zdalnym nie ma kodera dźwięku. Dlatego nie można przesłać dźwięku przez internet.", "altTab": "Wyślij Alt+Tab",
     "winKey": "Wyślij klawisz Windows",
     "full": "Pełny ekran",
     "fullX": "Zamknij pełny ekran",

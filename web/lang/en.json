@@ -524,7 +524,7 @@
     "q0": "Smooth",
     "q1": "Balanced",
     "q2": "Sharp",
-    "altTab": "Send Alt+Tab",
+    "sound": "Sound of the remote computer", "mute": "Windows on the remote computer has no audio encoder, so its sound cannot be sent over the internet.", "altTab": "Send Alt+Tab",
     "winKey": "Send Windows key",
     "full": "Full screen",
     "fullX": "Exit full screen",

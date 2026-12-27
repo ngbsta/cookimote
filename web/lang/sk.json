@@ -524,7 +524,7 @@
     "q0": "Plynulá",
     "q1": "Stredná",
     "q2": "Ostrá",
-    "altTab": "Odoslať Alt+Tab",
+    "sound": "Zvuk vzdialeného počítača", "mute": "Windows vo vzdialenom počítači nemá zvukový kodér. Zvuk preto nemožno prenášať cez internet.", "altTab": "Odoslať Alt+Tab",
     "winKey": "Odoslať kláves Windows",
     "full": "Celá obrazovka",
     "fullX": "Ukončiť celú obrazovku",

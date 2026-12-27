@@ -28,18 +28,19 @@ BASE = '''(o => {
   if (o.blind) says.blind(o.blind);
   if (o.note) says.note('barred');
   stage.fit();
+  on.sound(o.mute ? { no: 'pack' } : {});
   if (o.menu) $('optb').click();
   bar.render();
   return true;
 })'''.replace('%SHORT%', SHORT)
 def off(why, late=False, **k): return dict(off=['off', why, k], late=late)
 STATES = {
-    'connected': dict(), 'a long name and four monitors': dict(name=LONG, mons=4), 'options': dict(menu=True, mons=2), 'a window of an administrator': dict(note=True),
+    'connected': dict(), 'a long name and four monitors': dict(name=LONG, mons=4), 'options': dict(menu=True, mons=2), 'options, and no sound': dict(menu=True, mute=True), 'a window of an administrator': dict(note=True),
     'it looks for it': dict(off=['wait', '']), 'locked': dict(shut='lock'), 'Windows asks': dict(shut='ask'), 'no screen': dict(blind='none'), 'no picture': dict(blind='other'),
     **{f'gone for {k}': off(k) for k in ('sleep', 'shut', 'again')}, 'ended over there': off('ended'), 'taken': off('taken', who=LONG), 'no longer paired': off('gone'), 'somebody is there': off('busy', who=LONG), 'it controls one itself': off('managing'),
     **{f'not there {k}': off(k, True, **({'who': LONG} if k in ('here', 'same') else {})) for k in ('away', 'net', 'hub', 'busy', 'direct', 'oldPc', 'oldPhone', 'here', 'same')}, 'a long name, asleep': dict(off('sleep'), name=LONG),
 }
-IN_WHOLE = {'whole, the first time': dict(whole=1, tip=1), 'whole': dict(whole=1), 'whole, with the bar': dict(whole=1, peeks=1, mons=2, name=LONG), 'whole, with options': dict(whole=1, peeks=1, mons=2, menu=1), 'whole, it looks for it': dict(whole=1, off=['wait', '']), 'whole, an administrator': dict(whole=1, note=1)}
+IN_WHOLE = {'whole, the first time': dict(whole=1, tip=1), 'whole': dict(whole=1), 'whole, with the bar': dict(whole=1, peeks=1, mons=2, name=LONG), 'whole, with options': dict(whole=1, peeks=1, mons=2, menu=1, mute=True), 'whole, it looks for it': dict(whole=1, off=['wait', '']), 'whole, an administrator': dict(whole=1, note=1)}
 # However long the name of a PC is and however many monitors it has, the button that closes the window stays in it.
 GONE = "(b => b.width && (b.right > innerWidth + 1 || b.left < 0) ? ['the button that closes it is outside'] : [])($('bye').getBoundingClientRect())"
 TINY = """[...document.querySelectorAll('#far *')].filter(e => e.checkVisibility() && [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()) && parseFloat(getComputedStyle(e).fontSize) < 11.9)

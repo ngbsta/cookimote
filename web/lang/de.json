@@ -524,7 +524,7 @@
     "q0": "Flüssig",
     "q1": "Mittel",
     "q2": "Scharf",
-    "altTab": "Alt+Tab senden",
+    "sound": "Ton des entfernten Computers", "mute": "Das Windows des entfernten Computers hat keinen Audio-Encoder. Sein Ton kann deshalb nicht über das Internet übertragen werden.", "altTab": "Alt+Tab senden",
     "winKey": "Windows-Taste senden",
     "full": "Vollbild",
     "fullX": "Vollbild beenden",

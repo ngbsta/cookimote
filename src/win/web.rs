@@ -5,7 +5,7 @@ use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
-use webview2_com::{ContainsFullScreenElementChangedEventHandler, CreateCoreWebView2ControllerCompletedHandler, CreateCoreWebView2EnvironmentCompletedHandler, DocumentTitleChangedEventHandler, NavigationCompletedEventHandler, NewWindowRequestedEventHandler, PermissionRequestedEventHandler, ProcessFailedEventHandler, WebMessageReceivedEventHandler};
+use webview2_com::{CoreWebView2EnvironmentOptions, ContainsFullScreenElementChangedEventHandler, CreateCoreWebView2ControllerCompletedHandler, CreateCoreWebView2EnvironmentCompletedHandler, DocumentTitleChangedEventHandler, NavigationCompletedEventHandler, NewWindowRequestedEventHandler, PermissionRequestedEventHandler, ProcessFailedEventHandler, WebMessageReceivedEventHandler};
 use std::os::windows::ffi::OsStringExt;
 use windows::core::{s, Interface, BOOL, HRESULT, HSTRING, PCWSTR, PWSTR};
 use windows::Win32::Foundation::{E_FAIL, HWND, RECT};
@@ -38,6 +38,11 @@ pub enum Page {
 }
 /// There is no WebView2 on this PC, so trying again is of no use.
 pub const MISSING: &str = "WebView2";
+
+/// The sound of another PC can be heard before anybody has clicked into its window.
+const SWITCHES: &str = "--autoplay-policy=no-user-gesture-required";
+/// Every version that Windows 11 has ever had will do: it keeps the web view up to date by itself.
+const OLDEST: &str = "100.0.1185.36";
 
 type Cell = Rc<RefCell<Option<ICoreWebView2Controller>>>;
 #[derive(Clone, Default)]
@@ -82,7 +87,11 @@ impl Web {
             let f = GetProcAddress(lib, s!("CreateWebViewEnvironmentWithOptionsInternal")).ok_or("CreateWebViewEnvironmentWithOptionsInternal")?;
             let f: Create = std::mem::transmute(f);
             let data = wide(&data.to_string_lossy());
-            f(1, 0, PCWSTR(data.as_ptr()), std::ptr::null_mut(), ready.as_raw()).ok().map_err(|e| e.to_string())
+            let options = CoreWebView2EnvironmentOptions::default();
+            options.set_additional_browser_arguments(SWITCHES.into());
+            options.set_target_compatible_browser_version(OLDEST.into());
+            let options: ICoreWebView2EnvironmentOptions = options.into();
+            f(1, 0, PCWSTR(data.as_ptr()), options.as_raw(), ready.as_raw()).ok().map_err(|e| e.to_string())
         }
     }
     /// It fills the window, except for what is left free at the top.

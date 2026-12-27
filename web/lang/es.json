@@ -524,7 +524,7 @@
     "q0": "Fluida",
     "q1": "Media",
     "q2": "Nítida",
-    "altTab": "Enviar Alt+Tab",
+    "sound": "Sonido del ordenador remoto", "mute": "El Windows del equipo remoto no tiene codificador de audio. Por eso el sonido no se puede enviar por Internet.", "altTab": "Enviar Alt+Tab",
     "winKey": "Enviar la tecla Windows",
     "full": "Pantalla completa",
     "fullX": "Salir de pantalla completa",

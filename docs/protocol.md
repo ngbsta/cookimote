@@ -13,6 +13,7 @@ of their own, which is 1.)
 - [From one PC to another](#from-one-pc-to-another)
 - [The conversation](#the-conversation)
 - [The live screen](#the-live-screen)
+- [Sound](#sound)
 - [Requests](#requests)
 
 Words used below: `hmac(k, m)` is HMAC-SHA256 with the text `k` as key, written as 64 small hex digits. *hex* means small letters, *base64url* means without `=`.
@@ -141,7 +142,7 @@ three are open. Then the PC sends the first message (below, without `h`, with `"
 ## From one PC to another
 
 A PC that controls another one is to it what a phone from afar is, at home as well: it sends the same letters, has the same three channels and says the same things. It has screens of its own, so `talk` stands in its letters, and besides
-**`"mate":1`**: the number of what only PCs say to each other. Whoever leaves that out is older than 3.3. If the numbers are not the same, the answer is `{"no":"old","who":"phone"|"pc"}` (`phone` is the side that came).
+**`"mate":2`**: the number of what only PCs say to each other. Whoever leaves that out is older than 3.3. If the numbers are not the same, the answer is `{"no":"old","who":"phone"|"pc"}` (`phone` is the side that came).
 
 ### Pairing
 
@@ -159,8 +160,8 @@ If it breaks before `kept` has arrived, the first one does not know whether the 
 
 | Kind | Text |
 | --- | --- |
-| `offer` | as from a phone, and `"mate":1`. `"take":true`: whoever controls that PC now has to go, because somebody wants that |
-| `offer` | `{…,"look":true}`: only the question whether it is there. Answer: `{"here":true,"mate":1}`, or `{"no":"gone"}` |
+| `offer` | as from a phone, and `"mate":2`. `"take":true`: whoever controls that PC now has to go, because somebody wants that |
+| `offer` | `{…,"look":true}`: only the question whether it is there. Answer: `{"here":true,"mate":2}`, or `{"no":"gone"}` |
 | `offer` | `{…,"gone":true}`: we have taken you off our list. No answer; it is off there as well then |
 
 A PC is controlled by one other PC at a time, and not at all while it controls one itself. So there are three more answers: `{"no":"busy","who":NAME}` (another PC has the place), `{"no":"managing"}`, and `{"no":"same"}`: both have called each
@@ -305,6 +306,18 @@ knows how much the way can carry. What stands still is sent once more in fine qu
 
 From afar the PC is careful, because somebody may pay for every megabyte: it sends no more than the quality allows (250 or 600 KB a second), leaves 30 ms between two pictures and makes them smaller. `"free":true` in `view` says
 that nobody pays. Then the only limit is what the way carries, and the quality goes down when that is not enough and up again when it is.
+
+## Sound
+
+What goes to the loudspeaker of the PC, for whoever asks for it. No microphone is ever part of it, and neither the loudspeaker nor its volume changes. At the PC's own address at home there is no such way.
+
+Whoever wants to hear it opens one more data channel, `sound`, with `ordered: false` and `maxRetransmits: 0`, once the other three are open; closing it ends it. Nothing depends on this channel, and as long as the
+PC is silent nothing comes. The PC says on `talk` how it is packed, first and whenever that changes: `{"t":"sound","n":N,"codec":CODEC,"rate":48000,"ch":2}`. In the same house `CODEC` is `pcm-s16` (as it is, 16 bits, small end
+first, both channels in turns), from afar `mp4a.40.2` (AAC), with `d`, what the head of a file would say about it (base64url). A PC that has nothing to pack it with says `{"t":"sound","no":"pack"}`
+instead and sends nothing until both are in one house.
+
+A packet is `N (1 byte) | place (4 bytes, big end first) | data`. `N` is the number from the message above; packets with another one do not count. The place counts the values of one channel since the beginning, silence included: 240 are in a
+packet as it is, 1024 in one of AAC. One that gets lost is not sent again.
 
 ## Requests
 

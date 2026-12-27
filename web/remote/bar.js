@@ -15,6 +15,9 @@ const bar = (() => {
       $(id).title = t(k);
       $(id).setAttribute('aria-label', t(k));
     }
+    flip($('hear'), sound.wanted && !sound.barred);
+    $('hear').disabled = sound.barred;
+    $('mute').hidden = !sound.barred;
     $('optb').setAttribute('aria-expanded', open());
     if (!live) lag.textContent = '';
   }
@@ -35,6 +38,12 @@ const bar = (() => {
     keep({ q: +b.dataset.n });
     render();
     $$('[aria-checked=true]', $('quality'))[0].focus();
+  };
+
+  $('hear').onclick = () => {
+    sound.play(!sound.wanted);
+    keep({ sound: sound.wanted });
+    render();
   };
 
   /* ---- what is behind "Options" ---- */

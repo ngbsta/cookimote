@@ -24,6 +24,9 @@ use str0m::{Candidate, Event, IceConnectionState, Input, Output, Rtc, RtcConfig}
 
 /// Messages are cut into pieces of this size: a long one would hold up everything behind it.
 const PIECE: usize = 16_000;
+/// So many packets of sound wait here at most, and so many bytes of it in the connection: about a twentieth of a second.
+const SOUNDS: usize = 10;
+const LATE: usize = 10_000;
 /// So long may it take until the first word. After that a phone has given up.
 const PATIENCE: Duration = Duration::from_secs(18);
 /// What we look like from outside goes after our answer, in one letter if it is known within this time.
@@ -88,6 +91,7 @@ struct Queue {
     /// Pictures, and how much of the first one is gone already.
     pictures: VecDeque<Vec<u8>>,
     gone: usize,
+    sound: VecDeque<Vec<u8>>,
     /// So many pieces of pictures have gone since something else had its turn.
     turn: u8,
     /// When the last picture came. As long as the live screen is on, a file must not stand in its way.
@@ -142,6 +146,14 @@ impl Out for Line {
         self.put(|q| {
             q.pictures.push_back(p.to_vec());
             q.shown = Some(Instant::now());
+        });
+    }
+    fn sound(&self, p: &[u8]) {
+        self.put(|q| {
+            q.sound.push_back(p.to_vec());
+            if q.sound.len() > SOUNDS {
+                q.sound.pop_front();
+            }
         });
     }
     fn forget_pictures(&self) {
@@ -237,6 +249,8 @@ struct Peer {
     /// Closed as long as it is not decided whether this phone may come in: the way to it is looked for, but its first word waits here.
     gate: Option<Gate>,
     channels: [Option<ChannelId>; 3],
+    /// Open for as long as the other end wants to hear this PC.
+    sound: Option<(ChannelId, crate::hear::Heard)>,
     session: Option<Arc<Session>>,
     heard: Option<mpsc::Sender<Msg>>,
     /// To the conversation of a pairing: somebody here has said yes. And whether nobody had to be asked to get this far.
@@ -370,7 +384,7 @@ fn run(job: Job, line: Arc<Line>, tell: mpsc::Sender<Do>, rx: mpsc::Receiver<Do>
     // What a phone sends has been through somebody's hands. Whatever is wrong with it ends here.
     let rtc = RtcConfig::new().clear_codecs().set_sctp_max_message_size(65_536).set_sctp_max_buffered_amount(512 << 10).build(Instant::now());
     let socks = sockets(&tell, &line);
-    let mut p = Peer { rtc, socks, line, job, seen: Vec::new(), asked: Vec::new(), news: Vec::new(), since: Instant::now(), gate: None, channels: [None; 3], session: None, heard: None, yes: None, sure: false, bodies: HashMap::new(), from: None, known: Vec::new(), word: Vec::new(), faults: 0, flow: Flow::new(), notes: Notes::default() };
+    let mut p = Peer { rtc, socks, line, job, seen: Vec::new(), asked: Vec::new(), news: Vec::new(), since: Instant::now(), gate: None, channels: [None; 3], sound: None, session: None, heard: None, yes: None, sure: false, bodies: HashMap::new(), from: None, known: Vec::new(), word: Vec::new(), faults: 0, flow: Flow::new(), notes: Notes::default() };
     if let Err(e) = p.answer() {
         app().event("far-failed", &[&e]);
         return;
@@ -631,6 +645,11 @@ impl Peer {
     fn event(&mut self, e: Event) -> bool {
         match e {
             Event::IceConnectionStateChange(IceConnectionState::Disconnected) => return false,
+            Event::ChannelOpen(id, label) if label == "sound" => self.sound = self.session.clone().map(|s| (id, crate::hear::begin(s))),
+            Event::ChannelClose(id) if self.sound.as_ref().is_some_and(|s| s.0 == id) => {
+                self.sound = None;
+                self.line.q.get().sound.clear();
+            }
             Event::ChannelOpen(id, label) => {
                 let Some(i) = ["talk", "screen", "asks"].iter().position(|l| *l == label) else { return true };
                 self.channels[i] = Some(id);
@@ -727,6 +746,14 @@ impl Peer {
             let files = !q.files.is_empty() && waiting <= if held { self.flow.tight() } else { self.flow.room() };
             if q.dead {
                 return None;
+            }
+            if let (Some((id, _)), Some(p)) = (&self.sound, q.sound.pop_front()) {
+                // It does not count as what the way has to carry: it goes past everything else, and what cannot go at once does not go at all.
+                if let Some(mut c) = self.rtc.channel(*id) {
+                    let _ = c.buffered_amount() < LATE && c.write(true, &p).unwrap_or(false);
+                }
+                did = true;
+                continue;
             }
             let mut put = |id, binary, b: &[u8]| self.rtc.channel(id).is_some_and(|mut c| c.write(binary, b).unwrap_or(false));
             let n = if let Some(s) = q.small.front() {

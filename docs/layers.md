@@ -8,7 +8,7 @@ Which part knows what. The point of the borders: a new way to the PC, a phone ap
   screens     on a phone: pad, typing, player,         actions     media, stream, power, clip, files,
               screen, clip, more, phone (.js)                      touch, keys, devices, events, desk
               on a PC: web/remote/
-  core        web/core/: link, mirror,                 conversation  session.rs, asks.rs
+  core        web/core/: link, mirror, sound,          conversation  session.rs, asks.rs
               far, call, code, seal, known, retry
   ─────────────────────────────── docs/protocol.md ───────────────────────────────
   way         way.js  (at home)                        way         local/   (at home)
@@ -35,6 +35,7 @@ What somebody sees of it is the business of the screens: they bring `view` ([lin
 
 - **`link.js`** knows whether there is a connection, tries again, and hands messages to whoever has asked for them (`on.name = …`).
 - **`mirror.js`** takes in the live screen and draws it into canvases that somebody else has put somewhere.
+- **`sound.js`** plays what the PC plays. So far only our own windows use it.
 - **`far.js`** is a way to the PC (see `way.js` below) over the internet and in the same house, **`call.js`** one attempt at it: the letters, the connection, the requests in it. **`seal.js`** seals the letters.
 - **`code.js`** gets an invitation out of the six digits. **`known.js`** is the list of PCs that this device knows, and reads invitations. **`retry.js`** says when the next attempt is due.
 
@@ -84,7 +85,7 @@ The program shows its windows as pages, too. They lie in three folders, and only
 - **`mates.rs`** is what is known of a paired PC besides: how this one gets there, and how its window was. It is kept in a file of its own (`pcs.json`). **`desk.rs`** decides which PC controls which: one at a time, and never in both directions.
 - **`devices.rs`** is the list of phones and PCs that may come here, and their keys, **`nets.rs`** the list of networks and whether they are trusted, **`config.rs`** the settings file.
 - **`media.rs`** decides which player counts, **`stream.rs`** what of the screen goes to which phone (`tiles.rs` what has changed, `jpeg.rs` and `cpu.rs` how it is packed, `thrift.rs` how much of it
-  a phone gets that is not at home).
+  a phone gets that is not at home), **`hear.rs`** what goes to the loudspeaker.
 - **`win/`** is everything that speaks to Windows, **`win/players/`** one file for each player ([players.md](players.md)). `win/web.rs` opens a page in a window, `win/ui.rs` holds the main one, `win/far.rs` those with the screens of other PCs,
   `win/sign.rs` the small sign that says who controls this PC, `win/letters.rs` the letters of the theme for it. **`mock/`** offers the same functions to the tests on Linux: a pretend PC.
   Nothing outside these two folders calls Windows.

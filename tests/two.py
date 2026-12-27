@@ -47,7 +47,7 @@ class Pc:
     def did(s):
         """What happened on this PC since somebody asked last, without the movements of the mouse."""
         l = s.s.log(); new = l[s.seen:]; s.seen = len(l); return [x for x in new if isinstance(x, dict) and not set(x) & {'far', 'sign', 'awake', 'at', 'notify'}]
-    seen = 0
+    seen = 0; scripts = ()
     def connect(s, to, size=(1120, 674), dots=1, take=False, wait=True):
         """"Connect" in the list, or "Take over". What Windows does then the test does: it opens the window that the program wants, with the address it would have."""
         d = next(d for d in s.pcs() if d['name'] == to); n = len(s.s.log('far')); b = row(s.g, to); b.locator(f'[data-do={"take" if take else "connect"}]').click()
@@ -55,7 +55,7 @@ class Pc:
         assert until(lambda: len(s.s.log('far')) > n, 5), 'no window'
         l = [x for x in s.s.log() if isinstance(x, dict) and 'far' in x][-1]; assert l['far'] == d['id'] and l.get('take') == take, l; return s.opens(d['id'], size, dots, take, wait)
     def opens(s, id, size=(1120, 674), dots=1, take=False, wait=True):
-        r = s.b.new_page(viewport=dict(width=size[0], height=size[1]), device_scale_factor=dots); r.errors = []; r.on('pageerror', lambda e: r.errors.append(str(e))); r.id = id
+        r = s.b.new_page(viewport=dict(width=size[0], height=size[1]), device_scale_factor=dots); r.errors = []; r.on('pageerror', lambda e: r.errors.append(str(e))); r.id = id; [r.add_init_script(x) for x in s.scripts]
         r.goto(f'http://127.0.0.1:{s.port}/far?t={s.s.info["pc"]}&far={id}' + ('&take=1' if take else ''))
         if wait: assert until(lambda: r.evaluate("live && mirror.drawn > 0"), 12), r.evaluate("[phase, why, live]"); time.sleep(.15)
         return r

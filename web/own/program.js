@@ -62,3 +62,5 @@ const mates = {
 };
 /* A place on the page that only changes when there is something new, so nothing in it loses the focus. */
 function fill(e, html) { if (e.html !== html) { e.html = html; e.innerHTML = html; } }
+/* A switch, on or off. */
+function flip(e, on) { e.classList.toggle('on', on); e.setAttribute('aria-checked', on); }

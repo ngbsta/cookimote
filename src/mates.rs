@@ -14,7 +14,7 @@ use std::path::Path;
 use std::sync::Mutex;
 
 /// The number of the conversation between two PCs. It counts up whenever that changes, also from one pre-release to the next: then the older one has to be updated.
-pub const TALK: u64 = 1;
+pub const TALK: u64 = 2;
 const FILE: &str = "pcs.json";
 
 /// How we come to another PC, and how its window was last.
