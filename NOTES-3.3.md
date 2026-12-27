@@ -12,7 +12,7 @@ How the tests are run, and what GitHub's machines are like: `git show origin/wor
 | 2 Main window, pairing, list | done and tried (`test_pairing.py`, `test_window.py` in all languages, themes and sizes, `test_settings.py`) |
 | 3 Window with the remote screen | done and tried (`test_session.py`, `test_far.py`, `tests/windows/far.py`) |
 | 4 Mouse and keyboard | done and tried (the same, and `tests/windows/there.py`) |
-| 5 First pre-release | out as 3.3.0 from the branch `v3.3`: the tree of this branch without this file, one commit on top of main, and one more for every renewal. The owner tries it; nothing goes on before he says so |
+| 5 First pre-release | out as 3.3.0 (builds 27 and 28) from the branch `v3.3`: the tree of this branch without this file, one commit on top of main, and one more for every renewal. The owner tries it; nothing goes on before he says so |
 | 6 Sound, clipboard, files | not begun |
 | 7 Menu, remotes, gamepad, second pre-release | not begun |
 | 8 Texts of the phone, 16 languages | not begun |
@@ -159,8 +159,16 @@ the conversation between PCs. Whoever does not say that is older than 3.3. Nothi
 - Up to twelve PCs in one house have a numbered name, then each gets one of its own.
 - Volume, players and Print Screen stay on the PC one sits at. Esc goes over when it is let go, because holding it leads to the bar.
 - What the page of the program asks the web view for is answered by the program: what it needs yes, everything else no. No question ever comes up.
+- The sign writes in the letters of its theme (`fonts/sign.ttf`, made by `design/make_letters.py`), like the pages: Windows cannot read those of the pages. A name in other letters than Latin ones is written in those of the PC.
 - The phone's list of devices shows what each of them is in every theme. In 3.2 the pictures were there and could only be seen in Plain.
 - "Copy link" is only in the menu of the icon beside the clock.
+
+## Tried with the first pre-release
+
+- `test_remote.py` with the little page as it is online today (`COOKIMOTE_DOOR` = the folder `door` of main): 438 good, 0 bad.
+- check-window at 373b6d0: everything, with two PCs in two web views (`far.py`, `there.py`, two monitors) for the first time from beginning to end in one go.
+- check-pages and check-phones at ed3c532: everything but what stands below, and one simulator of iOS 27 that needed more than 12 s for its first page.
+- The setup with all its pages in Turkish: 6:18 minutes; 3.2 took 4:44, 5:09 and 6:16 on such machines.
 
 ## Known, for later
 
