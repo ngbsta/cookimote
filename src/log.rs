@@ -140,9 +140,9 @@ pub fn browser(ua: &str) -> String {
     let after = |k: &str| ua.split_once(k).map(|x| x.1.split(|c: char| !(c.is_ascii_digit() || c == '.' || c == '_')).next().unwrap_or("").replace('_', ".")).filter(|v| !v.is_empty());
     let short = |v: String| v.split('.').take(2).collect::<Vec<_>>().join(".");
     let has = |k: &str| ua.contains(k);
-    let what = if has("iPhone") { "iPhone" } else if has("iPad") { "iPad" } else if has("Android") { if has("Mobile") { "Android phone" } else { "Android tablet" } } else if has("Macintosh") { "iPad or Mac" } else { "something else" };
+    let what = if has("iPhone") { "iPhone" } else if has("iPad") { "iPad" } else if has("Android") { if has("Mobile") { "Android phone" } else { "Android tablet" } } else if has("Macintosh") { "iPad or Mac" } else if has("Windows") { "PC" } else { "something else" };
     let system = after("CPU OS ").or(after("iPhone OS ")).map(|v| format!("iOS {}", short(v))).or(after("Android ").map(|v| format!("Android {}", short(v))));
-    let browser = [("SamsungBrowser/", "Samsung Internet"), ("EdgA/", "Edge"), ("EdgiOS/", "Edge"), ("OPR/", "Opera"), ("CriOS/", "Chrome"), ("FxiOS/", "Firefox"), ("Firefox/", "Firefox"), ("Chrome/", "Chrome"), ("Version/", "Safari")].into_iter().find_map(|(k, n)| Some(format!("{n} {}", short(after(k)?))));
+    let browser = [("SamsungBrowser/", "Samsung Internet"), ("EdgA/", "Edge"), ("EdgiOS/", "Edge"), ("Edg/", "Edge"), ("OPR/", "Opera"), ("CriOS/", "Chrome"), ("FxiOS/", "Firefox"), ("Firefox/", "Firefox"), ("Chrome/", "Chrome"), ("Version/", "Safari")].into_iter().find_map(|(k, n)| Some(format!("{n} {}", short(after(k)?))));
     [Some(what.to_string()), system, browser].into_iter().flatten().collect::<Vec<_>>().join(", ")
 }
 
@@ -171,6 +171,7 @@ mod tests {
             ("Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/143.0.7499.38 Mobile/15E148 Safari/604.1", "iPhone, iOS 26.1, Chrome 143.0"),
             ("Mozilla/5.0 (Linux; Android 14; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/29.0 Chrome/136.0.0.0 Mobile Safari/537.36", "Android phone, Android 14, Samsung Internet 29.0"),
             ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Safari/605.1.15", "iPad or Mac, Safari 26.1"),
+            ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0", "PC, Edge 143.0"),
             ("", "something else"),
         ] {
             assert_eq!(browser(u), w);

@@ -1,4 +1,4 @@
-//! One connected phone: its messages become input on the PC, whatever way they came.
+//! One connected phone, or another PC: its messages become input on this one, whatever way they came.
 use crate::app::app;
 use crate::config::{clean_favs, Fav};
 use crate::geom::Aim;
@@ -10,7 +10,7 @@ use crate::{keys, log, plat, power, send, stream};
 use serde_json::{json, Value};
 use std::io;
 use std::net::IpAddr;
-use std::sync::atomic::{AtomicU32, AtomicU64, AtomicU8, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicU8, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -33,13 +33,23 @@ pub struct Session {
     pub ms: AtomicU32,
     pub mon: AtomicUsize,
     held: Mutex<Vec<char>>,
+    /// The keys that are down, if it has a real keyboard, and how Caps Lock and Num Lock are over there.
+    keys: Mutex<Vec<keys::Key>>,
+    locks: Mutex<Option<(bool, bool)>>,
     /// The window of an administrator that this phone tried to use last.
     barred: Mutex<Option<u64>>,
     since: Instant,
+    pc: bool,
     /// What it was told last about the lock screen, see `shut`.
     shut: Mutex<&'static str>,
     pub view: stream::View,
+    /// Whether it hears of every change of the keyboard's layout.
+    tells: AtomicBool,
+    /// It has said goodbye.
+    leaves: AtomicBool,
 }
+/// Left, right, middle, back and forward.
+const BUTTONS: &str = "lrmxy";
 
 /// Whose request this is. Who has been put out is nobody any more, however long the end of the connection takes. And a token is only good at the
 /// address of the phone that got it: at home it goes over plain HTTP, and somebody else may have heard it.
@@ -56,8 +66,12 @@ impl Drop for Leave {
         s.out.kill();
         app().sessions.get().retain(|x| x.id != s.id);
         app().media.wake();
+        app().desk.left(s.id);
+        if s.pc {
+            sign();
+        }
         log::line("phone", &format!("{} is gone after {} s, last {} ms there and back", log::who(&s.device), s.since.elapsed().as_secs(), s.ms.load(Ordering::Relaxed)));
-        app().event("phone-off", &[&s.name()]);
+        app().event(if s.pc { "pc-off" } else { "phone-off" }, &[&s.name()]);
     }
 }
 
@@ -65,6 +79,11 @@ impl Drop for Leave {
 /// are taken back, whether it may still come in; `ok` is what the way it came has to say in the greeting.
 pub fn serve(ses: Arc<Session>, r: &mut dyn In, last: impl FnOnce() -> bool, ok: Value) -> io::Result<()> {
     let _leave = Leave(ses.clone());
+    // The place of a PC may have been given to another one while it was on its way.
+    if ses.pc && !app().desk.begun(&ses.device, ses.id) {
+        ses.dismiss("busy");
+        return Ok(());
+    }
     if !app().welcome(&ses, last, ok) {
         ses.dismiss("gone");
         return Ok(());
@@ -77,9 +96,18 @@ pub fn serve(ses: Arc<Session>, r: &mut dyn In, last: impl FnOnce() -> bool, ok:
         }
     }
     log::line("phone", &format!("{} is in, {}", log::who(&ses.device), ses.road().name()));
-    app().event(if ses.road() == Road::Far { "phone-far" } else { "phone-on" }, &[&ses.name()]);
+    app().event(match ses.road() {
+        _ if ses.pc => "pc-on",
+        Road::Far => "phone-far",
+        _ => "phone-on",
+    }, &[&ses.name()]);
     app().media.hello();
     ses.shut();
+    // Whoever looks at this PC from another one cannot wake it, and somebody who sits here has to see that it is controlled.
+    let _awake = ses.pc.then(plat::Awake::new);
+    if ses.pc {
+        sign();
+    }
     send::first(&ses.device);
     // The phone speaks every second. Silence means nothing may stay pressed.
     r.patience(Duration::from_millis(3000))?;
@@ -94,6 +122,9 @@ pub fn serve(ses: Arc<Session>, r: &mut dyn In, last: impl FnOnce() -> bool, ok:
             Ok(Some(Msg::Text(t))) => {
                 quiet = 0;
                 ses.handle(&t);
+                if ses.leaves.load(Ordering::Relaxed) {
+                    return Ok(());
+                }
             }
             Ok(Some(_)) => quiet = 0,
             Ok(None) => return Ok(()),
@@ -106,6 +137,18 @@ pub fn serve(ses: Arc<Session>, r: &mut dyn In, last: impl FnOnce() -> bool, ok:
             }
             Err(_) => return Ok(()),
         }
+    }
+}
+
+/// Shows on this PC which other one controls it.
+fn sign() {
+    let name = app().desk.by().and_then(|id| app().device(&id)).map(|d| d.name);
+    plat::sign(name.as_deref());
+}
+/// That one is called something else now, or this PC speaks another language.
+pub fn sign_anew() {
+    if app().desk.by().is_some() {
+        sign();
     }
 }
 
@@ -124,8 +167,17 @@ impl Session {
         self.out.json(&json!({"t": "no", "why": why}));
         self.out.close();
     }
+    /// The same, because of somebody else.
+    pub fn dismiss_for(&self, why: &str, who: &str) {
+        self.out.json(&json!({"t": "no", "why": why, "who": who}));
+        self.out.close();
+    }
     pub fn new(out: Arc<dyn Out>, device: &str, token: String, cover: String) -> Arc<Session> {
-        Arc::new(Session { id: app().id(), out, device: device.into(), token, cover, road: AtomicU8::new(0), icon: Mutex::default(), at: Mutex::default(), used: AtomicU64::new(0), ms: AtomicU32::new(0), mon: AtomicUsize::new(0), held: Mutex::default(), barred: Mutex::default(), since: Instant::now(), shut: Mutex::default(), view: Default::default() })
+        Arc::new(Session { id: app().id(), out, device: device.into(), token, cover, road: AtomicU8::new(0), icon: Mutex::default(), at: Mutex::default(), used: AtomicU64::new(0), ms: AtomicU32::new(0), mon: AtomicUsize::new(0), held: Mutex::default(), keys: Mutex::default(), locks: Mutex::default(), barred: Mutex::default(), since: Instant::now(), pc: app().device(device).is_some_and(|d| d.pc.is_some()), shut: Mutex::default(), view: Default::default(), tells: AtomicBool::new(false), leaves: AtomicBool::new(false) })
+    }
+    /// Whether it is another PC.
+    pub fn is_pc(&self) -> bool {
+        self.pc
     }
     /// What it is called right now: names can change while it is connected.
     pub fn name(&self) -> String {
@@ -188,7 +240,55 @@ impl Session {
         for b in held {
             plat::button(b, false);
         }
+        self.release_keys();
         touch().release(self.id);
+    }
+    fn release_keys(&self) {
+        let l = std::mem::take(&mut *self.keys.get());
+        if l.iter().any(|k| keys::opens_menu(k.place)) {
+            plat::keys(&[(keys::NOTHING, true), (keys::NOTHING, false)]);
+        }
+        l.iter().rev().for_each(|k| plat::press(*k, false));
+    }
+    /// A key of a real keyboard goes down or comes up. One that is held comes again and again.
+    fn key(&self, code: &str, down: bool, means: Option<u16>) {
+        let Some(place) = keys::place(code) else { return };
+        let k = {
+            let mut l = self.keys.get();
+            match (l.iter().position(|k| k.place == place), down) {
+                (Some(i), true) => l[i],
+                (Some(i), false) => l.remove(i),
+                (None, true) => {
+                    l.push(keys::Key { place, means });
+                    keys::Key { place, means }
+                }
+                (None, false) => return,
+            }
+        };
+        // Somebody at this PC may have touched them since.
+        if let Some((caps, num)) = self.locks.get().filter(|_| down) {
+            plat::locks(caps, num);
+        }
+        plat::press(k, down);
+        if down {
+            self.barred(Aim::Keys);
+        }
+    }
+    /// Which layout the keyboard has in the window that is in front, now and whenever that changes. Whoever has a real keyboard wants to know what its keys write here.
+    fn tell_keyboard(&self) {
+        let me = app().phones().into_iter().find(|s| s.id == self.id);
+        let Some(me) = me.filter(|s| !s.tells.swap(true, Ordering::Relaxed)) else { return };
+        let _ = crate::util::forever("keyboard", 256, move || {
+            let mut last = None;
+            while !me.out.dead() {
+                let now = plat::keyboard();
+                if last.as_ref() != Some(&now) {
+                    me.out.json(&json!({"t": "keyboard", "v": now}));
+                    last = Some(now);
+                }
+                std::thread::sleep(Duration::from_millis(200));
+            }
+        });
     }
     fn button(&self, b: char, down: bool) {
         let mut h = self.held.get();
@@ -233,7 +333,7 @@ impl Session {
                 }
             }
             'c' => {
-                if let Some(b) = a.chars().next().filter(|b| "lrm".contains(*b)) {
+                if let Some(b) = a.chars().next().filter(|b| BUTTONS.contains(*b)) {
                     self.button(b, false);
                     plat::button(b, true);
                     plat::button(b, false);
@@ -242,7 +342,7 @@ impl Session {
             }
             'b' => {
                 let mut c = a.chars();
-                if let (Some(b), Some(d)) = (c.next().filter(|b| "lrm".contains(*b)), c.next()) {
+                if let (Some(b), Some(d)) = (c.next().filter(|b| BUTTONS.contains(*b)), c.next()) {
                     self.button(b, d == '1');
                     self.barred(Aim::Pointer);
                 }
@@ -277,6 +377,18 @@ impl Session {
                     None => {}
                 }
             }
+            'K' => {
+                let mut l = a.split(',');
+                match (l.next().unwrap_or(""), l.next()) {
+                    ("", _) => self.release_keys(),
+                    (code, down) => self.key(code, down == Some("1"), l.next().and_then(|n| n.parse().ok()).filter(|n| (1..255).contains(n))),
+                }
+            }
+            'L' => {
+                let (caps, num) = (a.starts_with('1'), a.ends_with('1'));
+                *self.locks.get() = Some((caps, num));
+                plat::locks(caps, num);
+            }
             't' => {
                 plat::text(a);
                 self.barred(Aim::Keys);
@@ -295,6 +407,10 @@ impl Session {
             }
             'p' => {
                 self.out.text(t);
+                // Whoever waits for the lock screen to go does nothing meanwhile that would tell.
+                if !self.shut.get().is_empty() {
+                    self.shut();
+                }
                 if let Some(ms) = a.split_once(',').and_then(|x| x.1.parse::<u32>().ok()) {
                     self.ms.store(ms, Ordering::Relaxed);
                 }
@@ -387,6 +503,8 @@ impl Session {
                 stream::refresh(self);
             }
             "view" => stream::configure(self, v),
+            "keyboard" => self.tell_keyboard(),
+            "leave" => self.leaves.store(true, Ordering::Relaxed),
             "open" => {
                 let f = app().cfg.get().favs.get(v["i"].as_u64().unwrap_or(99) as usize).cloned();
                 if let Some(f) = f {

@@ -1,4 +1,4 @@
-//! The two web pages, built into the exe: letters, icons, styles and code in one file each.
+//! The web pages, built into the exe: letters, icons, styles and code in one file each.
 use crate::app::app;
 use crate::themes::{self, Theme};
 use crate::util::{gzip, Lock};
@@ -83,7 +83,7 @@ pub fn phone_alone() -> Arc<Page> {
 }
 fn phone_in(t: &Theme, alone: bool) -> Page {
     let css = [web!("base.css"), web!("off.css"), web!("phone.css"), web!("theme.css")];
-    let js = [web!("shared.js"), web!("words.js"), web!("store.js"), web!("host.js"), web!("crypto.js"), web!("way.js"), web!("qr.js"), web!("scan.js"), web!("off.js"), web!("link.js"), web!("oops.js"), web!("shape.js"), web!("pad.js"), web!("typing.js"), web!("player.js"), web!("screen.js"), web!("clip.js"), web!("more.js"), web!("files.js"), web!("theme.js"), web!("theme-phone.js")];
+    let js = [web!("shared.js"), web!("words.js"), web!("store.js"), web!("host.js"), web!("crypto.js"), web!("way.js"), web!("core/retry.js"), web!("qr.js"), web!("scan.js"), web!("off.js"), web!("core/link.js"), web!("state.js"), web!("oops.js"), web!("shape.js"), web!("pad.js"), web!("typing.js"), web!("player.js"), web!("core/mirror.js"), web!("screen.js"), web!("clip.js"), web!("more.js"), web!("files.js"), web!("theme.js"), web!("theme-phone.js")];
     build(web!("phone.html").replace("<!--OFF-->", web!("off.html").trim_end()), &css, &js, &web!("phone.js"), "phone", t, alone)
 }
 
@@ -101,10 +101,33 @@ fn plain(s: &str) -> String {
     s.chars().map(|c| if matches!(c, '&' | '<' | '>' | '"' | '\'') { format!("&#{};", c as u32) } else { c.to_string() }).collect()
 }
 
+/// What the core needs to reach a PC, for the pages in our own windows.
+fn core() -> Vec<String> {
+    vec![web!("own/program.js"), web!("core/seal.js"), web!("core/code.js"), web!("core/call.js"), web!("core/known.js")]
+}
+/// A page in one of our own windows. It knows where the servers are that tell a PC its address, and what this PC speaks with others.
+fn own(html: String, css: &[String], js: &[String], start: String, part: &str, theme: &Theme) -> Page {
+    let stun: Vec<String> = crate::remote::places().map(|p| p.stun.iter().map(|s| format!("stun:{s}")).collect()).unwrap_or_default();
+    let fill = |s: &String| s.replace("/*STUN*/[]", &serde_json::json!(stun).to_string()).replace("/*MATE*/0", &crate::mates::TALK.to_string()).replace("%NUMBER%", env!("BUILD_NUMBER"));
+    build(html, css, &js.iter().map(fill).collect::<Vec<_>>(), &fill(&start), part, theme, false)
+}
+/// The main window.
 pub fn pc() -> Arc<Page> {
     kept("window", |t| {
-        let css = [web!("base.css"), web!("pc.css"), web!("theme.css")];
-        build(web!("pc.html"), &css, &[web!("shared.js"), web!("words.js"), web!("store.js"), web!("theme.js")], &web!("pc.js"), "window", t, false)
+        let css = [web!("base.css"), web!("own/own.css"), web!("window/window.css"), web!("theme.css")];
+        let js = [vec![web!("shared.js"), web!("words.js"), web!("store.js"), web!("theme.js")], core(), vec![web!("window/add.js"), web!("window/devices.js"), web!("window/files.js"), web!("window/settings.js")]].concat();
+        own(web!("window/window.html"), &css, &js, web!("window/window.js"), "window", t)
+    })
+}
+
+/// The window with the screen of another PC.
+pub fn far() -> Arc<Page> {
+    kept("remote", |t| {
+        let css = [web!("base.css"), web!("own/own.css"), web!("remote/remote.css"), web!("theme.css")];
+        let line = vec![web!("core/far.js"), web!("core/retry.js"), web!("core/link.js"), web!("core/mirror.js")];
+        let screens = vec![web!("remote/stage.js"), web!("remote/pointer.js"), web!("remote/mouse.js"), web!("remote/keys.js"), web!("remote/bar.js"), web!("remote/says.js")];
+        let js = [vec![web!("shared.js"), web!("words.js"), web!("store.js"), web!("theme.js")], core(), line, screens].concat();
+        own(web!("remote/remote.html"), &css, &js, web!("remote/remote.js"), "remote", t)
     })
 }
 
@@ -114,7 +137,7 @@ pub fn theme(path: &str) -> Option<(&'static str, Vec<u8>)> {
     let t = themes::all().into_iter().find(|t| t.id == id)?;
     Some(match what.strip_prefix("pics/") {
         Some(n) => ("image/webp", t.picture(n)?.to_vec()),
-        None if matches!(what, "phone" | "window") => ("application/json", t.pack(what)),
+        None if matches!(what, "phone" | "window" | "remote") => ("application/json", t.pack(what)),
         None => return None,
     })
 }

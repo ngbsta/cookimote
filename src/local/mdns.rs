@@ -1,9 +1,9 @@
 //! Answers "where is cookimote.local?" on the home network (multicast DNS), so the phone has an address that does not change with the IP.
-//! It also goes by the name it had before 3.0, as icons on home screens still lead there.
+//! It also goes by the name it had before 3.0, as icons on home screens still lead there, and by one that no other PC can have. By that one paired PCs find it again.
 use crate::app::app;
 use crate::nets::Verdict;
 use crate::plat;
-use crate::util::Lock;
+use crate::util::{hex, Lock};
 use socket2::{Domain, Protocol, Socket, Type};
 use std::io;
 use std::net::{Ipv4Addr, SocketAddr, SocketAddrV4, UdpSocket};
@@ -15,6 +15,8 @@ const A: u16 = 1;
 const AAAA: u16 = 28;
 const NSEC: u16 = 47;
 const ANY: u16 = 255;
+/// So many names of one kind are tried. Each takes half a second.
+const MOST: u32 = 12;
 
 struct Question {
     name: String,
@@ -193,16 +195,13 @@ impl Host {
         }
         false
     }
-    /// Takes the first name of its kind that no other PC at home has: "cookimote", "cookimote2" and so on.
-    fn call(&mut self, base: &str) -> String {
-        let mut n = format!("{base}.local");
-        for i in 2..6 {
-            if !self.taken(&n) {
-                break;
-            }
-            n = format!("{base}{i}.local");
+    /// Takes the first name of its kind that no other PC at home has: "cookimote", "cookimote2" and so on. Where there are very many, it has to be `own`.
+    fn call(&mut self, base: &str, own: &str) -> String {
+        let kind = (1..=MOST).map(|i| if i == 1 { format!("{base}.local") } else { format!("{base}{i}.local") });
+        let n = kind.into_iter().find(|n| !self.taken(n)).unwrap_or_else(|| own.to_string());
+        if !self.names.contains(&n) {
+            self.names.push(n.clone());
         }
-        self.names.push(n.clone());
         n
     }
     fn reply(&self, b: &[u8], from: SocketAddrV4) {
@@ -223,18 +222,42 @@ impl Host {
     }
 }
 
+/// The name of the PC with this hub. Nobody has to choose or to read it, and nobody else has it.
+pub fn own_name(hub: &str) -> String {
+    format!("cookimote-{}.local", hex(&hmac_sha256::Hash::hash(hub.as_bytes())[..6]))
+}
+/// Where a PC is that goes by this name, if somebody says so. Whether it is the right one its answer to a sealed letter shows.
+pub fn find(n: &str) -> Vec<Ipv4Addr> {
+    let Ok(s) = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)) else { return Vec::new() };
+    for ip in plat::addresses() {
+        let _ = socket2::SockRef::from(&s).set_multicast_if_v4(&ip);
+        let _ = s.send_to(&query(n), (GROUP, PORT));
+    }
+    let end = Instant::now() + Duration::from_millis(400);
+    let mut b = [0u8; 4096];
+    while let Some(left) = end.checked_duration_since(Instant::now()).filter(|d| !d.is_zero()) {
+        let _ = s.set_read_timeout(Some(left));
+        let said = s.recv_from(&mut b).ok().and_then(|(l, _)| answers(&b[..l], n)).unwrap_or_default();
+        if !said.is_empty() {
+            return said;
+        }
+    }
+    Vec::new()
+}
+
 pub fn run() {
     let Ok(s) = socket() else {
         app().event("no-name", &[]);
         return;
     };
-    let mut h = Host { s, ips: Vec::new(), names: Vec::new() };
+    let own = own_name(&app().remote.hub_name().unwrap_or_else(|| app().run.clone()));
+    let mut h = Host { s, ips: Vec::new(), names: vec![own.clone()] };
     h.join();
-    let n = h.call("cookimote");
+    let n = h.call("cookimote", &own);
     *app().host.get() = Some(n);
     app().windows_changed();
     h.announce(120);
-    h.call(crate::before::HOST);
+    h.call(crate::before::HOST, &own);
     h.announce(120);
     let mut again = Some(Instant::now() + Duration::from_secs(1));
     let t0 = Instant::now();

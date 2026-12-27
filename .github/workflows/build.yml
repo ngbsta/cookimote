@@ -26,6 +26,8 @@ jobs:
             ~/.cargo/registry/index
             target
           key: msvc-${{ env.RUST }}-${{ hashFiles('Cargo.lock') }}
+      # Several files of one version may follow each other. The window says which one it is.
+      - run: echo $GITHUB_RUN_NUMBER > build-number.txt
       - run: cargo test --release --locked --target $TARGET
       - run: cargo build --release --locked --target $TARGET
       - name: Pack
@@ -34,7 +36,7 @@ jobs:
           mkdir -p out/Cookimote && cp target/$TARGET/release/cookimote.exe out/Cookimote/Cookimote.exe
           sed '/^<p align="center">$/,/^<\/p>$/d;/^<p align="center"><img/d' README.md > out/Cookimote/README.md; cp licences.txt out/Cookimote/Licences.txt; cp LICENSE.md out/Cookimote/LICENSE.md
           (cd out && 7z a -tzip Cookimote.zip Cookimote)
-          git archive --format=zip -o setup/cookimote-source.zip HEAD Cargo.toml Cargo.lock build.rs remote.json src web assets
+          git archive --format=zip --add-file=build-number.txt -o setup/cookimote-source.zip HEAD Cargo.toml Cargo.lock build.rs remote.json src web assets
           "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" -Q setup/setup.iss
           ls -l out
       - name: The window in every theme

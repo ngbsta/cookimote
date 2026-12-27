@@ -139,6 +139,15 @@ impl Nets {
         let ours = app().cfg.get().networks.as_ref().is_some_and(|k| judge(k, &router) == Verdict::Yes);
         ours && (o == w || plat::card_of(who).is_some_and(|c| c != router))
     }
+    /// Whether this PC is behind that router right now.
+    pub fn is_here(&self, router: &str) -> bool {
+        self.0.get().here.iter().any(|h| h.1.as_deref() == Some(router))
+    }
+    /// The router of the network in which somebody is, if both are in one of our own.
+    pub fn router_of(&self, who: IpAddr) -> Option<String> {
+        let here = self.0.get().here.clone();
+        here.into_iter().find(|h| self.house(IpAddr::V4(h.0), who)).and_then(|h| h.1)
+    }
     /// A phone stands at the door and nobody has answered yet. The notice comes once for every network.
     pub fn knock(&self, ours: IpAddr) {
         let Some(Some(id)) = self.at(ours) else { return };

@@ -4,11 +4,12 @@ use crate::asks::{Answer, Ask};
 use crate::plat;
 use crate::session::Session;
 use crate::util::Lock;
-use serde_json::json;
+use serde_json::{json, Value};
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 /// Turns whatever the phone calls the file into something Windows accepts.
 pub fn safe_name(n: &str) -> String {
@@ -51,11 +52,13 @@ pub fn receive(from: &Arc<Session>, a: Ask) -> Answer {
         return Answer::no(507, "");
     }
     let name = safe_name(a.q("n"));
+    let mut coming = Coming::begin(from);
     match store(a.body, size, &dir, &name, &|| from.removed()) {
         Ok(p) => {
             let shown = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or(name);
             app().event("file", &[&shown, &from.name()]);
-            plat::notify("file", &[&shown, &from.name()]);
+            coming.name = Some(shown.clone());
+            remember(&shown, &from.name());
             Answer::json(200, json!({"name": shown}))
         }
         Err(e) => {
@@ -65,6 +68,98 @@ pub fn receive(from: &Arc<Session>, a: Ask) -> Answer {
             }
             Answer::no(if e.kind() == io::ErrorKind::StorageFull { 507 } else { 500 }, &e.to_string())
         }
+    }
+}
+
+// ---- what has come, for the list in the window ----
+
+/// Only as long as the program runs. Nothing of it is written down.
+struct Came {
+    id: String,
+    name: String,
+    from: String,
+    at: u64,
+}
+static CAME: Mutex<Vec<Came>> = Mutex::new(Vec::new());
+const REMEMBERED: usize = 60;
+
+fn remember(name: &str, from: &str) {
+    let mut l = CAME.get();
+    l.insert(0, Came { id: crate::util::random_text::<8>(), name: name.into(), from: from.into(), at: crate::util::unix_ms() });
+    l.truncate(REMEMBERED);
+    drop(l);
+    app().windows_changed();
+}
+pub fn list() -> Vec<Value> {
+    CAME.get().iter().map(|c| json!({"id": c.id, "name": c.name, "from": c.from, "at": c.at})).collect()
+}
+/// Shows one of them in its folder. It is never opened itself.
+pub fn show(id: &str) {
+    let name = CAME.get().iter().find(|c| c.id == id).map(|c| c.name.clone());
+    if let Some(n) = name {
+        plat::show_files(&plat::inbox(), &[&n]);
+    }
+}
+
+// ---- one notification for all that come together ----
+
+/// Files that one device sends one after the other.
+struct Pile {
+    device: String,
+    from: String,
+    /// How many are on their way right now.
+    going: usize,
+    names: Vec<String>,
+    last: Instant,
+}
+static PILES: Mutex<Vec<Pile>> = Mutex::new(Vec::new());
+/// A device sends the next one at once. If none has begun after this long, that was all.
+const CALM: Duration = Duration::from_millis(1200);
+
+/// One file on its way. `name` is what it is called in its folder, once it is there.
+struct Coming {
+    device: String,
+    name: Option<String>,
+}
+impl Coming {
+    fn begin(from: &Session) -> Coming {
+        let device = if from.device.is_empty() { from.name() } else { from.device.clone() };
+        let mut l = PILES.get();
+        match l.iter_mut().find(|p| p.device == device) {
+            Some(p) => p.going += 1,
+            None => {
+                l.push(Pile { device: device.clone(), from: from.name(), going: 1, names: Vec::new(), last: Instant::now() });
+                let d = device.clone();
+                let _ = std::thread::Builder::new().name("pile".into()).stack_size(256 << 10).spawn(move || tell(&d));
+            }
+        }
+        Coming { device, name: None }
+    }
+}
+impl Drop for Coming {
+    fn drop(&mut self) {
+        if let Some(p) = PILES.get().iter_mut().find(|p| p.device == self.device) {
+            p.going -= 1;
+            p.last = Instant::now();
+            p.names.extend(self.name.take());
+        }
+    }
+}
+/// Waits until no more come, and says once what has come.
+fn tell(device: &str) {
+    let pile = loop {
+        std::thread::sleep(CALM / 6);
+        let mut l = PILES.get();
+        let Some(i) = l.iter().position(|p| p.device == device) else { return };
+        if l[i].going == 0 && l[i].last.elapsed() >= CALM {
+            break l.swap_remove(i);
+        }
+    };
+    let say = |id: &str, what: &str| crate::lang::tray(app().lang(), id, &[what, &pile.from]);
+    match &pile.names[..] {
+        [] => {}
+        [one] => plat::came(say("file", one), &pile.names),
+        l => plat::came(say("files", &l.len().to_string()), l),
     }
 }
 

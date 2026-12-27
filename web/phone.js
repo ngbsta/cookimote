@@ -149,7 +149,7 @@ after('no', closeSheet);      // nothing may lie on top of what is said then
 on.devs = v => {
   if (LAY && LAY.devs(v)) return;
   const twice = (e, go) => { let k = 0; const was = e.textContent; e.onclick = () => { buzz(); if (e.classList.contains('sure')) return go(); e.classList.add('sure'); e.textContent = t('devSure'); clearTimeout(k); k = setTimeout(() => { e.classList.remove('sure'); e.textContent = was; }, 3500); }; };
-  sheet(() => `<h2>${esc(t('devL'))}</h2><p>${esc(t('devB'))}</p><div class="fars">${v.l.map((d, i) => `<div class="win"><span class="fd">${icon(d.tablet ? 'tablet' : 'phone', 22)}</span><span><b>${esc(d.name)}</b><small>${esc(d.id === v.me ? t('devMe') : d.on ? t('on') : when('at', new Date(d.seen)))}</small></span><button class="btn" data-n="${i}">${esc(t('devRm'))}</button></div>`).join('')}</div>`, b => {
+  sheet(() => `<h2>${esc(t('devL'))}</h2><p>${esc(t('devB'))}</p><div class="fars">${v.l.map((d, i) => `<div class="win"><span class="di">${icon(d.pc ? 'pc' : d.tablet ? 'tablet' : 'phone', 22)}</span><span><b>${esc(d.name)}</b><small>${esc(d.id === v.me ? t('devMe') : d.on ? t('on') : when('at', new Date(d.seen)))}</small></span><button class="btn" data-n="${i}">${esc(t('devRm'))}</button></div>`).join('')}</div>`, b => {
     $$('[data-n]', b).forEach(e => twice(e, () => ask({ t: 'remove', id: v.l[e.dataset.n].id })));
   }, null, 'devs');
 };
@@ -178,7 +178,7 @@ function language() {
   LANG = [S.lang, store.get('pclang', ''), ...host.languages].find(l => LANGS[l]) || 'en';
   document.documentElement.lang = LANG; paint(); showCorr(); drawVol();
   const c = ['on', 'off', 'pair', 'slow', 'wait'].find(x => app.classList.contains(x)) || 'wait', m = $('ms').textContent;
-  connMenu(false); state(c, why, off.more, off.why === 'late' ? 'late' : ''); $('ms').textContent = m; if (c === 'off' && why === 'blocked') showBlocked();
+  connMenu(false); state(c, why, off.more, off.why === 'late' ? 'late' : ''); $('ms').textContent = m; if (c === 'off' && why === 'blocked') stillBlocked();
   if (P) on.now({ ...P, on: true, pos: playPos() });
   if (on.language) on.language();
   if (app.classList.contains('sheet')) sheetAnew();
@@ -243,4 +243,4 @@ host.back(backOut, () => toast(t('leave'))); host.full(backOut);
 
 /* ---- start ---- */
 $('stars').innerHTML = '<svg>' + [[11, 3, 1.3], [26, 23, 1], [90, 4, 1.2], [74, 27, 1.5], [55, 2.5, 1], [33, 22, .9], [92, 35, 1.1], [7, 34, 1.2], [66, 33, .9], [12, 50, 1.1], [91, 49, 1], [50, 29, .8], [6, 61, .9], [95, 62, .8]].map(([x, y, r]) => `<circle cx="${x}%" cy="${y}%" r="${r}" fill="#efd7a8" opacity="${.25 + r * .16}"/>`).join('') + '</svg>';
-draw(); bindKeys($('deck')); bindKeys($('strip')); language(); reshape(); go(S.view); dress(THEMES.map(k => k.id).find(k => page.classList.contains(k))); page.dataset.live = 1; seen(); connect();
+draw(); bindKeys($('deck')); bindKeys($('strip')); language(); reshape(); go(S.view); dress(THEMES.map(k => k.id).find(k => page.classList.contains(k))); page.dataset.live = 1; seek(); connect();

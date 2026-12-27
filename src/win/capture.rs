@@ -1,7 +1,7 @@
 //! The screen as planes of brightness and colour. The graphics card scales and converts; only the parts that changed are read back.
 //! Where Windows does not allow that, the older and slower way (GDI) still gives a picture.
 use crate::cpu::Shot;
-use crate::geom::{Cursor, CursorImage, Monitor, News};
+use crate::geom::{Cursor, CursorImage, Monitor, News, Pointer};
 use crate::jpeg::{Planes, Rect};
 use crate::stream::Area;
 use std::collections::HashMap;
@@ -37,6 +37,14 @@ pub fn shut() -> &'static str {
         i == Some(WTS_SESSIONSTATE_LOCK as i32)
     };
     if locked { "lock" } else { "ask" }
+}
+
+/// Why there is no picture of the screen: one of those two, or "none" if no screen is connected, or nothing if nobody knows.
+pub fn why_dark() -> &'static str {
+    match shut() {
+        "" if !super::sys::connected() => "none",
+        why => why,
+    }
 }
 
 /// One pass writes a single-channel picture: brightness on top, the two colour planes below it.
@@ -531,15 +539,22 @@ impl Capture {
 
 // ---- the pointer ----
 
-pub fn cursor(m: &Monitor) -> Option<Cursor> {
+pub fn pointer(m: &Monitor) -> Pointer {
     let mut i = CURSORINFO { cbSize: size_of::<CURSORINFO>() as u32, ..Default::default() };
-    unsafe { GetCursorInfo(&mut i) }.ok()?;
-    // Windows hides it while a finger touches the screen, and films hide it too.
-    if i.flags != CURSOR_SHOWING || i.hCursor.is_invalid() {
-        return None;
+    if unsafe { GetCursorInfo(&mut i) }.is_err() {
+        return Pointer::Elsewhere;
+    }
+    // Without a mouse Windows shows none, but what somebody moves from afar has a place and a shape all the same.
+    let shown = i.flags == CURSOR_SHOWING || unsafe { GetSystemMetrics(SM_MOUSEPRESENT) } == 0;
+    if !shown || i.hCursor.is_invalid() {
+        // While a finger touches the screen it is gone as well, but then no program wants it so.
+        return if i.flags == CURSOR_SUPPRESSED { Pointer::Elsewhere } else { Pointer::Hidden };
     }
     let (x, y) = (i.ptScreenPos.x - m.x, i.ptScreenPos.y - m.y);
-    ((0..m.w).contains(&x) && (0..m.h).contains(&y)).then(|| Cursor { x: x * 10000 / m.w, y: y * 10000 / m.h, shape: i.hCursor.0 as usize as u64 })
+    if !(0..m.w).contains(&x) || !(0..m.h).contains(&y) {
+        return Pointer::Elsewhere;
+    }
+    Pointer::At(Cursor { x: x * 10000 / m.w, y: y * 10000 / m.h, shape: i.hCursor.0 as usize as u64 })
 }
 
 /// Draws the pointer once on black and once on white; the difference tells how see-through every pixel is.

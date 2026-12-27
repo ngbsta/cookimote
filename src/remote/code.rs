@@ -7,7 +7,7 @@
 //! point, as that is what browsers give out. Both make the same starting point out of the digits, each multiplies it with a number of its own, and what both get out of the two results is
 //! their key. Whoever listens learns nothing on which a list of all codes could be tried. Whoever takes the place of one of the two, the service included, has one guess, and then the window
 //! shows another code. After three wrong ones in a row it has to wait, longer each time, and after a single one nobody gets in without the question any more, not even in this house.
-//! The other end is door/code.js.
+//! The other end is web/core/code.js.
 use super::curve::lift;
 use super::hpke::{Pair, Public};
 use super::{places, post, Remote, Tell};
@@ -92,6 +92,14 @@ fn hold(code: &str) -> bool {
         }
     };
     wire.send(&json!({"t": "hello", "ver": VERSION, "slots": [slot]}).to_string());
+    struct Held<'a>(&'a str);
+    impl Drop for Held<'_> {
+        fn drop(&mut self) {
+            app().code_held(self.0, false);
+        }
+    }
+    app().code_held(code, true);
+    let _held = Held(code);
     let say = |to: &str, v: Value| wire.send(&json!({"t": "letter", "to": to, "m": v.to_string()}).to_string());
     // Who has begun, what he and this PC share if he knows the digits, and since when. By that alone nobody learns anything, so it is no guess, and it keeps nobody else out.
     let mut talks: Vec<(String, [u8; 32], Instant)> = Vec::new();
@@ -134,7 +142,7 @@ fn hold(code: &str) -> bool {
                     return false;
                 }
                 let (k, n) = (HMAC::mac(b"key", key), HMAC::mac(b"iv", key));
-                let sealed = app().use_code(code).then(|| r.by_code()).flatten().and_then(|i| lock(k.first_chunk()?, n.first_chunk()?, &[], json!({"i": i, "pc": crate::plat::pc_name()}).to_string().as_bytes()));
+                let sealed = app().use_code(code).then(|| r.by_code()).flatten().and_then(|i| lock(k.first_chunk()?, n.first_chunk()?, &[], json!({"i": i, "pc": crate::plat::pc_name(), "mate": crate::mates::TALK}).to_string().as_bytes()));
                 say(who, sealed.map_or(json!({"no": "code"}), |s| json!({"i": base64url(&s)})));
                 log::line("remote", "somebody typed the code: that phone has an invitation now");
                 return false;
@@ -173,7 +181,7 @@ impl Remote {
 #[cfg(test)]
 mod tests {
     use super::*;
-    /// What the phone does, see door/code.js.
+    /// What the phone does, see web/core/code.js.
     fn phone(code: &str) -> (Pair, [u8; 32]) {
         let me = Pair::new().unwrap();
         let mine = p256_meet(&me.private, &me.public, &start(code)).unwrap();

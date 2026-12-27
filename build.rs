@@ -39,6 +39,11 @@ fn main() {
     println!("cargo:rerun-if-changed=web");
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs();
     println!("cargo:rustc-env=BUILD_ID={now}");
+    // Which of the pre-releases of one version this is. GitHub writes it down when it packs the files, see build.yml: the setup compiles on the PC of whoever installs it, so the time of that
+    // says nothing. "0" is one that was not packed there.
+    let number = fs::read_to_string("build-number.txt").ok().map(|n| n.trim().to_string()).filter(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit())).unwrap_or("0".into());
+    println!("cargo:rustc-env=BUILD_NUMBER={number}");
+    println!("cargo:rerun-if-changed=build-number.txt");
     themes();
     players();
     if env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {

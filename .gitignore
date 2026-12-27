@@ -6,3 +6,9 @@ settings.json
 setup/cookimote-source.zip
 out/
 node_modules/
+tests/phones/ios/app.html
+tests/phones/ios/Shell.plist
+tests/phones/ios/Shell.entitlements
+tests/phones/shells/android/src/main/assets/app.html
+tests/phones/shells/android/build/
+tests/phones/shells/android/.gradle/

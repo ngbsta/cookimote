@@ -47,9 +47,7 @@ class Server:
         return False
     def link(s):
         """The link to copy, with a fresh ticket in it."""
-        n=len(s.log('copy')); s.win.send('{"t":"copy"}'); e=time.time()+3
-        while len(s.log('copy'))==n and time.time()<e: time.sleep(.01)
-        return s.log('copy')[-1]
+        return s.get('/test/copy')['u']
     def join(s,name='iPhone',tablet=False,**k):
         """Another phone on the list; gives its connection and its key."""
         from client import join
@@ -97,6 +95,20 @@ class Phone:
         if end: s.touch('touchEnd',[])
     def shot(s,path,**k): s.g.screenshot(path=path,**k)
     def close(s): s.c.close(); s.b.close() if s.own else None
+# ---- the main window ----
+HOLD="(W=>{window.WebSocket=function(...a){return window.ws=new W(...a)}})(WebSocket)"      # its page keeps the socket to itself
+def window(b,s,h=585,w=720,scale=1,wait=400):
+    """The window of the PC, in a browser. What went wrong in it stands in its `errors`."""
+    g=b.new_page(viewport=dict(width=w,height=h),device_scale_factor=scale); g.errors=[]; g.on('pageerror',lambda e:g.errors.append(str(e))); g.add_init_script(HOLD)
+    g.goto(s.base+'/pc?t='+s.info['pc']); g.wait_for_timeout(wait); return g
+def row(g,name): return g.locator('#devs .dev').filter(has=g.locator(f'b:text-is({json.dumps(name,ensure_ascii=False)})'))
+def menu(g,name,what=None):
+    """Opens the three dots of a device, and chooses something there: cut, rename, remove."""
+    row(g,name).locator('[data-do=menu]').click()
+    if what: g.click(f'#devs .pop [data-do={what}]')
+def tongue(g,lang):
+    """Chooses a language in the settings."""
+    g.click('#t-set'); g.click('#lang'); g.click(f'#langs [data-l={lang}]')
 class Check:
     def __init__(s): s.ok=s.bad=0
     def __call__(s,name,cond,info=''):

@@ -1,0 +1,16 @@
+/* ---- Oven in every window of ours: buttons, switches and what opens above the page ---- */
+html.oven .btn:not(.ghost,.main):hover,html.oven .lk:hover{background:none;filter:brightness(1.05)}
+html.oven .lk{padding:0 14px}
+html.oven .lk.main{color:#fff0d4;border-image-source:url(pics/teal.webp)}
+html.oven .lk.sure{color:#fff0d4;background:none;border-image-source:url(pics/red.webp);border-image-slice:108 fill;border-image-width:36px;border-image-outset:12px}
+html.oven .lk.sq{padding:0;color:#4a2c16;border-image:none}
+html.oven .lk.sq:is(:hover,[aria-expanded=true]){background:#5a3c2026;color:var(--ink);filter:none}
+html.oven .lk.all:not(.sure){color:#4a2c16;border-image:none}
+html.oven .lk.all:not(.sure):hover{background:#5a3c2026}
+html.oven .pop{background:linear-gradient(#efdfbd,#dcc598);box-shadow:0 0 0 1px #6a4a2659,0 12px 30px #1d0c0599;border-radius:14px}
+html.oven .pop button{color:var(--ink)}
+html.oven .pop button:is(:hover,:focus-visible){background:#cfb482}
+html.oven .pop button[aria-checked=true]{background:#1f6d66;color:#fdf0d2}
+html.oven .pop button.sure{background:#8c220c;color:#fff0d4}
+/* the colours of the frame around a window, as in theme.json */
+html.oven{--bar:#1f6d66;--edge:#2f8178;--bart:#f8ebcd}

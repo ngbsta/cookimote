@@ -27,16 +27,15 @@ fn texts(code: &str, built_in: &str) -> Value {
     serde_json::from_str(live.as_deref().unwrap_or(built_in)).unwrap_or_default()
 }
 
-/// Every language's name and its texts for one of the two pages ("phone" or "window"), as JavaScript.
+/// Every language's name and its texts for one of the pages ("phone", "window" or "remote"), as JavaScript.
 pub fn for_page(part: &str) -> String {
+    // The window with another PC's screen gives the same reasons as the list in the main window.
+    let parts: &[&str] = if part == "remote" { &["both", "window", "remote"] } else { &["both", part] };
     let all: Map<String, Value> = ALL
         .iter()
         .map(|l| {
             let mut v = texts(l.0, l.2);
-            let mut w = v["both"].take();
-            if let (Some(w), Value::Object(p)) = (w.as_object_mut(), v[part].take()) {
-                w.extend(p);
-            }
+            let w: Map<String, Value> = parts.iter().filter_map(|p| if let Value::Object(o) = v[*p].take() { Some(o) } else { None }).flatten().collect();
             (l.0.to_string(), json!({"name": v["name"], "w": w}))
         })
         .collect();
@@ -119,7 +118,7 @@ mod tests {
     #[test]
     fn notes_fit_into_windows() {
         for l in ALL {
-            for k in ["tray", "timer-soon", "open", "copy", "keep-on", "quit", "off", "port", "file"] {
+            for k in ["tray", "timer-soon", "open", "copy", "keep-on", "quit", "off", "port", "file", "files"] {
                 let s = tray(l.0, k, &["a", "b"]);
                 assert!(!s.is_empty() && !s.contains('%') && s.encode_utf16().count() < 255, "{} {k}", l.0);
             }

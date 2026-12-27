@@ -132,6 +132,7 @@ pub struct Sending {
     key: String,
     pub files: Vec<Thing>,
     made: Instant,
+    at: u64,
     /// Asked for on the phone itself, by way of the clipboard.
     asked: bool,
     now: Mutex<Now>,
@@ -163,7 +164,7 @@ pub fn these(files: Vec<PathBuf>) {
         return tell_here("send-folder", &[], true);
     }
     if l.len() < n {
-        tell_here("send-folders", &[], false);
+        tell_here("send-folders", &[], true);
     }
     // Two in the same instant are two sendings. While the first one is on its way through here, its files look like a question that is still open.
     static TURN: Mutex<()> = Mutex::new(());
@@ -186,10 +187,10 @@ pub fn these(files: Vec<PathBuf>) {
 /// Who comes into question: whoever is connected, the one that used the PC last first. If nobody is, everybody on the list.
 fn candidates() -> Vec<(String, bool)> {
     let a = app();
-    let mut l: Vec<(u64, String)> = a.phones().iter().filter(|s| !s.device.is_empty()).map(|s| (s.used(), s.device.clone())).collect();
+    let mut l: Vec<(u64, String)> = a.phones().iter().filter(|s| !s.device.is_empty() && !s.is_pc()).map(|s| (s.used(), s.device.clone())).collect();
     let on = !l.is_empty();
     if !on {
-        l = a.cfg.get().devices.iter().map(|d| (d.seen, d.id.clone())).collect();
+        l = a.cfg.get().devices.iter().filter(|d| d.pc.is_none()).map(|d| (d.seen, d.id.clone())).collect();
     }
     l.sort_by(|a, b| b.cmp(a));
     let mut o: Vec<(String, bool)> = Vec::new();
@@ -211,7 +212,7 @@ pub fn choose(device: Option<&str>) {
 }
 /// Somebody has just paired the first device, and something is waiting for one.
 pub fn first(device: &str) {
-    if !device.is_empty() && !app().sends.open.get().is_empty() && app().cfg.get().devices.len() == 1 {
+    if !device.is_empty() && !app().sends.open.get().is_empty() && app().cfg.get().devices.iter().filter(|d| d.pc.is_none()).count() == 1 {
         choose(Some(device));
     }
 }
@@ -234,7 +235,7 @@ fn start(device: &str, files: Vec<PathBuf>, asked: bool) -> Option<Arc<Sending>>
     let far: Vec<PathBuf> = files.iter().filter(|t| plat::in_cloud(&t.path)).map(|t| t.path.clone()).collect();
     let state = if far.is_empty() { State::Waiting } else { State::Coming };
     let now = Now { device: device.into(), state, done: vec![Sent::default(); files.len()], whole: Default::default(), busy: 0, last: Instant::now(), told: Instant::now(), end: None, from: Vec::new() };
-    let s = Arc::new(Sending { id: random_text::<12>(), key: random_text::<32>(), files, made: Instant::now(), asked, now: Mutex::new(now) });
+    let s = Arc::new(Sending { id: random_text::<12>(), key: random_text::<32>(), files, made: Instant::now(), at: crate::util::unix_ms(), asked, now: Mutex::new(now) });
     if s.files.is_empty() {
         return None;
     }
@@ -296,6 +297,12 @@ pub fn cancel(id: &str) {
     app().sends.all.get().retain(|x| x.id != id);
     s.now.get().state = State::Left;
     tell(&s.device());
+}
+/// The same files for the same device once more.
+pub fn again(id: &str) {
+    let Some(s) = find(id).filter(|s| s.over()) else { return };
+    app().sends.all.get().retain(|x| x.id != id);
+    start(&s.device(), s.files.iter().map(|t| t.path.clone()).collect(), false);
 }
 /// A device is not on the list any more. Whatever was meant for it is not either.
 pub fn forget(gone: impl Fn(&str) -> bool) {
@@ -526,7 +533,7 @@ pub fn window() -> Value {
             let id = s.device();
             let d = app().device(&id);
             let p = s.part(&s.now.get());
-            json!({"id": s.id, "to": d.as_ref().map(|d| d.name.as_str()), "tablet": d.as_ref().is_some_and(|d| d.tablet), "on": here.iter().any(|x| x.device == id), "n": s.files.len(), "name": s.files[0].name, "size": s.size(), "s": s.state().name(), "p": p})
+            json!({"id": s.id, "at": s.at, "to": d.as_ref().map(|d| d.name.as_str()), "tablet": d.as_ref().is_some_and(|d| d.tablet), "on": here.iter().any(|x| x.device == id), "n": s.files.len(), "name": s.files[0].name, "size": s.size(), "s": s.state().name(), "p": p})
         })
         .collect()
 }

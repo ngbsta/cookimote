@@ -120,6 +120,18 @@ final class Phones: XCTestCase {
         through()
     }
 
+    // ---- an app of our own ----
+    /// The same screens and the same core in an empty app (Shell.swift), which brings what a platform has to bring: its own line, its own store, its own page.
+    func testShell() {
+        continueAfterFailure = true; let app = XCUIApplication(bundleIdentifier: "test.cookimote.Shell"); page = app; let code = String(ask("/invite").components(separatedBy: "#i=").last ?? "")
+        app.launchEnvironment = ["INVITE": code, "SERVICE": "ws://127.0.0.1:8787"]; app.launch(); check("an app of our own is paired, by a line of its own", until(50) { self.far > 0 }, words(app)); rest(3); shot("s1-in"); done(); rest(1); shot("s2-pad")
+        var went = false; for _ in 0..<3 where !went { clear(); drag(at(0.3, 0.4), at(0.6, 0.5)); went = until(4) { self.seen("move") > 3 }; if !went { done() } }
+        check("  … a finger moves the pointer", went, "\(log.suffix(5)) \(words(app))"); rest(0.5); clear(); at(0.5, 0.4).tap(); check("  … a tap is a click", until(4) { self.seen("button") > 0 }, "\(log)")
+        check("  … the live screen", tap("Screen") && until(8) { ((self.json("/state")["phones"] as? [[String: Any]])?.first?["live"] as? Bool) == true }, words(app)); rest(3); shot("s3-screen"); let n = devices
+        app.terminate(); check("closed: it is gone", until(40) { self.far == 0 }); app.launchEnvironment = ["INVITE": "", "SERVICE": "ws://127.0.0.1:8787"]; app.launch(); check("opened again: it knows the PC, with the key from its own store", until(40) { self.far > 0 } && devices == n, "\(devices) \(n) \(words(app))"); rest(2); shot("s4-again")
+        through()
+    }
+
     // ---- not at home ----
     var far: Int { ((json("/state")["phones"] as? [[String: Any]]) ?? []).filter { ($0["road"] as? String) != "home" }.count }
     /// One code, one icon: the little page, the introduction service, and then directly. And its icon, for which Safari's memory is closed. It needs a phone that knows nothing yet: a page from the

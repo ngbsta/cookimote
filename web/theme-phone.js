@@ -57,4 +57,4 @@ function looks() {
   sheet(() => `<h2>${esc(t('skin'))}</h2><div class="looks" role="radiogroup" data-a="skin">${lookList(' pick')}</div>`, b => lookPick(b, v => { buzz(); ask({ t: 'skin', v }); dress(v); }), null, 'looks');
   if (way.home) (async () => { for (const k of THEMES) if (app.classList.contains('sheet') && $('sheetb').querySelector('.looks')) try { await bring(k.id); } catch (e) {} })();
 }
-on.skin = v => dress(v.v); letters(() => { few(); pin(); skinSay('film'); });
+on.skin = v => dress(v.v); fontsReady(() => { few(); pin(); skinSay('film'); });

@@ -71,9 +71,16 @@ pub fn button(b: char, down: bool) {
     let f = match (b, swap) {
         ('l', false) | ('r', true) => (MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP),
         ('r', false) | ('l', true) => (MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP),
+        ('x' | 'y', _) => (MOUSEEVENTF_XDOWN, MOUSEEVENTF_XUP),
         _ => (MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP),
     };
-    send(&[mouse(0, 0, 0, if down { f.0 } else { f.1 })]);
+    // Those that go back and forward say here which one it is.
+    let which = match b {
+        'x' => XBUTTON1 as i32,
+        'y' => XBUTTON2 as i32,
+        _ => 0,
+    };
+    send(&[mouse(0, 0, which, if down { f.0 } else { f.1 })]);
 }
 
 pub fn keys(k: &[(u16, bool)]) {
@@ -92,6 +99,53 @@ pub fn keys(k: &[(u16, bool)]) {
         })
         .collect();
     send(&v);
+}
+
+/// The thread that gets what is typed, and the layout its keyboard has.
+fn typed_into() -> HKL {
+    unsafe {
+        let front = GetWindowThreadProcessId(GetForegroundWindow(), None);
+        let mut i = GUITHREADINFO { cbSize: size_of::<GUITHREADINFO>() as u32, ..Default::default() };
+        let _ = GetGUIThreadInfo(front, &mut i);
+        // Inside of a window there may be one of another program, as with everything that shows a web page.
+        let to = GetWindowThreadProcessId(i.hwndFocus, None);
+        GetKeyboardLayout(if to != 0 { to } else { front })
+    }
+}
+/// The layout of the keyboard in the window that is in front: the same text for the same layout, on every PC. Nothing if that is not certain: somebody has made this one himself, or an
+/// input method puts the letters together.
+pub fn keyboard() -> String {
+    let layout = typed_into().0 as usize as u32 >> 16;
+    match layout {
+        0 | 0xe000..=0xefff | 0xf0c0..=0xffff => String::new(),
+        n => format!("{n:04x}"),
+    }
+}
+/// A key of a real keyboard goes down or comes up.
+pub fn press(k: keys::Key, down: bool) {
+    let second = k.place & 0xff00 == keys::SECOND;
+    let mut f = if down { KEYBD_EVENT_FLAGS(0) } else { KEYEVENTF_KEYUP };
+    // The keyboard at the other end is another one: what the key means there counts, wherever that is here. And one key has no place of its own that Windows would take.
+    const PAUSE: u16 = 0x45;
+    if let Some(vk) = k.means.or((k.place == PAUSE).then_some(VK_PAUSE.0)) {
+        let scan = unsafe { MapVirtualKeyExW(vk as u32, MAPVK_VK_TO_VSC, Some(typed_into())) } as u16;
+        if second || keys::extended(vk) {
+            f |= KEYEVENTF_EXTENDEDKEY;
+        }
+        return send(&[key(vk, scan, f)]);
+    }
+    if second {
+        f |= KEYEVENTF_EXTENDEDKEY;
+    }
+    send(&[key(0, k.place & 0xff, f | KEYEVENTF_SCANCODE)]);
+}
+/// Brings the two locks into this state.
+pub fn locks(caps: bool, num: bool) {
+    for (k, want) in [(VK_CAPITAL, caps), (VK_NUMLOCK, num)] {
+        if (unsafe { GetKeyState(k.0 as i32) } & 1 != 0) != want {
+            keys(&[(k.0, true), (k.0, false)]);
+        }
+    }
 }
 
 pub fn text(s: &str) {

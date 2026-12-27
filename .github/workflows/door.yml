@@ -4,7 +4,7 @@ name: Old address of the little page
 on:
   push:
     branches: [main]
-    paths: ["door/**", "web/lang/**", "web/icons.svg", "assets/icons/**", remote.json]
+    paths: ["door/**", "web/*", "web/core/**", "web/lang/**", "assets/icons/**", remote.json]
   workflow_dispatch:
 permissions:
   contents: write

@@ -1,6 +1,6 @@
 # The protocol
 
-What a phone and the PC say to each other. `tests/test_protocol.py` is a client without a browser that was written from this page alone; if it stops
+What a phone and the PC say to each other, and one PC to another. `tests/test_protocol.py` is a client without a browser that was written from this page alone; if it stops
 working, this page is wrong.
 
 Everything here is version **3**. Both ends say which version they speak (`v`) and the oldest one they still understand (`min`). If that does not fit,
@@ -10,6 +10,7 @@ of their own, which is 1.)
 - [Ways to the PC](#ways-to-the-pc)
 - [At home: pairing and greeting](#at-home-pairing-and-greeting)
 - [From afar](#from-afar)
+- [From one PC to another](#from-one-pc-to-another)
 - [The conversation](#the-conversation)
 - [The live screen](#the-live-screen)
 - [Requests](#requests)
@@ -91,7 +92,7 @@ They bring the phone an invitation, good for two minutes. For that the PC holds 
 3. PC: `{"b":B}`, made in the same way.
 4. Both lift the other's half to a point and multiply it with their own number. With `x` = the first coordinate of the result, `K` = HMAC-SHA256(`x`, `cookimote code 1\nNN\n` | A | B).
 5. Phone: `{"p":P}` with `P` = HMAC-SHA256(K, "phone"): it knows the digits.
-6. PC: `{"i":I}`, which nobody else can open: AES-128-GCM with the first 16 bytes of HMAC-SHA256(K, "key") as key and the first 12 of HMAC-SHA256(K, "iv") as nonce. In it stands `{"i":TEXT,"pc":NAME}`; `TEXT` is what would stand after `#i=`.
+6. PC: `{"i":I}`, which nobody else can open: AES-128-GCM with the first 16 bytes of HMAC-SHA256(K, "key") as key and the first 12 of HMAC-SHA256(K, "iv") as nonce. In it stands `{"i":TEXT,"pc":NAME,"mate":N}`; `TEXT` is what would stand after `#i=`, and `mate` is for [another PC](#from-one-pc-to-another).
 
 Instead of 3 or 6 the PC may answer `{"no":"code"}` (wrong or too old) or `{"no":"wait","s":SECONDS}`. `away` from the introduction service means that no window shows a code with these two digits. Several may be about it at the same
 time, each with numbers of its own, and who does not go on within twelve seconds is forgotten. The first right `P` uses the code up, and after the first wrong one the window shows another code, so that nobody has more than one guess at any of them.
@@ -137,6 +138,48 @@ three are open. Then the PC sends the first message (below, without `h`, with `"
 - `screen`: a picture comes in pieces of up to 16000 bytes. The first byte is 1 in the last piece and 0 before.
 - `asks`: see [requests](#requests).
 
+## From one PC to another
+
+A PC that controls another one is to it what a phone from afar is, at home as well: it sends the same letters, has the same three channels and says the same things. It has screens of its own, so `talk` stands in its letters, and besides
+**`"mate":1`**: the number of what only PCs say to each other. Whoever leaves that out is older than 3.3. If the numbers are not the same, the answer is `{"no":"old","who":"phone"|"pc"}` (`phone` is the side that came).
+
+### Pairing
+
+Only the six digits bring two PCs together. The PC on which they were typed comes with the invitation as a phone does, with `mate` in its `join`. Once the channels are open, the two become each other's in messages with `"t":"mate"`, on `talk`:
+
+1. The one that typed: `{"name","pc","hub","slot","at":[…],"sure":BOOL}`: its public key, its hub, a new slot for the other one and its addresses at home (`192.168.1.5:80`). `sure` means that both are in one house (they speak over
+   addresses of a network that is trusted), or that somebody there has already said yes.
+2. The other one: `{"name","key","at":[…],"sure":BOOL}`. `key` is the public key of a pair it has made for this. Its hub and its key are those of the invitation, the slot stood in its answer to the `join`.
+3. If one of the two is not sure, both windows ask, with the same four digits. Then both sides say `{"yes":true}`. `{"no":"refused"|"late"}` ends it.
+4. The one that showed the digits: `{"keep":true}`. The other one writes everything down and says `{"kept":true}`; only then the first one does so too, and ends with `{"done":true}`.
+
+If it breaks before `kept` has arrived, the first one does not know whether the other has written it down. It buries that slot, as if it had been on the list, and the other PC hears `gone` when it comes the first time.
+
+### Letters
+
+| Kind | Text |
+| --- | --- |
+| `offer` | as from a phone, and `"mate":1`. `"take":true`: whoever controls that PC now has to go, because somebody wants that |
+| `offer` | `{…,"look":true}`: only the question whether it is there. Answer: `{"here":true,"mate":1}`, or `{"no":"gone"}` |
+| `offer` | `{…,"gone":true}`: we have taken you off our list. No answer; it is off there as well then |
+
+A PC is controlled by one other PC at a time, and not at all while it controls one itself. So there are three more answers: `{"no":"busy","who":NAME}` (another PC has the place), `{"no":"managing"}`, and `{"no":"same"}`: both have called each
+other at the same moment, and the call of the one with the smaller hub goes on.
+
+### Letters at home
+
+If the other PC was in the same house the last time, the letters go there straight away, and only if nobody answers within a second to the introduction service as well. The door is a part of the web server at home:
+
+    GET /letters/HUB/SLOT HTTP/1.1
+    Upgrade: cookimote
+    Connection: Upgrade
+
+If nobody is at the last address any more, the PC asks the network for `cookimote-ID.local` (multicast DNS), with ID = the first six bytes of SHA-256(hub) in hex: every PC also goes by this name. Whether it is the right one its answer shows, not the
+name.
+
+After `101` each line is one letter, in both directions, without anything around it. It takes no more than the service: twelve letters on a line, 16,000 characters each, and eight lines at once, four from one address. On a network that is not
+trusted, or with another hub, the answer is 404. A letter that does not open gets none. No web page can knock there: a browser does not ask for this kind of connection.
+
 ## The conversation
 
 The phone speaks at least once a second (`p`). After three seconds of silence the PC lets go of every key and button, after 24 the connection ends.
@@ -150,10 +193,14 @@ The first letter says what it is; numbers are written as decimals.
 | `mDX,DY` | move the pointer by so many points |
 | `aX,Y` | put it at this place of the monitor (0…1) |
 | `wDY,DX` | turn the wheel; 120 is one notch |
-| `cB` | click; B is `l`, `r` or `m` |
+| `cB` | click; B is `l`, `r`, `m`, or `x` and `y` for the buttons that go back and forward |
 | `bB1`, `bB0` | press and let go of a button |
 | `TKs,x,y;…` | touch: K is `d` (down), `m` (moves), `u` (up), `c` (does not count); s counts the fingers, x and y are 0…1 |
 | `kMODS,KEY` | a key, with any of `c` `a` `s` `w` held (Ctrl, Alt, Shift, Win): `kcs,esc`, `k,enter`. Keys: `a`…`z`, `0`…`9`, `f1`…`f12`, `esc` `tab` `enter` `back` `del` `space` `ins` `left` `up` `right` `down` `home` `end` `pgup` `pgdn` `prtsc` `menu` `win` `ctrl` `alt` `shift` `plus` `minus` `mute` `voldn` `volup`; `play`, `next` and `prev` go to the player on the phone's screen. |
+| `KCODE,1` `KCODE,0` | a key of a real keyboard goes down, comes up. CODE is where it is, as `event.code` has it: `KeyA`, `Digit1`, `ArrowLeft`, `AltRight`. If it is held it comes again and again, and the PC does nothing by itself |
+| `KCODE,1,VK` | the same, but what counts is what it means on the keyboard at this end: `KeyQ,1,65` is the A of a French one. VK is Windows' number for that |
+| `K` | let go of all of them |
+| `LCN` | Caps Lock and Num Lock as they are at this end, 1 or 0 each: `L01`. The PC brings its own into the same state, now and before every key |
 | `tTEXT` | type this |
 | `rN,TEXT` | take back N letters, then type this |
 | `pN,MS` | is anybody there? The PC sends the same back at once. MS is how long that took last. |
@@ -171,7 +218,9 @@ The first letter says what it is; numbers are written as decimals.
 
 | Message | Meaning |
 | --- | --- |
-| `{"t":"view","on":true,"v":N,"r":[x0,y0,x1,y1],"w":W,"h":H,"q":0\|1\|2}` | [the live screen](#the-live-screen); `"on":false` ends it |
+| `{"t":"view","on":true,"v":N,"r":[x0,y0,x1,y1],"w":W,"h":H,"q":0\|1\|2,"free":BOOL}` | [the live screen](#the-live-screen); `"on":false` ends it |
+| `{"t":"keyboard"}` | which layout does your keyboard have? Answered by `keyboard`, now and whenever it changes |
+| `{"t":"leave"}` | goodbye. Without it the PC only notices after a while that nobody is there any more |
 | `{"t":"mon","i":N}` | the monitor that touches, pictures and `a` belong to |
 | `{"t":"open","i":N}`, `{"t":"link","u":URL}` | open a favourite, open an address (http and https only) |
 | `{"t":"favs","l":[{"name","url","icon"}…]}` | the favourites, all of them |
@@ -193,7 +242,7 @@ comes back by itself, `""`, once somebody has signed in, `ask`, or not at all, `
 
 | Message | Meaning |
 | --- | --- |
-| `cX,Y,SHAPE`, `c` | where the pointer is (0…10000) and which shape it has; not on this monitor |
+| `cX,Y,SHAPE`, `c`, `ch` | where the pointer is (0…10000) and which shape it has; not on this monitor; hidden on purpose, as in a film |
 | `{"t":"shape","id","w","h","x","y","d"}` | a new shape: size, the point that counts, base64 of RGBA |
 | `{"t":"now","on":true, …}` | what is playing: `src`, `app`, `title`, `by`, `album`, `play`, `pos` and `dur` in ms, `rate`; what it can do: `seek`, `skip`, `next`, `prev`, `rates`, `full`; `mix`, `loop` (null if not); `subs` and `langs` (null, `{"off"}`, `{"step","off"}` or `{"l":[names],"i":N,"off"}`); `art` the path of a picture or `""`; `hint`; `list` of all players `[[id,app,title]…]` |
 | `{"t":"now","on":false,"web":BOOL}` | nothing; `web`: a browser is in front, and the keys of video sites go there |
@@ -204,7 +253,8 @@ comes back by itself, `""`, once somebody has signed in, `ask`, or not at all, `
 | `{"t":"opened","ok","name"}` | whether a favourite or an address was opened |
 | `{"t":"barred"}` | a window of an administrator is in front, and Windows drops what the phone sends there |
 | `{"t":"shut","v":"lock"\|"ask"\|""}` | the lock screen or the question for an administrator's permission is there: nothing gets past it from a phone |
-| `{"t":"noscreen"}` | the screen cannot be captured right now |
+| `{"t":"noscreen","why":W}` | the screen cannot be captured right now: `lock` and `ask` as in `shut`, `none`: there is no monitor at all, as with the lid closed. Empty: nobody knows |
+| `{"t":"keyboard","v":LAYOUT}` | the layout of the keyboard in the window that is in front: four hex digits as Windows counts them, `041f` is a Turkish Q. Empty if nobody knows. If it is the same at both ends, a key can go as it is; otherwise letters go as text |
 | `{"t":"mons","l":…}`, `{"t":"favs","l":…}`, `{"t":"lang","v":…}`, `{"t":"skin","v":…}`, `{"t":"boot","v":…}`, `{"t":"me","name":…}` | one part of the first message has changed |
 | `{"t":"road","v":"near"\|"far"}` | the phone came home, or left |
 | `{"t":"wide","v":BOOL}` | the way over the internet has come or gone |
@@ -213,7 +263,7 @@ comes back by itself, `""`, once somebody has signed in, `ask`, or not at all, `
 | `{"t":"devs","l":[{"id","name","tablet","on","seen"}…],"me":ID}`, `{"t":"home","k":KEY}`, `{"t":"move","i":TEXT}`, `{"t":"icon","i":TEXT}` | the answers to the messages of the same name |
 | `{"t":"iconed"}` | such an invitation was used just now |
 | `{"t":"bye","why":"sleep"\|"off"\|"restart"\|"failed"}` | the PC is about to go away; `failed`: it stays after all |
-| `{"t":"no","why":"gone"\|"faroff"}` | this phone was taken off the list, this version is no longer safe from outside; then the connection ends |
+| `{"t":"no","why":W}` | then the connection ends, and nobody should come back by himself. `gone`: taken off the list. `faroff`: this version is no longer safe from outside. `cut`: somebody at the PC has ended it. `taken`: another PC controls it now, `who` says which |
 
 ## Files from the PC
 
@@ -252,6 +302,9 @@ the big end first:
 
 The pieces are drawn over the picture before. The size may change at any time: then everything comes anew. As soon as a picture is on the screen the phone says `fID`: that is how the PC
 knows how much the way can carry. What stands still is sent once more in fine quality.
+
+From afar the PC is careful, because somebody may pay for every megabyte: it sends no more than the quality allows (250 or 600 KB a second), leaves 30 ms between two pictures and makes them smaller. `"free":true` in `view` says
+that nobody pays. Then the only limit is what the way carries, and the quality goes down when that is not enough and up again when it is.
 
 ## Requests
 

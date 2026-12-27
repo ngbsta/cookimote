@@ -7,7 +7,7 @@ Whatever a folder does not have is taken from the page as it is without a theme,
 | --- | --- |
 | `theme.json` | see below; the only file that has to be there |
 | `look.webp` | the small picture in the list, 208×136 |
-| `both.css`, `phone.css`, `window.css` | styles for both pages, for the phone, for the window on the PC |
+| `both.css`, `phone.css`, `own.css`, `window.css`, `remote.css` | styles for all pages, for the phone, for every window on the PC, for the main window, for the one with the screen of another PC |
 | `phone.js`, `window.js` | the scene, see below |
 | `pics/*.webp` | pictures: `url(pics/name.webp)` in styles, `picture('name')` in code |
 | `fonts/*.woff2`, `fonts/*.txt` | letters and their licences |

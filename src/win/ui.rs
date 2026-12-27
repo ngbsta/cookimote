@@ -1,5 +1,5 @@
 //! The window, the tray icon and the rule that only one copy runs.
-use super::{shell, sys, web::{Page, Web, MISSING}, wide};
+use super::{far, shell, sign, sys, toast, web::{Page, Web, MISSING}, wide};
 use crate::app::{app, NAME};
 use crate::before;
 use crate::util::Lock;
@@ -13,6 +13,7 @@ use windows::Win32::Graphics::Dwm::*;
 use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::System::Com::{CoInitializeEx, COINIT_APARTMENTTHREADED};
 use windows::Win32::System::LibraryLoader::*;
+use windows::Win32::System::RemoteDesktop::*;
 use windows::Win32::System::Threading::*;
 use windows::Win32::UI::HiDpi::*;
 use windows::Win32::UI::Shell::*;
@@ -33,6 +34,8 @@ const M_NOTE: u32 = WM_APP + 6;
 const M_SKIN: u32 = WM_APP + 7;
 const M_ASK: u32 = WM_APP + 8;
 const M_PICK: u32 = WM_APP + 9;
+const M_CLICK: u32 = WM_APP + 10;
+const M_RUN: u32 = WM_APP + 11;
 /// The tray icon chosen with the keyboard.
 const KEY_SELECT: u32 = NIN_SELECT | 1;
 const T_FREE: usize = 1;
@@ -67,6 +70,9 @@ struct Ui {
     asks: bool,
     picks: bool,
     web: Web,
+    /// Whether Windows says when somebody clicks on a notification.
+    hears: bool,
+    /// What a click on the last one leads to that came out of the icon beside the clock.
     note: String,
 }
 thread_local! { static UI: RefCell<Ui> = RefCell::default(); }
@@ -78,6 +84,11 @@ fn post(m: u32, w: usize, l: isize) {
     if HOST_WND.load(Relaxed) != 0 {
         let _ = unsafe { PostMessageW(Some(host()), m, WPARAM(w), LPARAM(l)) };
     }
+}
+/// Runs something on the thread that has all windows.
+pub(super) fn run(f: impl FnOnce() + Send + 'static) {
+    let f: Box<dyn FnOnce() + Send> = Box::new(f);
+    post(M_RUN, 0, Box::into_raw(Box::new(f)) as isize);
 }
 /// Who is connected, for whoever holds the mouse over the icon.
 pub fn status_changed(names: String) {
@@ -104,8 +115,31 @@ pub fn window_seen() -> bool {
 pub fn pick_files() {
     post(M_PICK, 0, 0);
 }
+/// Says something where it is seen without the window. A click on it brings what it is about.
 pub fn notify(id: &str, args: &[&str]) {
-    post(M_NOTE, 0, Box::into_raw(Box::new((id.to_string(), crate::lang::tray(app().lang(), id, args)))) as isize);
+    note(id, crate::lang::tray(app().lang(), id, args), id.to_string());
+}
+/// The same for files that have come. `names` are the ones they have in their folder.
+pub fn came(says: String, names: &[String]) {
+    note("files", says, toast::files(names));
+}
+fn note(id: &str, says: String, click: String) {
+    post(M_NOTE, 0, Box::into_raw(Box::new((id.to_string(), says, click))) as isize);
+}
+/// Somebody has clicked on one. False if this copy is not the one that runs.
+pub(super) fn click(what: &str) -> bool {
+    let runs = HOST_WND.load(Relaxed) != 0;
+    if runs {
+        post(M_CLICK, 0, Box::into_raw(Box::new(what.to_string())) as isize);
+    }
+    runs
+}
+fn clicked(what: &str) {
+    match what {
+        "timer-soon" => app().power.cancel(),
+        w if toast::about_files(w) => {}
+        _ => show(),
+    }
 }
 
 /// What is around the page wears the theme too: the title bar, the line around the window and the letters.
@@ -113,7 +147,7 @@ pub(super) fn frame() -> [COLORREF; 3] {
     let c = |rgb: u32| COLORREF((rgb & 0xff) << 16 | rgb & 0xff00 | rgb >> 16);
     crate::themes::or_first(&app().skin()).frame().map(c)
 }
-fn paint_frame(h: HWND) {
+pub(super) fn paint_frame(h: HWND) {
     let [bar, line, text] = frame();
     let set = |k: DWMWINDOWATTRIBUTE, v: u32| {
         let _ = unsafe { DwmSetWindowAttribute(h, k, &v as *const u32 as *const _, 4) };
@@ -125,7 +159,7 @@ fn paint_frame(h: HWND) {
 }
 
 /// Every size has a drawing of its own, so they are kept apart here. LR_SHARED would do that too, but may hand back the size that was loaded first.
-fn icon(px: i32) -> HICON {
+pub(super) fn icon(px: i32) -> HICON {
     static KEPT: Mutex<Vec<(i32, isize)>> = Mutex::new(Vec::new());
     let mut k = KEPT.get();
     if let Some(i) = k.iter().find(|i| i.0 == px) {
@@ -136,7 +170,7 @@ fn icon(px: i32) -> HICON {
     h
 }
 /// The icons in the title bar and the taskbar, sharp at the scale of the monitor the window is on.
-unsafe fn window_icons(h: HWND) {
+pub(super) unsafe fn window_icons(h: HWND) {
     unsafe {
         let dpi = GetDpiForWindow(h).max(96);
         for (kind, size) in [(ICON_SMALL, SM_CXSMICON), (ICON_BIG, SM_CXICON)] {
@@ -151,7 +185,7 @@ pub fn main() {
         let _ = sys::allow_phones();
         return;
     }
-    if shell::helper(&args) {
+    if shell::helper(&args) || toast::helper(&args) {
         return;
     }
     let quiet = args.iter().any(|a| a == "--tray");
@@ -180,6 +214,8 @@ pub fn main() {
         shell::refresh_row();
         dark_menus();
         tray(NIM_ADD, None);
+        let hears = toast::listen();
+        UI.with(|u| u.borrow_mut().hears = hears);
         if !quiet {
             show();
         }
@@ -276,6 +312,8 @@ unsafe fn create_host() {
             hCursor: LoadCursorW(None, IDC_ARROW).unwrap_or_default(),
             ..Default::default()
         });
+        far::register(inst.into());
+        sign::register(inst.into());
         TASKBAR.store(RegisterWindowMessageW(w!("TaskbarCreated")), Relaxed);
         let hidden = |n: PCWSTR| CreateWindowExW(WS_EX_TOOLWINDOW, n, w!("Cookimote"), WS_POPUP, 0, 0, 0, 0, None, None, Some(inst.into()), None);
         // Whoever goes back to an older version, or removes it: that one asks this window to leave.
@@ -284,6 +322,7 @@ unsafe fn create_host() {
                 HOST_WND.store(h.0 as isize, Relaxed);
             }
             // Also from a copy with fewer rights, or it could not ask one that runs as administrator to come up or to leave.
+            let _ = WTSRegisterSessionNotification(h, NOTIFY_FOR_THIS_SESSION);
             for m in [TASKBAR.load(Relaxed), M_BUILD, M_SHOW, M_QUIT, WM_COPYDATA] {
                 let _ = ChangeWindowMessageFilterEx(h, m, MSGFLT_ALLOW, None);
             }
@@ -365,7 +404,7 @@ unsafe extern "system" fn host_proc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LR
             M_BUILD => return LRESULT(BUILD),
             M_SHOW => show(),
             M_QUIT => PostQuitMessage(0),
-            WM_COPYDATA => return shell::received(l),
+            WM_COPYDATA => return Some(shell::received(l)).filter(|r| r.0 != 0).unwrap_or_else(|| toast::received(l)),
             _ if h != host() => return DefWindowProcW(h, m, w, l),      // the one with the old name hears nothing else
             M_STATUS => tray(NIM_MODIFY, None),
             M_SKIN => {
@@ -374,6 +413,8 @@ unsafe extern "system" fn host_proc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LR
                     paint_frame(w);
                     web.background();
                 }
+                far::dress();
+                sign::dress();
             }
             M_ASK => {
                 let seen = window_seen();
@@ -394,20 +435,19 @@ unsafe extern "system" fn host_proc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LR
                 }
             }
             M_NOTE => {
-                let (id, says) = *Box::from_raw(l.0 as *mut (String, String));
-                UI.with(|u| u.borrow_mut().note = id);
-                tray(NIM_MODIFY, Some(&says));
+                let (id, says, click) = *Box::from_raw(l.0 as *mut (String, String, String));
+                let shown = UI.with(|u| u.borrow().hears) && toast::show(&id, &says, &click).is_ok();
+                if !shown {
+                    UI.with(|u| u.borrow_mut().note = click);
+                    tray(NIM_MODIFY, Some(&says));
+                }
             }
+            M_CLICK => clicked(&Box::from_raw(l.0 as *mut String)),
+            M_RUN => Box::from_raw(l.0 as *mut Box<dyn FnOnce() + Send>)(),
             M_TRAY => match l.0 as u32 & 0xffff {
                 WM_CONTEXTMENU => menu(h),
                 NIN_SELECT | KEY_SELECT | WM_LBUTTONDBLCLK => show(),
-                NIN_BALLOONUSERCLICK => match UI.with(|u| std::mem::take(&mut u.borrow_mut().note)).as_str() {
-                    "file" => {
-                        sys::open(&sys::inbox().to_string_lossy());
-                    }
-                    "timer-soon" => app().power.cancel(),
-                    _ => show(),
-                },
+                NIN_BALLOONUSERCLICK => clicked(&UI.with(|u| std::mem::take(&mut u.borrow_mut().note))),
                 _ => {}
             },
             WM_TIMER if w.0 == T_FREE => {
@@ -433,6 +473,7 @@ unsafe extern "system" fn host_proc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LR
                 sys::monitors_changed();
                 app().monitors_changed();
                 tray(NIM_MODIFY, None);
+                sign::place();
             }
             WM_POWERBROADCAST if w.0 as u32 == PBT_APMSUSPEND => {
                 // A timer set before going to sleep must not fire the moment the PC wakes up.
@@ -440,7 +481,12 @@ unsafe extern "system" fn host_proc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LR
                 for s in app().phones() {
                     s.release();
                 }
+                far::away(true);
             }
+            WM_POWERBROADCAST if w.0 as u32 == PBT_APMRESUMEAUTOMATIC => far::away(false),
+            // Whoever locks this PC leaves the others as well.
+            WM_WTSSESSION_CHANGE if w.0 as u32 == WTS_SESSION_LOCK => far::away(true),
+            WM_WTSSESSION_CHANGE if w.0 as u32 == WTS_SESSION_UNLOCK => far::away(false),
             _ if m == TASKBAR.load(Relaxed) && m != 0 => tray(NIM_ADD, None),
             _ => return DefWindowProcW(h, m, w, l),
         }
@@ -488,7 +534,7 @@ fn show() {
 fn load(h: HWND) {
     let url = format!("http://127.0.0.1:{}/pc?t={}", app().ports.get().last().copied().unwrap_or(80), app().pc_token);
     let tab = url.clone();
-    let web = Web::open(h, url, sys::folder(&FOLDERID_LocalAppData).join(NAME).join("WebView"), move |p| unsafe {
+    let web = Web::open(h, url, move |p| unsafe {
         match p {
             Page::Shown => {
                 let _ = InvalidateRect(Some(h), None, true);
@@ -504,6 +550,7 @@ fn load(h: HWND) {
                 sys::open(&tab);
                 SetTimer(Some(host()), T_FREE, 10, None);
             }
+            Page::Whole(_) | Page::Title(_) => {}
         }
     });
     UI.with(|u| u.borrow_mut().web = web);
@@ -553,8 +600,8 @@ unsafe extern "system" fn main_proc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LR
             // Nothing to draw while it is only a button on the taskbar.
             WM_SIZE if w.0 == SIZE_MINIMIZED as usize => web().visible(false),
             WM_SIZE => {
-                web().resize(h);
-                web().visible(true);
+                web().resize(h, 0);
+                web().back(h);
             }
             WM_MOVE => web().moved(),
             WM_SETFOCUS => web().focus(),

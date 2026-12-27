@@ -24,12 +24,13 @@ use windows::Win32::System::Com::*;
 use windows::Win32::System::Diagnostics::Debug::{SetUnhandledExceptionFilter, EXCEPTION_POINTERS};
 use windows::Win32::System::LibraryLoader::*;
 use windows::Win32::System::Ole::IEnumVARIANT;
-use windows::Win32::System::Power::SetSuspendState;
+use windows::Win32::System::Power::{SetSuspendState, SetThreadExecutionState, ES_CONTINUOUS, ES_DISPLAY_REQUIRED, ES_SYSTEM_REQUIRED};
 use windows::Win32::System::Registry::{HKEY_LOCAL_MACHINE, KEY_READ};
 use windows::Win32::System::Shutdown::*;
 use windows::Win32::System::SystemInformation::*;
 use windows::Win32::System::Threading::*;
 use windows::Win32::System::Variant::VARIANT;
+use windows::Win32::UI::Shell::Common::ITEMIDLIST;
 use windows::Win32::UI::Shell::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
@@ -64,9 +65,29 @@ pub fn clock() -> String {
 }
 /// Shows a file in its folder.
 pub fn show_file(f: &Path) {
+    show_files(f.parent().unwrap_or(f), &[&f.file_name().unwrap_or_default().to_string_lossy()]);
+}
+/// Opens a folder with these files in it selected. Those that are not there any more are left out, and if none is left it is only the folder.
+pub fn show_files(folder: &Path, names: &[&str]) {
+    let id = |p: &Path| {
+        let mut i: *mut ITEMIDLIST = std::ptr::null_mut();
+        unsafe { SHParseDisplayName(&HSTRING::from(p.as_os_str()), None, &mut i, 0, None) }.is_ok().then_some(i)
+    };
     unsafe {
         let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
-        ShellExecuteW(None, windows::core::w!("open"), windows::core::w!("explorer.exe"), &HSTRING::from(format!("/select,\"{}\"", f.display())), None, SW_SHOWNORMAL);
+        super::input::nothing();
+        let _ = AllowSetForegroundWindow(ASFW_ANY);
+        let whole: Vec<*mut ITEMIDLIST> = names.iter().map(|n| folder.join(n)).filter(|p| p.is_file()).filter_map(|p| id(&p)).collect();
+        // The Explorer wants to hear of each one as it is called inside the folder.
+        let l: Vec<*const ITEMIDLIST> = whole.iter().map(|i| ILFindLastID(*i) as *const _).collect();
+        let at = id(folder).filter(|_| !l.is_empty());
+        let done = at.is_some_and(|f| SHOpenFolderAndSelectItems(f, Some(&l), 0).is_ok());
+        for i in whole.into_iter().chain(at) {
+            ILFree(Some(i));
+        }
+        if !done {
+            open(&folder.to_string_lossy());
+        }
     }
 }
 /// If the program itself breaks and not only one of its threads, the log says where.
@@ -121,11 +142,16 @@ fn list_monitors() -> Vec<Monitor> {
         }
         BOOL(1)
     }
+    // With the lid closed and nothing plugged in, Windows goes on with a monitor that does not exist.
+    let paths = paths();
+    if paths.as_ref().is_some_and(Vec::is_empty) {
+        return Vec::new();
+    }
     let mut v: Vec<(String, Monitor)> = Vec::new();
     unsafe {
         let _ = EnumDisplayMonitors(None, None, Some(each), LPARAM(&mut v as *mut _ as isize));
     }
-    let names = monitor_names();
+    let names: Vec<_> = paths.iter().flatten().filter_map(names_of).collect();
     v.sort_by_key(|(_, m)| (!m.main, m.x, m.y));
     v.into_iter()
         .map(|(d, mut m)| {
@@ -135,30 +161,31 @@ fn list_monitors() -> Vec<Monitor> {
         .collect()
 }
 
-/// Names people know ("SAMSUNG"), keyed by the device name Windows uses inside.
-fn monitor_names() -> Vec<(String, String)> {
-    let text = |b: &[u16]| String::from_utf16_lossy(&b[..b.iter().position(|c| *c == 0).unwrap_or(b.len())]);
+/// What is switched on: every way from the graphics card to a screen. None if Windows does not say, as in a session from another computer.
+fn paths() -> Option<Vec<DISPLAYCONFIG_PATH_INFO>> {
     unsafe {
         let (mut np, mut nm) = (0, 0);
-        if GetDisplayConfigBufferSizes(QDC_ONLY_ACTIVE_PATHS, &mut np, &mut nm).is_err() {
-            return Vec::new();
-        }
+        GetDisplayConfigBufferSizes(QDC_ONLY_ACTIVE_PATHS, &mut np, &mut nm).ok().ok()?;
         let mut p = vec![DISPLAYCONFIG_PATH_INFO::default(); np as usize];
         let mut m = vec![DISPLAYCONFIG_MODE_INFO::default(); nm as usize];
-        if QueryDisplayConfig(QDC_ONLY_ACTIVE_PATHS, &mut np, p.as_mut_ptr(), &mut nm, m.as_mut_ptr(), None).is_err() {
-            return Vec::new();
-        }
-        p[..np as usize]
-            .iter()
-            .filter_map(|p| {
-                let mut s = DISPLAYCONFIG_SOURCE_DEVICE_NAME::default();
-                s.header = DISPLAYCONFIG_DEVICE_INFO_HEADER { r#type: DISPLAYCONFIG_DEVICE_INFO_GET_SOURCE_NAME, size: size_of_val(&s) as u32, adapterId: p.sourceInfo.adapterId, id: p.sourceInfo.id };
-                let mut t = DISPLAYCONFIG_TARGET_DEVICE_NAME::default();
-                t.header = DISPLAYCONFIG_DEVICE_INFO_HEADER { r#type: DISPLAYCONFIG_DEVICE_INFO_GET_TARGET_NAME, size: size_of_val(&t) as u32, adapterId: p.targetInfo.adapterId, id: p.targetInfo.id };
-                (DisplayConfigGetDeviceInfo(&mut s.header) == 0 && DisplayConfigGetDeviceInfo(&mut t.header) == 0).then(|| (text(&s.viewGdiDeviceName), text(&t.monitorFriendlyDeviceName).trim().to_string()))
-            })
-            .collect()
+        QueryDisplayConfig(QDC_ONLY_ACTIVE_PATHS, &mut np, p.as_mut_ptr(), &mut nm, m.as_mut_ptr(), None).ok().ok()?;
+        p.truncate(np as usize);
+        Some(p)
     }
+}
+/// Whether there is a screen at the end of any of them. If Windows does not say, there is.
+pub fn connected() -> bool {
+    paths().is_none_or(|p| p.iter().any(|p| p.targetInfo.targetAvailable.as_bool()))
+}
+/// The name people know ("SAMSUNG"), after the one that Windows uses inside.
+fn names_of(p: &DISPLAYCONFIG_PATH_INFO) -> Option<(String, String)> {
+    let text = |b: &[u16]| String::from_utf16_lossy(&b[..b.iter().position(|c| *c == 0).unwrap_or(b.len())]);
+    let mut s = DISPLAYCONFIG_SOURCE_DEVICE_NAME::default();
+    s.header = DISPLAYCONFIG_DEVICE_INFO_HEADER { r#type: DISPLAYCONFIG_DEVICE_INFO_GET_SOURCE_NAME, size: size_of_val(&s) as u32, adapterId: p.sourceInfo.adapterId, id: p.sourceInfo.id };
+    let mut t = DISPLAYCONFIG_TARGET_DEVICE_NAME::default();
+    t.header = DISPLAYCONFIG_DEVICE_INFO_HEADER { r#type: DISPLAYCONFIG_DEVICE_INFO_GET_TARGET_NAME, size: size_of_val(&t) as u32, adapterId: p.targetInfo.adapterId, id: p.targetInfo.id };
+    let known = unsafe { DisplayConfigGetDeviceInfo(&mut s.header) == 0 && DisplayConfigGetDeviceInfo(&mut t.header) == 0 };
+    known.then(|| (text(&s.viewGdiDeviceName), text(&t.monitorFriendlyDeviceName).trim().to_string()))
 }
 
 // ---- network ----
@@ -521,5 +548,19 @@ unsafe fn all_rules(rules: &INetFwRules) -> windows::core::Result<Vec<(INetFwRul
                 }
             }
         }
+    }
+}
+
+/// As long as there is one of these, the PC does not go to sleep by itself, and its screen stays on. Windows counts that for the thread that asks for it.
+pub struct Awake;
+impl Awake {
+    pub fn new() -> Awake {
+        unsafe { SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED) };
+        Awake
+    }
+}
+impl Drop for Awake {
+    fn drop(&mut self) {
+        unsafe { SetThreadExecutionState(ES_CONTINUOUS) };
     }
 }

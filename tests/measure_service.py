@@ -1,12 +1,12 @@
 """What one PC costs on the introduction service, counted: python3 measure_service.py [connections]. The free plan has 100,000 calls a day; a message on a line that stands
-counts as a twentieth of one. Needs MINIFLARE, see hub.mjs."""
+counts as a twentieth of one. `measure_service.py pcs` counts the same for two PCs that are paired with each other, and needs root for that. Needs MINIFLARE, see hub.mjs."""
 import socket, struct, sys
 from far import *
 from common import Check, THEMES
 class Count:
     """Stands in front of the service and counts what comes in: calls, and messages on the lines."""
-    def __init__(s, port, to):
-        s.l = socket.create_server(('127.0.0.1', port)); s.to = to; s.calls = {'pc': 0, 'phone': 0}; s.said = {'pc': 0, 'phone': 0}; s.pings = 0; threading.Thread(target=s.run, daemon=True).start()
+    def __init__(s, port, to, at='127.0.0.1'):
+        s.l = socket.create_server((at, port)); s.to = to; s.calls = {'pc': 0, 'phone': 0}; s.said = {'pc': 0, 'phone': 0}; s.pings = 0; threading.Thread(target=s.run, daemon=True).start()
     def run(s):
         while True: a, _ = s.l.accept(); threading.Thread(target=s.one, args=(a,), daemon=True).start()
     def one(s, a):
@@ -32,6 +32,20 @@ class Count:
         try:
             while d := b.recv(65536): a.sendall(d)
         except OSError: pass
+def pcs(times=5):
+    from two import Two, until
+    import two
+    class Counted(two.Net):
+        def hub(s, **k): h = Hub(8788, pre=('ip', 'netns', 'exec', 'ck-inet'), **k); s.n = within('ck-inet', lambda: Count(8787, 8788, '0.0.0.0')); return h
+    two.Net = Counted
+    with sync_playwright() as pw:
+        for home in (True, False):
+            w = Two(pw, home=home); A, B, n = w.A, w.B, w.net.n; all_ = lambda: (sum(n.calls.values()), sum(n.said.values())); print('in one house:' if home else 'in two houses:'); time.sleep(3); print('  both have started, with their windows open:', all_(), '(calls, messages)')
+            def count(what, f, k=1): a = all_(); f(); time.sleep(1.5); b = all_(); print(f'  {what}: {(b[0] - a[0]) / k:.1f} calls, {(b[1] - a[1]) / k:.1f} messages')
+            count('pairing', w.pair); B.g.evaluate("$('addx') && 0")
+            def go():
+                for _ in range(times): r = B.connect('OFFICE-PC'); r.close(); until(lambda: B.g.locator('[data-do=connect]').count(), 8); time.sleep(.5)
+            count('one connection', go, times); g = B.g; g.evaluate("window.LOOK = async () => { const l = (await program.ask({ t: 'pcs' })).l; const p = await mates.read(l.find(x => x)); return look(p, () => mates.keep(p)); }"); count('one question whether it is there', lambda: [print('   ', g.evaluate('LOOK()')) for _ in range(times)], times); a = all_(); time.sleep(65); b = all_(); print(f'  a minute with both windows open: {b[0] - a[0]} calls, {b[1] - a[1]} messages'); w.end()
 def main():
     times = int((sys.argv + ['10'])[1]); hub = Hub(); n = Count(8786, 8787); door = Door(signal='ws://127.0.0.1:8786')
     with pc(2766, signal='127.0.0.1:8786') as s, sync_playwright() as pw:
@@ -44,4 +58,4 @@ def main():
         for visits, hours in ((10, .5), (50, 1), (150, 2), (150, 24)): day = 4 + visits * calls + (4 + visits * said + hours * 20) / 20; print(f'a PC that is on all day, with {visits:3} connections from its phones and the code on its screen for {hours:4} hours: {day:6.1f} calls a day, so the free plan is enough for {100000 / day:7,.0f} of them')
         p.close()
     hub.stop(); door.stop()
-if __name__ == '__main__': main()
+if __name__ == '__main__': pcs() if 'pcs' in sys.argv else main()

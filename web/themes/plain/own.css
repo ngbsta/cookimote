@@ -1,0 +1,17 @@
+/* ---- Plain in every window of ours: buttons, switches and what opens above the page ---- */
+html.plain :is(.btn,.lk):hover{background:#484848}
+html.plain :is(.btn,.lk):active{background:var(--down)}
+html.plain :is(.btn,.lk).main{background:var(--milk);color:var(--ink)}
+html.plain :is(.btn,.lk).main:hover{background:#fff}
+html.plain .btn.ghost{background:none}
+html.plain .lk.sure{background:var(--warn-bg);color:#ffd2ca}
+html.plain :is(.lk.sq,.lk.all):not(:hover,[aria-expanded=true],.sure){background:none}
+html.plain .sw .ck,html.plain .sw.on .ck{width:24px;height:24px}
+html.plain .sw{width:50px;height:29px}
+html.plain .sw.on .ck{transform:translateX(21px)}
+html.plain .pop{background:var(--key);box-shadow:0 10px 30px #0006}
+html.plain .pop button:is(:hover,:focus-visible){background:#4a4a4a}
+html.plain .pop button[aria-checked=true]{background:var(--down);color:var(--milk)}
+html.plain .pop button.sure{background:var(--warn-bg);color:#ffd2ca}
+/* the colours of the frame around a window, as in theme.json */
+html.plain{--bar:#262626;--edge:#414141;--bart:#f3f3f3}

@@ -1,0 +1,64 @@
+/* ---- a page in a window of our own, and the program around it ----
+   The program hands the page what it needs and does what it says. Nobody else can speak to it this way: the address only exists on this PC, and there is a word in it that is new
+   with every start. The pages that open here are the main window (window/) and the screen of another PC (remote/). */
+const program = (() => {
+  const query = new URLSearchParams(location.search), word = query.get('t'), far = query.get('far') || '';      // far: which other PC this window is about
+  const waiting = [];
+  let socket = null;
+  const address = (path, more) => `ws://${location.host}${path}?${new URLSearchParams({ t: word, ...more })}`;
+  /* Whoever asked first gets the first answer of that kind. */
+  function answered(v) {
+    const i = waiting.findIndex(w => w.kind === v.t);
+    if (i < 0) return false;
+    waiting.splice(i, 1)[0].ok(v);
+    return true;
+  }
+  return {
+    far, address, take: query.has('take'),      // take: whoever is there now has to go
+    /* hear(message) gets everything that nobody has asked for. lost(ever) comes when the program is gone, and says whether it was ever there. */
+    open(hear, lost) {
+      let ever = false;
+      socket = new WebSocket(address('/pcws', far && { far }));
+      socket.onmessage = e => {
+        ever = true;
+        const v = JSON.parse(e.data);
+        if (!answered(v)) hear(v);
+      };
+      socket.onclose = () => { waiting.length = 0; lost(ever); };
+    },
+    tell(o) { if (socket && socket.readyState === 1) socket.send(JSON.stringify(o)); },
+    /* Tells it something and promises the next message of that kind. */
+    ask(o, kind = o.t) {
+      return new Promise(ok => { waiting.push({ kind, ok }); this.tell(o); });
+    },
+  };
+})();
+
+/* ---- what the core asks of a platform, see docs/layers.md ---- */
+const host = {
+  hidden: () => document.hidden, home: false, agent: navigator.userAgent,
+  seen(f) { document.addEventListener('visibilitychange', () => { if (!document.hidden) f(); }); addEventListener('focus', f); },
+  leaves(f) { addEventListener('pagehide', f); },
+  moved(f) { addEventListener('online', f); },
+  /* With the whole screen the page can have every key, also those that Windows would take for itself. Promises that it has. */
+  allKeys: () => navigator.keyboard.lock(),
+};
+/* The program carries the letters: over the home network, or to the introduction service. */
+const line = {
+  stun: /*STUN*/[],
+  open: (hub, slot) => new WebSocket(program.address('/line', { hub, slot })),
+  missing: () => program.ask({ t: 'missing' }).then(v => v.v),
+  asking: async () => false,
+};
+/* The paired PCs. The program keeps them, with the keys locked by Windows, and a page only has them for as long as its window is open. */
+const mates = {
+  /* A pair of keys as the core uses it. The browser does not give the private one out again. */
+  async pair(jwk) {
+    const k = await crypto.subtle.importKey('jwk', jwk, { name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']);
+    return { k, p: letters.join([4], unb64(jwk.x), unb64(jwk.y)) };
+  },
+  read: async m => ({ ...m, pc: unb64(m.pc), me: await mates.pair(m.me) }),
+  keep: p => { program.tell({ t: 'keep', id: p.id, n: p.n }); return Promise.resolve(); },
+};
+/* A place on the page that only changes when there is something new, so nothing in it loses the focus. */
+function fill(e, html) { if (e.html !== html) { e.html = html; e.innerHTML = html; } }

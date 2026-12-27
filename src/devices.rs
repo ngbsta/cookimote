@@ -1,5 +1,6 @@
 //! Who is paired: every phone and tablet with a name and keys of its own, and how a new one joins.
 use crate::app::App;
+use crate::mates::Mate;
 use crate::plat;
 use crate::remote::Far;
 use crate::util::{clip, hmac, new_key, random_text, same, unix_ms, Lock};
@@ -73,6 +74,13 @@ pub struct Device {
     /// Where it was last, to know it again: network card and address together. Behind some repeaters several phones share a card.
     pub mac: String,
     pub ip: String,
+    /// Only if it is a PC: how we come to it. Kept in a file of its own, see mates.rs.
+    #[serde(skip)]
+    pub pc: Option<Mate>,
+}
+/// For the settings: all but the PCs.
+pub fn phones<S: Serializer>(l: &[Device], s: S) -> Result<S::Ok, S::Error> {
+    s.collect_seq(l.iter().filter(|d| d.pc.is_none()))
 }
 
 const MAX_KEYS: usize = 6;
@@ -204,6 +212,42 @@ impl App {
         c.devices.push(Device { id: id.clone(), name, tablet, made: unix_ms(), seen: unix_ms(), mac, ip, ..Default::default() });
         (id, true)
     }
+    /// Another PC, with both ways between the two. If it was on the list already it keeps its name there, and only the keys are new. Gives its place.
+    pub fn add_pc(&self, name: &str, far: Far, mate: Mate) -> String {
+        let now = unix_ms();
+        let id = {
+            let mut c = self.cfg.get();
+            let known = c.devices.iter_mut().find(|d| d.pc.as_ref().is_some_and(|p| p.key == mate.key));
+            if let Some(d) = known {
+                let window = d.pc.take().map(|p| p.window).unwrap_or_default();
+                (d.far, d.pc, d.seen) = (vec![far], Some(Mate { window, ..mate }), now);
+                d.id.clone()
+            } else {
+                let (id, name) = (random_text::<8>(), free_name(&c.devices, name, ""));
+                c.devices.push(Device { id: id.clone(), name, made: now, seen: now, far: vec![far], pc: Some(mate), ..Default::default() });
+                id
+            }
+        };
+        self.save();
+        id
+    }
+    pub fn mate_by_hub(&self, hub: &str) -> Option<Mate> {
+        self.cfg.get().devices.iter().filter_map(|d| d.pc.as_ref()).find(|m| m.hub == hub).cloned()
+    }
+    /// Changes something about a paired PC.
+    pub fn mate(&self, id: &str, change: impl FnOnce(&mut Device)) {
+        let mut c = self.cfg.get();
+        let Some(d) = c.devices.iter_mut().find(|d| d.id == id && d.pc.is_some()) else { return };
+        change(d);
+        drop(c);
+        self.save();
+    }
+    /// The other PC has taken this one off its list. So it goes here as well, with whatever is open between the two.
+    pub fn lost(&self, id: &str) {
+        let Some(d) = self.take_off(id) else { return };
+        self.save();
+        self.event("pc-gone", &[&d.name]);
+    }
     /// A phone that was taken off the list is on it again, with this place on it: under its old name, if nobody else has taken that. Gives the name.
     pub fn restore(&self, id: &str, name: &str, tablet: bool, far: Far) -> String {
         let (mut c, now) = (self.cfg.get(), unix_ms());
@@ -257,7 +301,9 @@ impl App {
         for s in self.phones().iter().filter(|s| s.device == id) {
             s.out.json(&json!({"t": "me", "name": name}));
         }
+        self.far_say(id, &json!({"t": "name", "name": name}));
         self.windows_changed();
+        crate::session::sign_anew();
     }
     /// The same phone has turned up under two names: a page there has just shown that it holds a key of both.
     pub fn merge(&self, into: &str, key: &str) {
@@ -282,10 +328,16 @@ impl App {
     }
     /// Takes one phone off the list. It is cut off at once, and nobody gets in with the old shared key any more: this phone may still have it.
     pub fn forget(&self, id: &str) {
-        let name = {
+        let Some(d) = self.take_off(id) else { return };
+        self.save();
+        self.event("gone", &[&d.name]);
+        part(&d);
+    }
+    fn take_off(&self, id: &str) -> Option<Device> {
+        let d = {
             let _turn = self.turn();
             let mut c = self.cfg.get();
-            let Some(i) = c.devices.iter().position(|d| d.id == id) else { return };
+            let i = c.devices.iter().position(|d| d.id == id)?;
             let d = c.devices.remove(i);
             c.remote.bury(Some(&d), &d.far);
             c.remote.uninvite(Some(id));
@@ -295,19 +347,20 @@ impl App {
             drop(c);
             self.remote.shut(Some((id, &d.far)));
             self.cut_off(|s| !on.contains(&s.device));
-            d.name
+            d
         };
+        self.end_window(id, "gone", "");
         crate::send::forget(|d| d == id);
-        self.save();
-        self.event("gone", &[&name]);
+        Some(d)
     }
     /// Starts over: every phone has to pair again.
     pub fn forget_all(&self) {
-        {
+        let all = {
             let _turn = self.turn();
             let mut c = self.cfg.get();
-            for d in std::mem::take(&mut c.devices) {
-                c.remote.bury(Some(&d), &d.far);
+            let all = std::mem::take(&mut c.devices);
+            for d in &all {
+                c.remote.bury(Some(d), &d.far);
             }
             c.remote.uninvite(None);
             c.shared = None;
@@ -316,10 +369,13 @@ impl App {
             self.tickets.clear();
             self.remote.shut(None);
             self.cut_off(|_| true);
-        }
+            all
+        };
+        all.iter().for_each(|d| self.end_window(&d.id, "gone", ""));
         crate::send::forget(|_| true);
         self.save();
         self.event("new-key", &[]);
+        all.iter().for_each(part);
     }
     fn cut_off(&self, who: impl Fn(&crate::session::Session) -> bool) {
         self.phones().iter().filter(|s| who(s)).for_each(|s| s.dismiss("gone"));
@@ -329,11 +385,18 @@ impl App {
         let here = self.phones();
         let mut l: Vec<(bool, Device)> = self.cfg.get().devices.iter().map(|d| (here.iter().any(|s| s.device == d.id), d.clone())).collect();
         l.sort_by_key(|(on, d)| (!on, std::cmp::Reverse(d.seen)));
-        l.iter().map(|(on, d)| json!({"id": d.id, "name": d.name, "tablet": d.tablet, "on": on, "seen": d.seen})).collect()
+        l.iter().map(|(on, d)| json!({"id": d.id, "name": d.name, "tablet": d.tablet, "on": on, "seen": d.seen, "pc": d.pc.is_some()})).collect()
     }
     /// Whether phones of an older version may still be on their way, which would have to pair again.
     pub fn late_ones(&self) -> bool {
         self.shared_key().is_some()
+    }
+}
+
+/// If it is a PC, it hears at once that it is off the list here. If it is switched off, it hears that as soon as it asks.
+fn part(d: &Device) {
+    if d.pc.is_some() {
+        crate::remote::line::tell(d, json!({"gone": true}));
     }
 }
 

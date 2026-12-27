@@ -13,6 +13,12 @@ pub fn accept_key(k: &str) -> String {
     base64(&sha1_smol::Sha1::from(format!("{k}258EAFA5-E914-47DA-95CA-C5AB0DC85B11")).digest().bytes())
 }
 
+/// Says yes to a page that wants to go on with a WebSocket.
+pub fn accept(s: &mut TcpStream, q: &super::Request) -> io::Result<()> {
+    write!(s, "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {}\r\n\r\n", accept_key(q.h("sec-websocket-key")))?;
+    s.set_write_timeout(None)
+}
+
 fn bad(s: &str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, s)
 }

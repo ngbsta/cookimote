@@ -27,6 +27,8 @@ struct Pc {
     bar: Vec<String>,
     all: bool,
     down: Vec<u16>,
+    /// The places on a real keyboard that are held.
+    places: Vec<u16>,
     /// The players that have something loaded, each the way the phone is told about one.
     shows: Vec<Value>,
     at: Option<Instant>,
@@ -65,9 +67,12 @@ struct Pc {
     row: bool,
     /// The window can be seen.
     seen: bool,
+    /// The layout of the keyboard in the window that is in front, and whether Caps Lock and Num Lock are on.
+    keyboard: String,
+    locks: (bool, bool),
 }
 
-static PC: Mutex<Pc> = Mutex::new(Pc { log: Vec::new(), t0: None, x: 960.0, y: 540.0, text: String::new(), rest: String::new(), bar: Vec::new(), all: false, down: Vec::new(), shows: Vec::new(), at: None, apps: Vec::new(), wins: Vec::new(), shut: "", web: false, boot: "", vol: (40, false, String::new()), mons: Vec::new(), auto: false, wall: String::new(), touch_error: 0, held: Vec::new(), fingers: Vec::new(), tired: false, nets: Vec::new(), card: None, clip: ("", Vec::new(), false), tip: String::new(), locked: Vec::new(), cloud: Vec::new(), picks: Vec::new(), row: false, seen: false });
+static PC: Mutex<Pc> = Mutex::new(Pc { log: Vec::new(), t0: None, x: 960.0, y: 540.0, text: String::new(), rest: String::new(), bar: Vec::new(), all: false, down: Vec::new(), places: Vec::new(), shows: Vec::new(), at: None, apps: Vec::new(), wins: Vec::new(), shut: "", web: false, boot: "", vol: (40, false, String::new()), mons: Vec::new(), auto: false, wall: String::new(), touch_error: 0, held: Vec::new(), fingers: Vec::new(), tired: false, nets: Vec::new(), card: None, clip: ("", Vec::new(), false), tip: String::new(), locked: Vec::new(), cloud: Vec::new(), picks: Vec::new(), row: false, seen: false, keyboard: String::new(), locks: (false, true) });
 
 impl Pc {
     fn note(&mut self, v: Value) {
@@ -119,8 +124,11 @@ pub fn pc_name() -> String {
     let n = NAME.get();
     if n.is_empty() { "LIVING-ROOM-PC".into() } else { n.clone() }
 }
+/// Where it is. A test may carry it to another network while it runs.
+static HERE: Mutex<String> = Mutex::new(String::new());
 pub fn addresses() -> Vec<Ipv4Addr> {
-    std::env::var("COOKIMOTE_IP").ok().map(|v| v.split(',').filter_map(|a| a.parse().ok()).collect()).unwrap_or_else(|| vec![Ipv4Addr::LOCALHOST])
+    let l = Some(HERE.get().clone()).filter(|h| !h.is_empty()).or(std::env::var("COOKIMOTE_IP").ok());
+    l.map(|v| v.split(',').filter_map(|a| a.parse().ok()).collect()).unwrap_or_else(|| vec![Ipv4Addr::LOCALHOST])
 }
 pub fn monitors() -> Vec<Monitor> {
     PC.get().mons.clone()
@@ -150,6 +158,9 @@ pub fn clock() -> String {
 }
 pub fn shut() -> &'static str {
     PC.get().shut
+}
+pub fn why_dark() -> &'static str {
+    shut()
 }
 pub fn networks() -> Vec<(Ipv4Addr, Option<String>)> {
     PC.get().nets.iter().filter_map(|n| Some((n.0.parse().ok()?, Some(n.1.clone()).filter(|m| !m.is_empty())))).collect()
@@ -181,10 +192,6 @@ pub fn set_autostart(on: bool) -> bool {
     PC.get().auto = on;
     true
 }
-pub fn copy(s: &str) -> bool {
-    PC.get().note(json!({"copy": s}));
-    true
-}
 pub fn clip_read() -> (Content, bool) {
     let p = PC.get();
     let what = match p.clip.0 {
@@ -208,6 +215,75 @@ pub fn clip_write(what: &Content) -> bool {
 pub fn notify(id: &str, args: &[&str]) {
     let says = crate::lang::tray(app().lang(), id, args);
     PC.get().note(json!({"notify": id, "says": says}));
+}
+pub fn came(says: String, names: &[String]) {
+    PC.get().note(json!({"notify": "files", "says": says, "files": names}));
+}
+/// The tests open the page themselves.
+pub fn open_far(id: &str, take: bool) {
+    PC.get().note(json!({"far": id, "take": take}));
+}
+pub fn show_far(id: &str) {
+    PC.get().note(json!({"far": id, "do": "show"}));
+}
+/// `now`: the page in it has nothing left to say.
+pub fn close_far(id: &str, now: bool) {
+    PC.get().note(json!({"far": id, "do": "close"}));
+    if !now {
+        app().far_say(id, &json!({"t": "leave"}));
+    }
+}
+pub fn small_far(id: &str) {
+    PC.get().note(json!({"far": id, "do": "small"}));
+}
+pub fn size_far(id: &str, w: u64, h: u64) {
+    PC.get().note(json!({"far": id, "size": [w, h]}));
+}
+/// What stands above everything else while another PC controls this one.
+pub fn sign(name: Option<&str>) {
+    PC.get().note(json!({"sign": name}));
+}
+/// As long as there is one of these, the PC does not go to sleep by itself.
+pub struct Awake;
+impl Awake {
+    pub fn new() -> Awake {
+        PC.get().note(json!({"awake": true}));
+        Awake
+    }
+}
+impl Drop for Awake {
+    fn drop(&mut self) {
+        PC.get().note(json!({"awake": false}));
+    }
+}
+pub fn keyboard() -> String {
+    PC.get().keyboard.clone()
+}
+/// Letters come out as an English keyboard would write them. Everything else is only written down.
+pub fn press(k: crate::keys::Key, down: bool) {
+    let row = |first: u16, l: &str| (k.place >= first).then(|| l.chars().nth((k.place - first) as usize)).flatten();
+    let mut p = PC.get();
+    let is = |p: &Pc, places: &[u16]| places.iter().any(|x| p.places.contains(x));
+    p.places.retain(|x| *x != k.place);
+    if down {
+        p.places.push(k.place);
+    }
+    let plain = !is(&p, &[0x1d, 0xe01d, 0x38, 0xe038, 0xe05b, 0xe05c]);
+    let c = row(0x10, "qwertyuiop").or(row(0x1e, "asdfghjkl")).or(row(0x2c, "zxcvbnm")).or((k.place == 0x39).then_some(' '));
+    if let Some(c) = c.filter(|_| down && plain && k.means.is_none_or(|m| m == 0x20)) {
+        let large = is(&p, &[0x2a, 0x36]) != p.locks.0;
+        p.put(if large { c.to_ascii_uppercase() } else { c });
+    }
+    p.note(json!({"press": k.place, "means": k.means, "down": down}));
+}
+pub fn locks(caps: bool, num: bool) {
+    let mut p = PC.get();
+    if std::mem::replace(&mut p.locks, (caps, num)) != (caps, num) {
+        p.note(json!({"locks": [caps, num]}));
+    }
+}
+pub fn show_files(_: &Path, names: &[&str]) {
+    PC.get().note(json!({"shows": names}));
 }
 pub fn show_window(asks: bool) {
     PC.get().note(json!({"window": asks}));
@@ -524,6 +600,14 @@ pub fn test(path: &str, q: &Request) -> String {
         // What a camera would read off the window.
         return json!({"u": if q.q("home") == "1" { crate::pcui::home_link() } else { crate::pcui::link(false).0 }}).to_string();
     }
+    // The button on the sign that says who controls this PC.
+    if path == "/test/cut" {
+        app().cut();
+    }
+    if path == "/test/copy" {
+        // What the menu of the icon beside the clock copies.
+        return json!({"u": crate::pcui::link(true).0}).to_string();
+    }
     if path == "/test/icon" {
         // The link for an icon of the first phone on the list, as it stands in Safari's address. `h`: all of them get that much older before.
         app().remote.age(q.q("h").parse().unwrap_or(0));
@@ -556,6 +640,7 @@ pub fn test(path: &str, q: &Request) -> String {
                 "wins" => p.wins = x.as_array().into_iter().flatten().map(|w| (w[0].as_u64().unwrap_or(0), w[1].as_str().unwrap_or("").into(), w[2].as_str().unwrap_or("").into(), w[3].as_str().unwrap_or("").into())).collect(),
                 "web" => p.web = x == true,
                 "nets" => p.nets = x.as_array().into_iter().flatten().map(|n| (n[0].as_str().unwrap_or("").into(), n[1].as_str().unwrap_or("").into())).collect(),
+                "keyboard" => p.keyboard = x.as_str().unwrap_or("").into(),
                 "shut" => p.shut = ["lock", "ask"].into_iter().find(|b| x == b).unwrap_or(""),
                 "boot" => p.boot = ["ask", "hand"].into_iter().find(|b| x == b).unwrap_or(""),
                 "vol" => p.vol = (x[0].as_u64().unwrap_or(0) as u8, x[1].as_bool().unwrap_or(false), x[2].as_str().unwrap_or("").into()),
@@ -584,6 +669,7 @@ pub fn test(path: &str, q: &Request) -> String {
                 }
                 "row" => p.row = x == true,
                 "name" => *NAME.get() = x.as_str().unwrap_or("").into(),
+                "ip" => *HERE.get() = x.as_str().unwrap_or("").into(),
                 "seen" => p.seen = x == true,
                 "anim" | "shape" => set_screen(k, x.as_u64().unwrap_or(0) as u32),
                 "clear" => p.log.clear(),
@@ -609,12 +695,12 @@ pub fn test(path: &str, q: &Request) -> String {
         if turned { app().monitors_changed() } else { app().windows_changed() }
     }
     let p = PC.get();
-    json!({"log": p.log, "text": p.text, "rest": p.rest, "x": p.x, "y": p.y, "held": p.held.iter().collect::<String>(), "down": p.down, "fingers": p.fingers, "vol": [p.vol.0, p.vol.1], "apps": p.apps, "wins": p.wins, "shows": p.shows, "tip": p.tip, "clip": [p.clip.0, if p.clip.0 == "png" { json!(p.clip.1.len()) } else { json!(String::from_utf8_lossy(&p.clip.1)) }], "phones": app().sessions.get().len()}).to_string()
+    json!({"log": p.log, "text": p.text, "rest": p.rest, "x": p.x, "y": p.y, "held": p.held.iter().collect::<String>(), "down": p.down, "places": p.places, "fingers": p.fingers, "vol": [p.vol.0, p.vol.1], "apps": p.apps, "wins": p.wins, "shows": p.shows, "tip": p.tip, "clip": [p.clip.0, if p.clip.0 == "png" { json!(p.clip.1.len()) } else { json!(String::from_utf8_lossy(&p.clip.1)) }], "phones": app().sessions.get().len()}).to_string()
 }
 
 // ---- the pretend screen ----
 
-pub use crate::geom::{Aim, Cursor, CursorImage, Monitor, News, Window};
+pub use crate::geom::{Aim, Cursor, CursorImage, Monitor, News, Pointer, Window};
 use crate::cpu::Shot;
 use crate::jpeg::{Planes, Rect};
 use crate::stream::Area;
@@ -626,11 +712,18 @@ use std::time::Duration;
 static ANIM: AtomicU32 = AtomicU32::new(0);
 static SHAPE: AtomicU32 = AtomicU32::new(1);
 
-pub fn cursor(m: &Monitor) -> Option<Cursor> {
+/// Shape 0: a program hides it.
+pub fn pointer(m: &Monitor) -> Pointer {
     let p = PC.get();
     let s = SHAPE.load(Relaxed);
     let (x, y) = ((p.x - m.x as f64) / m.w as f64, (p.y - m.y as f64) / m.h as f64);
-    (s != 0 && (0.0..1.0).contains(&x) && (0.0..1.0).contains(&y)).then(|| Cursor { x: (x * 10000.0) as i32, y: (y * 10000.0) as i32, shape: s as u64 })
+    if s == 0 {
+        return Pointer::Hidden;
+    }
+    if !(0.0..1.0).contains(&x) || !(0.0..1.0).contains(&y) {
+        return Pointer::Elsewhere;
+    }
+    Pointer::At(Cursor { x: (x * 10000.0) as i32, y: (y * 10000.0) as i32, shape: s as u64 })
 }
 pub fn cursor_image(id: u64) -> Option<CursorImage> {
     let mut rgba = vec![0u8; 32 * 32 * 4];

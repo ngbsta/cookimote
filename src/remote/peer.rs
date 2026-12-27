@@ -34,6 +34,8 @@ const GRACE: Duration = Duration::from_millis(1200);
 const LAST_WORDS: Duration = Duration::from_millis(1500);
 /// So long the question in the window counts. A browser does not go on trying for much longer.
 const QUESTION: Duration = Duration::from_secs(150);
+/// A phone may sleep while the window asks about it. A PC does not: if nothing comes from there any more, nobody waits for the answer.
+const SILENCE: Duration = Duration::from_secs(12);
 
 pub enum Do {
     /// Something arrived: at which of our addresses, from where, and what.
@@ -53,6 +55,8 @@ pub struct Job {
     pub slot: String,
     /// It came with an invitation that is only enough within this house. So first it has to be seen where it is.
     pub look: bool,
+    /// It is another PC that wants to be paired: this connection is for that conversation and for nothing else.
+    pub pairs: bool,
     /// Says something to the phone as long as there is no direct connection.
     pub reply: Box<dyn Fn(Value) + Send>,
 }
@@ -68,6 +72,10 @@ impl Handle {
     }
     pub fn tell(&self, d: Do) {
         let _ = self.tell.send(d);
+    }
+    /// Whether a pairing goes on over it, see pairing.rs.
+    pub fn is_talking(&self) -> bool {
+        self.line.pairs.load(Relaxed)
     }
 }
 
@@ -93,6 +101,7 @@ pub struct Line {
     q: Mutex<Queue>,
     tell: Mutex<mpsc::Sender<Do>>,
     told: AtomicBool,
+    pairs: AtomicBool,
 }
 impl Line {
     fn put(&self, f: impl FnOnce(&mut Queue)) {
@@ -230,6 +239,9 @@ struct Peer {
     channels: [Option<ChannelId>; 3],
     session: Option<Arc<Session>>,
     heard: Option<mpsc::Sender<Msg>>,
+    /// To the conversation of a pairing: somebody here has said yes. And whether nobody had to be asked to get this far.
+    yes: Option<mpsc::Sender<()>>,
+    sure: bool,
     /// Requests that are still being handed something.
     bodies: HashMap<u32, mpsc::Sender<Vec<u8>>>,
     from: Option<SocketAddr>,
@@ -243,6 +255,8 @@ struct Peer {
 }
 
 struct Gate {
+    /// When something came from there.
+    last: Instant,
     /// The names and the password of the way that is being looked for. Only who can read our letters knows them.
     names: String,
     password: String,
@@ -301,7 +315,7 @@ impl Flow {
 
 pub fn start(job: Job) -> Option<Handle> {
     let (tell, rx) = mpsc::channel();
-    let line = Arc::new(Line { q: Mutex::default(), tell: Mutex::new(tell.clone()), told: AtomicBool::new(false) });
+    let line = Arc::new(Line { q: Mutex::default(), tell: Mutex::new(tell.clone()), told: AtomicBool::new(false), pairs: AtomicBool::new(false) });
     let h = Handle { slot: job.slot.clone(), line: line.clone(), tell: tell.clone() };
     std::thread::Builder::new().name("peer".into()).stack_size(1 << 20).spawn(move || run(job, line, tell, rx)).ok()?;
     Some(h)
@@ -356,13 +370,14 @@ fn run(job: Job, line: Arc<Line>, tell: mpsc::Sender<Do>, rx: mpsc::Receiver<Do>
     // What a phone sends has been through somebody's hands. Whatever is wrong with it ends here.
     let rtc = RtcConfig::new().clear_codecs().set_sctp_max_message_size(65_536).set_sctp_max_buffered_amount(512 << 10).build(Instant::now());
     let socks = sockets(&tell, &line);
-    let mut p = Peer { rtc, socks, line, job, seen: Vec::new(), asked: Vec::new(), news: Vec::new(), since: Instant::now(), gate: None, channels: [None; 3], session: None, heard: None, bodies: HashMap::new(), from: None, known: Vec::new(), word: Vec::new(), faults: 0, flow: Flow::new(), notes: Notes::default() };
+    let mut p = Peer { rtc, socks, line, job, seen: Vec::new(), asked: Vec::new(), news: Vec::new(), since: Instant::now(), gate: None, channels: [None; 3], session: None, heard: None, yes: None, sure: false, bodies: HashMap::new(), from: None, known: Vec::new(), word: Vec::new(), faults: 0, flow: Flow::new(), notes: Notes::default() };
     if let Err(e) = p.answer() {
         app().event("far-failed", &[&e]);
         return;
     }
     p.live(&rx);
-    if p.gate.is_some() {
+    // There is nobody left to ask about. Two PCs that have begun to speak to each other see to that themselves.
+    if p.gate.is_some() || p.job.pairs && p.yes.is_none() {
         app().remote.left(&p.job.slot);
     }
     // Whoever still listens at the other end hears that it is over, instead of waiting for a silence.
@@ -399,14 +414,14 @@ impl Peer {
         self.word = if mine.is_empty() { Vec::new() } else { format!("{mine}:").into_bytes() };
         if self.job.look {
             let names = format!("{}:{mine}", line(&self.job.sdp, "a=ice-ufrag:"));
-            self.gate = Some(Gate { names, password: line(&self.job.sdp, "a=ice-pwd:"), checks: Vec::new(), way: None, asking: None, waiting: VecDeque::new() });
+            self.gate = Some(Gate { last: Instant::now(), names, password: line(&self.job.sdp, "a=ice-pwd:"), checks: Vec::new(), way: None, asking: None, waiting: VecDeque::new() });
         }
         (self.job.reply)(json!({"sdp": answer}));
         log::line("remote", &format!("{} wants in: addresses here {}, there {}", self.who(), self.notes.mine, self.notes.theirs));
         Ok(())
     }
     fn who(&self) -> String {
-        if self.gate.is_some() { "a new phone".into() } else { log::who(&self.job.device) }
+        if self.job.pairs { "another PC".into() } else if self.gate.is_some() { "a new phone".into() } else { log::who(&self.job.device) }
     }
     /// Whether this was the answer to one of our questions about our address.
     fn outside(&mut self, i: usize, b: &[u8]) -> bool {
@@ -435,11 +450,11 @@ impl Peer {
             if !self.watch() {
                 return;
             }
-            if !found && self.session.is_some() {
+            if !found && self.heard.is_some() {
                 found = true;
                 log::line("remote", &format!("{}: the two found each other after {} ms", self.who(), t0.elapsed().as_millis()));
             }
-            if self.session.is_none() && t0.elapsed() > PATIENCE && self.gate.as_ref().is_none_or(|g| g.asking.is_none()) {
+            if self.heard.is_none() && t0.elapsed() > PATIENCE && self.gate.as_ref().is_none_or(|g| g.asking.is_none()) {
                 // The phone says why on its screen, this is for the PC.
                 let name = app().device(&self.job.device).map_or(String::new(), |d| d.name);
                 app().event(if self.notes.strict { "far-strict" } else { "far-none" }, &[&name]);
@@ -498,6 +513,9 @@ impl Peer {
                 if self.outside(i, &b) {
                     return;
                 }
+                if let Some(g) = &mut self.gate {
+                    g.last = Instant::now();
+                }
                 if self.proof(i, from, &b) {
                     return;
                 }
@@ -528,7 +546,12 @@ impl Peer {
                 self.faults += self.rtc.handle_input(Input::Receive(Instant::now(), r)).is_err() as u32;
             }
             Do::Wake => {}
-            Do::Open(d) => self.open(d),
+            Do::Open(d) => {
+                if let Some(y) = &self.yes {
+                    let _ = y.send(());
+                }
+                self.open(d);
+            }
             Do::Also(l) => {
                 self.notes.theirs += &kinds(l.iter().map(String::as_str));
                 l.iter().filter_map(|c| Candidate::from_sdp_string(c).ok()).for_each(|c| self.rtc.add_remote_candidate(c));
@@ -553,6 +576,7 @@ impl Peer {
         if app().nets.house(self.socks[i].0.ip(), from.ip()) {
             if let Some(d) = app().remote.proven(&self.job.slot, from.ip()) {
                 log::line("remote", "it is in this house: no question");
+                self.sure = true;
                 self.open(d);
             }
         }
@@ -566,7 +590,7 @@ impl Peer {
                 (self.job.reply)(json!({"no": "used"}));
                 return false;
             }
-            return true;
+            return !(self.job.pairs && g.last.elapsed() > SILENCE);
         }
         // It wants to speak, so there is a way.
         if g.way.is_none() && !g.waiting.is_empty() {
@@ -610,8 +634,8 @@ impl Peer {
             Event::ChannelOpen(id, label) => {
                 let Some(i) = ["talk", "screen", "asks"].iter().position(|l| *l == label) else { return true };
                 self.channels[i] = Some(id);
-                if self.channels.iter().all(Option::is_some) && self.session.is_none() {
-                    self.begin();
+                if self.channels.iter().all(Option::is_some) && self.session.is_none() && self.heard.is_none() {
+                    if self.job.pairs { self.pair() } else { self.begin() }
                 }
             }
             Event::ChannelClose(id) => return self.channels[0] != Some(id),
@@ -628,6 +652,15 @@ impl Peer {
         }
         true
     }
+    /// All channels stand, and two PCs have something to settle.
+    fn pair(&mut self) {
+        let (tx, heard) = mpsc::channel();
+        let (say, yes) = mpsc::channel();
+        (self.heard, self.yes) = (Some(tx), Some(say));
+        self.line.pairs.store(true, Relaxed);
+        let t = super::pairing::Talk { slot: self.job.slot.clone(), out: self.line.clone(), heard, yes, sure: self.sure, at: self.from.map(|a| a.ip()) };
+        let _ = std::thread::Builder::new().name("pairing".into()).stack_size(512 << 10).spawn(move || t.run());
+    }
     /// All channels stand: from here on it is a phone like any other.
     fn begin(&mut self) {
         let (tx, heard) = mpsc::channel();
@@ -641,7 +674,7 @@ impl Peer {
         let (device, slot, road) = (self.job.device.clone(), self.job.slot.clone(), self.road().name());
         let _ = std::thread::Builder::new().name("far".into()).stack_size(512 << 10).spawn(move || {
             let last = || super::may(&device, &slot);
-            let _ = session::serve(ses, &mut Ear { heard, patience: Duration::from_secs(10) }, last, json!({"road": road, "new": new, "icon": icon, "v": crate::link::SPOKEN, "min": crate::link::OLDEST}));
+            let _ = session::serve(ses, &mut Ear { heard, patience: Duration::from_secs(10) }, last, json!({"road": road, "new": new, "icon": icon, "mate": crate::mates::TALK, "v": crate::link::SPOKEN, "min": crate::link::OLDEST}));
         });
     }
     /// A request: its number, what this piece of it is, and the piece.

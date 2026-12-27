@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en" class="%SKIN%">
+<head><meta charset="utf-8"><title>Cookimote</title><meta name="viewport" content="width=device-width"><link rel="icon" href="/icon-48.png?v=%VER%"><style>/*CSS*/</style></head>
+<body>
+<!--ICONS-->
+<div id="far">
+  <header id="bar">
+    <i data-c="ck 19"></i><b id="name"></b><span id="lag"></span>
+    <div class="seg" id="mons" role="group" data-a="monitor" hidden></div>
+    <div id="more">
+      <button class="lk" id="optb" aria-haspopup="true" aria-expanded="false" aria-controls="menu"><span data-t="opts"></span><i data-i="down 15"></i></button>
+      <div class="pop" id="menu" hidden>
+        <p id="l-q" data-t="quality"></p>
+        <div class="seg" id="quality" role="radiogroup" aria-labelledby="l-q"></div>
+        <button class="btn" id="alttab" data-t="altTab"></button>
+        <button class="btn" id="winkey" data-t="winKey"></button>
+      </div>
+    </div>
+    <button class="lk sq" id="whole"><i data-i="full 20"></i></button>
+    <button class="cap" id="small" data-a="small"><svg width="10" height="10"><path d="M0 5h10" stroke="currentColor"/></svg></button>
+    <button class="cap end" id="bye" data-a="close"><svg width="10" height="10"><path d="M0 0l10 10M10 0L0 10" stroke="currentColor"/></svg></button>
+  </header>
+  <main id="stage">
+    <div id="plane"></div>
+    <img id="cur" alt="" hidden>
+    <div id="word" role="status" hidden><i id="wordi"></i><b id="wordt"></b><p id="wordb"></p><button class="btn main" id="worda"></button></div>
+    <p id="note" role="status" hidden></p>
+    <textarea id="field" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" tabindex="-1" aria-hidden="true"></textarea>
+  </main>
+  <p id="tip" data-t="tip" hidden></p>
+</div>
+<script>/*JS*/</script>
+</body>
+</html>

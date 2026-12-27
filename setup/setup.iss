@@ -895,6 +895,7 @@ end;
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   Line: String;
+  Code: Integer;
 begin
   if CurUninstallStep = usUninstall then begin
     QuitRunning;
@@ -907,6 +908,8 @@ begin
       RegDeleteKeyIfEmpty(HKCU64, 'Software\Classes\*\shell');
       RegDeleteKeyIfEmpty(HKCU64, 'Software\Classes\*');
     end;
+    // By what Windows knows the notifications of this program. It takes that away itself, unless it belongs to a portable copy somewhere else.
+    Exec(ExpandConstant('{app}\Cookimote.exe'), '--notes-off', '', SW_HIDE, ewWaitUntilTerminated, Code);
   end;
   if (CurUninstallStep = usPostUninstall) and (SuppressibleMsgBox(CustomMessage('DeleteSettings'), mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES) then begin
     DelTree(ExpandConstant('{userappdata}\Cookimote'), True, True, True);

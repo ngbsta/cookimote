@@ -20,6 +20,7 @@ pub struct Config {
     #[serde(skip_serializing)]
     key: String,
     pub shared: Option<Shared>,
+    #[serde(serialize_with = "devices::phones")]
     pub devices: Vec<Device>,
     pub remote: crate::remote::Settings,
     /// Networks that were trusted or not, see nets.rs. None until the first one was seen.
@@ -37,6 +38,9 @@ pub struct Config {
     pub paired: bool,
     /// Version that ran last, to refresh the icon cache after an update.
     pub version: String,
+    /// Where the sign was last that says who controls this PC. It stands in the file of the other PCs, see mates.rs.
+    #[serde(skip)]
+    pub sign: Option<[i32; 2]>,
 }
 
 impl Default for Config {
@@ -55,6 +59,7 @@ impl Default for Config {
             no_menu: false,
             paired: false,
             version: String::new(),
+            sign: None,
         }
     }
 }
@@ -78,14 +83,18 @@ pub fn read(dir: &Path) -> std::io::Result<Vec<u8>> {
     Ok(b.strip_prefix(b"\xef\xbb\xbf").map(<[u8]>::to_vec).unwrap_or(b))
 }
 pub fn write(dir: &Path, text: &[u8]) -> std::io::Result<()> {
+    write_as(dir, "settings.json", text)
+}
+/// Writes a file of this folder anew. If anything comes in between, the old one is still there as it was.
+pub fn write_as(dir: &Path, name: &str, text: &[u8]) -> std::io::Result<()> {
     std::fs::create_dir_all(dir)?;
-    let tmp = dir.join("settings.tmp");
+    let tmp = dir.join(name).with_extension("tmp");
     let mut f = std::fs::File::create(&tmp)?;
     f.write_all(text)?;
     // Really on the disk before it takes the old file's place: a power cut must not cost the key and the favourites.
     f.sync_all()?;
     drop(f);
-    patient(|| std::fs::rename(&tmp, Config::file(dir)))
+    patient(|| std::fs::rename(&tmp, dir.join(name)))
 }
 
 impl Config {
@@ -96,7 +105,13 @@ impl Config {
     pub fn load(dir: &Path) -> std::io::Result<Config> {
         match patient(|| read(dir)) {
             Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
-            r => Ok(r.ok().and_then(|b| serde_json::from_slice::<Config>(&b).ok()).unwrap_or_default().repaired()),
+            r => {
+                let mut c = r.ok().and_then(|b| serde_json::from_slice::<Config>(&b).ok()).unwrap_or_default().repaired();
+                let (pcs, sign) = crate::mates::load(dir, &c.remote.own_key())?;
+                c.devices.extend(pcs);
+                c.sign = sign;
+                Ok(c)
+            }
         }
     }
     /// Without anything unusable.
@@ -117,7 +132,8 @@ impl Config {
         c
     }
     pub fn save(&self, dir: &Path) -> std::io::Result<()> {
-        write(dir, &serde_json::to_vec_pretty(self).unwrap_or_default())
+        write(dir, &serde_json::to_vec_pretty(self).unwrap_or_default())?;
+        crate::mates::save(dir, &self.remote.own_key(), &self.devices, self.sign)
     }
 }
 

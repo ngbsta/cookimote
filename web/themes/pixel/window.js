@@ -5,7 +5,8 @@ function size() {
   const r = $('top').getBoundingClientRect(); chase.w = Math.ceil(r.width / U); chase.h = Math.ceil(r.height / U); chase.top = 4; chase.road = Math.round(r.height / U) - 14;
   const s = $('say').getBoundingClientRect(); chase.calm = [[s.left / U - 4, s.top / U - 4, s.left / U + 168, s.bottom / U + 2]];
   cv.style.width = chase.w * U + 'px'; cv.style.height = chase.h * U + 'px';
-  const q = document.querySelector('#qr svg:not(.ck)'); if (q) { const n = q.viewBox.baseVal.width, k = Math.max(1, Math.round(198 / n / U)) * U; q.style.width = q.style.height = n * k + 'px'; }
+  const q = document.querySelector('#qr svg:not(.ck)');      // a point of the code gets whole dots of the display, so its edges stay sharp
+  if (q) { const n = q.viewBox.baseVal.width, dots = devicePixelRatio, room = parseFloat(getComputedStyle($('top')).getPropertyValue('--qr')) || 172; q.style.width = q.style.height = n * Math.max(1, Math.floor(room / n * dots)) / dots + 'px'; }
   step();
 }
 const calmly = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
