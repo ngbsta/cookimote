@@ -19,8 +19,8 @@ function speaker() {
       this.on = this.dry = false;
       this.fade = 0;
       this.speed = 1;
-      this.first = RATE * .04;             // so much has to be there before it begins
-      this.spare = RATE * .008;            // and so much is to be left over when it is scarcest
+      this.first = RATE * .06;             // so much has to be there before it begins
+      this.spare = RATE * .024;            // and so much is to be left over when it is scarcest
       this.gaps = 0;
       this.count();
       this.port.onmessage = e => { if (e.data.l) this.take(e.data); else this.port.postMessage({ level: this.end - this.at, gaps: this.gaps }); };
