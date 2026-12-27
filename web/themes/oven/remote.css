@@ -5,6 +5,7 @@ html.oven .cap{color:#f8ebcd}
 html.oven #bar .lk.sq{color:#f8ebcd}
 html.oven #bar .lk.sq:hover{background:#ffffff1f}
 html.oven .seg{box-shadow:inset 0 2px 5px #00000080,0 1px 0 #ffffff24}
+html.oven #lag{color:var(--milk)}
 html.oven #menu p{color:#4a2c16;font-weight:600}
 html.oven #menu .seg button:not([aria-checked=true]){color:var(--moon)}
 html.oven #menu .seg button:not([aria-checked=true]):is(:hover,:focus-visible){background:none;color:var(--milk)}

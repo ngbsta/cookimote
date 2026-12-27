@@ -5,7 +5,7 @@ from common import *
 from test_layout import states, side, SIZES, LANGS, KBD, STILL
 from PIL import Image
 import numpy as np
-WORDS="""(()=>{const out=[],W=innerWidth,H=Math.min(innerHeight,visualViewport.height),app=document.getElementById('app')||document.getElementById('pc'),open=app.classList.contains('sheet'),bub=document.getElementById('bub'),u=bub&&+getComputedStyle(bub).opacity>.5?bub.getBoundingClientRect():null;
+WORDS="""(()=>{const out=[],W=innerWidth,H=Math.min(innerHeight,visualViewport.height),app=document.getElementById('app')||document.getElementById('pc')||document.getElementById('far'),open=app.classList.contains('sheet'),bub=document.getElementById('bub'),u=bub&&+getComputedStyle(bub).opacity>.5?bub.getBoundingClientRect():null;
 const w=document.createTreeWalker(app,NodeFilter.SHOW_TEXT);
 while(w.nextNode()){const n=w.currentNode,e=n.parentElement;if(!n.data.trim()||e.closest('#hapt,#plane,style,script,#langs'))continue;if(open&&!e.closest('#sheet,#toast'))continue;
 let o=1,off=false;for(let x=e;x&&x.nodeType===1;x=x.parentElement){const c=getComputedStyle(x);if(c.display==='none'){o=0;break}o*=+c.opacity;if(x.disabled||x.getAttribute('aria-disabled')==='true')off=true}
@@ -35,6 +35,10 @@ def measure(p,scale):
         L=light(q); o=np.argsort(L); mid=q[o[len(o)//2]]; ends=[q[o[int(len(o)*.08)]],q[o[int(len(o)*.92)]]]
         r.append((ratio(mid),min(ratio(e) for e in ends),x))
     return r
+def pale(g,scale):
+    """The words in one of our own windows that are hard to read right now, see test_window.py and test_far.py."""
+    p=type('P',(),dict(g=g,ev=lambda s,js: g.evaluate(js)))()
+    return [f"hard to read, {r:.2f}: {x['i']} \"{x['s']}\"" for r,w,x in measure(p,scale) or [] if poor(r,w,x)]
 def need(x): return 3 if x['z']>=24 or (x['z']>=18.6 and x['w']>=700) else 4.5
 def poor(r,worst,x): return r<need(x)-.1 or not x.get('dial') and worst<need(x)*.72      # a tenth is what a shade that runs behind a word makes of it; the hand of the dial throws its shadow on the number it points to
 def main():

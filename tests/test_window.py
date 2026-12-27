@@ -1,6 +1,7 @@
 """The main window: every state in all languages (or those given: de fr), in every size it can have. A TV at 200% leaves less room than it wants. COOKIMOTE_SKIN chooses the theme; a folder as argument gets the pictures.
 What the PC would tell the window is made up here. Two PCs that really pair and connect are in test_pairing.py."""
 from common import *
+from test_contrast import pale
 import re, sys
 AUDIT = open(os.path.join(HERE, 'audit.js')).read()
 ALL = sorted(f[:-5] for f in os.listdir(os.path.join(ROOT, 'web', 'lang')))
@@ -147,7 +148,7 @@ def main():
                         try: g.evaluate(BASE, o)
                         except Exception as x: c(f'{w}×{h} {lang} {name}', False, str(x)[:300]); continue
                         g.wait_for_timeout(60)
-                        r = g.evaluate('audit(null)') + g.evaluate(TINY)
+                        r = g.evaluate('audit(null)') + g.evaluate(TINY) + (pale(g, 2) if h == 585 and lang == LANGS[0] else [])
                         c.ok += not r; c.bad += bool(r)
                         for x in r: seen.setdefault(x, []).append(f'{w}×{h} {lang} {name}')
                         if OUT: g.screenshot(path=f'{OUT}/{h}-{lang}-{name.replace(":", "").replace("?", "").replace(" ", "-")}.png')

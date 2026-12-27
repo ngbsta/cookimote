@@ -1,6 +1,7 @@
 """The window with the screen of another PC: every state in all languages (or those given: de fr), in every size it can have. COOKIMOTE_SKIN chooses the theme; a folder as argument gets the pictures.
 There is no other PC here, everything is made up in the page. Two PCs that really are connected are in test_session.py."""
 from common import *
+from test_contrast import pale
 import re, sys
 FONT = f"html.plain body{{font-family:'{os.environ['COOKIMOTE_FONT']}'!important}}" if 'COOKIMOTE_FONT' in os.environ else ''      # see test_window.py
 AUDIT = open(os.path.join(HERE, 'audit.js')).read()
@@ -58,7 +59,7 @@ def main():
                         if ONLY not in name: continue
                         try: g.evaluate(BASE, o)
                         except Exception as x: c(f'{w}×{h} {lang} {name}', False, str(x)[:300]); continue
-                        g.wait_for_timeout(50); r = [x for x in g.evaluate('audit(null)') if not re.match(r'too small: button "\d" (30|26)×27', x)] + g.evaluate(TINY) + g.evaluate(GONE); c.ok += not r; c.bad += bool(r)
+                        g.wait_for_timeout(50); r = [x for x in g.evaluate('audit(null)') if not re.match(r'too small: button "\d" (30|26)×27', x)] + g.evaluate(TINY) + g.evaluate(GONE) + (pale(g, 1) if w in (1120, 1920) and lang == LANGS[0] else []); c.ok += not r; c.bad += bool(r)
                         for x in r: seen.setdefault(x, []).append(f'{w}×{h} {lang} {name}')
                         if OUT: g.screenshot(path=f'{OUT}/{w}-{lang}-{name.replace(",", "").replace(" ", "-")}.png')
                 c(f'{w}×{h}: no errors in the page', not er, er[:3]); g.close()
