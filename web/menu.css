@@ -55,3 +55,5 @@
   #sheet[data-of=menu]{left:0;top:0;bottom:0;width:340px;max-height:none;padding-top:var(--st);border-radius:0 28px 28px 0;transform:translateX(-103%)}#app.sheet #sheet[data-of=menu]{transform:none}#sheet[data-of=menu] #grab{display:none}#sheet[data-of=menu] #sheetb{display:flex;flex-direction:column;height:100%;padding:18px 18px calc(max(var(--sb),18px)) calc(18px + var(--sl))}#sheet[data-of=menu] #sheetb::before{content:"";margin-top:auto}#sheet[data-of=menu] #sheetb>*{flex:none}
   #tabs{justify-content:center;--gap:38px;width:min(640px,60%)}#tmenu{margin:0;height:44px;max-width:200px;padding:0;background:none!important;box-shadow:none!important;text-shadow:inherit;color:var(--far)!important;font-size:1em;font-weight:550}#tmenu.on{color:var(--milk)!important;font-weight:650}#tmenu .i,#tmenu::after{display:none!important}
 }
+/* the tabs in the middle of the bar, and a delay of three digits before them */
+@media (min-width:820px) and (max-width:999.98px) and (min-height:600px){#app.on:not(.v-scr) #tabs{--gap:14px}#app.on.afar #tabs{padding-left:34px}#app.on #st{gap:5px}#app.on #ms{font-size:13px}}

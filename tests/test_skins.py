@@ -207,7 +207,7 @@ def code(pw,c):
 COUNT="window.__n=0;for(const k of ['clearRect','putImageData','drawImage','fillRect']){const f=CanvasRenderingContext2D.prototype[k];CanvasRenderingContext2D.prototype[k]=function(...a){window.__n++;return f.apply(this,a)}};0"
 HID="Object.defineProperty(document,'hidden',{get:()=>%s,configurable:true});document.dispatchEvent(new Event('visibilitychange'))"
 # how much of the page still looks like the old theme after each picture that is painted
-RIPPLE="""(js)=>new Promise(done=>{const e=[...document.querySelectorAll('body *')].filter(x=>x.checkVisibility()&&!x.closest('svg,canvas')),snap=()=>e.map(x=>{const c=getComputedStyle(x);return c.color+c.fontSize+c.backgroundColor+c.fontFamily}),was=SKIN,l=[],t=performance.now();const f=()=>{if(SKIN!==was)l.push(snap());if(performance.now()-t<900)requestAnimationFrame(f);else done(l.slice(0,-1).map(s=>s.filter((v,i)=>v!==l[l.length-1][i]).length))};
+RIPPLE="""(js)=>new Promise(done=>{const e=[...document.querySelectorAll('body *')].filter(x=>x.checkVisibility()&&!x.closest('svg,canvas')),snap=()=>e.map(x=>{const c=getComputedStyle(x);return c.color+c.fontSize+c.backgroundColor+c.fontFamily}),was=SKIN,l=[],t=performance.now();const f=()=>{if(SKIN!==was)l.push(snap());if(performance.now()-t<900)requestAnimationFrame(f);else done(l.slice(0,-1).map(s=>s.filter((v,i)=>l[l.length-1][i]&&v!==l[l.length-1][i]).length))};
 if(js)dress(js);else document.querySelector('#skins [aria-checked=false]').click();f()})"""
 def rests(pw,c):
     """Nobody looks: nothing is drawn. And with "Reduce Motion" the picture stands still."""

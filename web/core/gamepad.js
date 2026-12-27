@@ -2,8 +2,9 @@
    Where everything stands, which finger holds what, and what the PC hears of it. What it looks like is the business of the screens (gamepad.js on the phone).
    All of it in points of the pad itself, which is always wider than high. How it lies on the glass, turned by a quarter perhaps, whoever draws it knows.
 
-   A finger that comes down a little beside a button presses the nearest one. From A to B, X and Y it slides without being lifted, and so it does from LT to LB. A stick begins where the finger
-   touches it, and goes on when the finger leaves its place. One tap on it presses it down (L3, R3); a tap and then a pull at once holds it down. */
+   A finger that comes down a little beside a button presses the nearest one. From A to B, X and Y it slides without being lifted,
+   and so it does from LT to LB. A stick begins where the finger touches it, and goes on when the finger leaves its place.
+   One tap on it presses it down (L3, R3); a tap and then a pull at once holds it down. */
 const gamepad = (() => {
   /* In the order in which their bits stand in the letter. The PC has the same list, see src/gamepad.rs. */
   const BUTTONS = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'L3', 'R3', 'View', 'Menu', 'up', 'right', 'down', 'left'];

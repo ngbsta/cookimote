@@ -235,6 +235,7 @@ The first letter says what it is; numbers are written as decimals.
 | `Pouts` | which outputs and programs there are; answered by `outs` |
 | `Pout,ID` `Papp,N,ID` `Papp,m,ID` | another output, the volume of one program, its sound off or on |
 | `BREMOTE,BUTTON` `BREMOTE,BUTTON,TEXT` | a button of a [remote](remotes.md) was pressed, or something was typed into its field. What that does only the PC knows For `files` it is `open,LIST.N`, `up`, `top` or `more,LIST.FROM`, with numbers that the PC has given out: a path is never taken, and only [shared folders](remote.md) can be seen |
+| `Gk,BUTTONS,LX,LY,RX,RY` `Gx,…` `G` | the phone as a [gamepad](#the-gamepad): all of it as it is now; put away |
 
 ### JSON messages from the phone
 
@@ -253,6 +254,7 @@ The first letter says what it is; numbers are written as decimals.
 | `{"t":"board","id":ID,"to":NAME}` | this remote can be seen now, or none (`""`). `to`: the program that somebody has chosen, where several are open |
 | `{"t":"menu","v":BOOL}` | the menu can be seen, so tell what fits the program in front |
 | `{"t":"own","do":D}` | the remotes that somebody makes on a phone. `read` with `id`, `open`: programs that are open, `programs`: all of them, `save` with `b`: `{id,name,exe,app,buttons:[{name,kind,what}]}`, `remove` with `id` |
+| `{"t":"pad","do":D}` | `open`: what its buttons press; `keys` with `keys` `{BUTTON:KEY…}`, `reset`, `speed` with `v` 0…100: to have it otherwise |
 | `{"t":"devs"}`, `{"t":"remove","id":…}` | the paired devices, take one off the list |
 | `{"t":"file","id":ID,"do":"got"\|"back"\|"no"}` | what has become of [files from the PC](#files-from-the-pc): this phone has all of them, not now after all, it does not want them |
 | `{"t":"wider"}` | only by the address at home: an invitation to the page that works everywhere, see `invite` |
@@ -283,6 +285,8 @@ comes back by itself, `""`, once somebody has signed in, `ask`, or not at all, `
 | `{"t":"came","l":[{"name","at"}…]}` | these devices got in with the number and the password. Whoever was away has them in `ok`, as `came` |
 | `{"t":"boards","l":[{"id","text","icon","group"}…]}` | the remotes, in the order of the menu |
 | `{"t":"own", …}` | the answers to that: `b` one of them, `open` `[[exe,name]…]`, `programs` `[[number,name]…]` or null while the PC still looks, `saved` true or false |
+| `{"t":"pad","keys","speed","xbox"}` | what the buttons press, for all phones; whether this PC can show games a pad, null while it is being tried |
+| `{"t":"pad","on":"k"\|"x","n"}`, `{"t":"pad","no":W}` | it plays, `n`: as which player; it does not: `taken` another device has the keyboard, `full` four players are there, `none` this PC cannot do it |
 | `{"t":"started","ok","name"}`, `{"t":"win","ok":false,"do"}` | whether a program was started; a window that did not do what it was told |
 | `{"t":"items","id","of","from","items":[…]}` | more of a long list on a remote, after `B…,more,LIST.FROM`. A row `list` with `all` has more than it brings; `of` is its number |
 | `{"t":"board","id","to","head","all","on","rows"}` | what stands on the open one right now: the program its buttons go to, or `head` if there is none; `all` of its programs that are open; whether that one is at it; the rows as in [remotes.md](remotes.md#rows). It comes again whenever something about it changes |
@@ -297,6 +301,18 @@ comes back by itself, `""`, once somebody has signed in, `ask`, or not at all, `
 | `{"t":"iconed"}` | such an invitation was used just now |
 | `{"t":"bye","why":"sleep"\|"off"\|"restart"\|"failed"}` | the PC is about to go away; `failed`: it stays after all |
 | `{"t":"no","why":W}` | then the connection ends, and nobody should come back by himself. `gone`: taken off the list. `faroff`: this version is no longer safe from outside. `cut`: somebody at the PC has ended it. `taken`: another PC controls it now, `who` says which |
+
+### The gamepad
+
+The phone sends the whole state every time, at most once for each picture of its screen, and about seven times a second while nothing changes. After half a second without a word the PC lets go of everything.
+
+`BUTTONS` is a number with a bit for each: A, B, X, Y, LB, RB, LT, RT, L3, R3, View, Menu, up, right, down, left, the first one is 1. The sticks go from -1000 to 1000, to the right and down.
+
+- `k`: keys and mouse. The buttons press what `gamepad.json` says, by the place of a key on the keyboard (scan codes), because that is what games go by. The left stick is W, A, S and D. The right one moves the mouse, and the PC goes on moving it as long as
+  the stick is held. One device at a time.
+- `x`: a pad that games take for a real one, by the InputInjector of Windows. No driver is installed. Up to four devices, each its own player. It lives in a small process of its own (`src/win/pad.rs`).
+
+A key is called as web standards call its place (`KeyW`, `Space`, `ArrowUp`), a button of the mouse `@left`, `@right`, `@middle`, the wheel `@up` and `@down`, and nothing at all is `""`.
 
 ## Files from the PC
 

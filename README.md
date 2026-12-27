@@ -62,6 +62,8 @@ If it is blocked without a message, right-click the zip, open **Properties**, ti
 
 **Shortcuts:** Favourites (change them with Edit; an address, a program or something like `steam://…` works), files that have come from the PC, sending photos, files, text and links there, the clipboard, window and browser shortcuts. **Switch window** lists what is open on the PC: bring it to the front, minimise it, close it or move it to the other monitor.
 
+**Gamepad:** In the menu. Turn the phone sideways. It presses keys and moves the mouse, which almost every PC game understands, and you can choose the key behind every button. On Windows 11 it can also be an Xbox pad for games: Windows brings that along, nothing is installed. If your PC cannot do that, the choice is grey. Size, buttons, vibration and the speed of the mouse are behind the gear. Hold the cross to leave. If the connection breaks, all keys are let go. Some games with protection against cheating do not accept input that does not come from a real device.
+
 **Clipboard:** **To the PC** and **To this phone** take text, links and pictures across. Only when you press one of them, never by itself. What a password manager has marked as secret is only sent if you say so.
 
 **Sound:** Tap the name of the output on the Player tab to switch to another one, or to set the volume of single programs.
