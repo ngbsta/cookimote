@@ -37,7 +37,8 @@ $bar = [ordered]@{ pixel = '0c0b26'; plain = '262626'; oven = '1f6d66'; milk = '
 # A theme is chosen in four clicks: the settings, the row that opens the page with the themes, a card there, and the way back.
 # A small screen takes some of its height, and the tabs stand at the lower end.
 function High($h) { [int]([T]::Size($h).Split('x')[1]) }
-function Choose($h, $n) { $y = High $h; [T]::Point($h, 254, ($y - 237), $true); Start-Sleep -Milliseconds 400; [T]::Point($h, 405, ($y - 121), $true); Start-Sleep -Milliseconds 600; [T]::Point($h, $at[$n], 344, $true); Start-Sleep -Milliseconds 300; [T]::Point($h, 79, 49, $true) }
+# With a phone connected there is less to say above them, and they stand 80 higher.
+function Choose($h, $n, $up = 0) { $y = (High $h) - $up; [T]::Point($h, 254, ($y - 237), $true); Start-Sleep -Milliseconds 400; [T]::Point($h, 405, ($y - 121), $true); Start-Sleep -Milliseconds 600; [T]::Point($h, $at[$n], 344, $true); Start-Sleep -Milliseconds 300; [T]::Point($h, 79, 49, $true) }
 
 $h = Open; Check 'the page is there' (Until { $c = Colours $h; -not (Near $c[1] $c[0] 1) } 90) ''; Start-Sleep 2; Check 'the window has its size' ([T]::Size($h) -match '^900x(700|6[5-9]\d)$') ([T]::Size($h)); $c = Colours $h; Check 'starts in Milk' (Near $c[0] $bar.milk) ($c -join ' '); $foot = @{ milk = $c[1] }
 $b = [T]::Shot($h); $b.Save("$out\window-first.png"); $b.Dispose()
@@ -61,7 +62,7 @@ foreach ($n in 'milk', 'oven', 'pixel', 'plain') {
   Check "${n}: chosen on one phone, worn by the other one and by the title bar" ($ok -and $said.Trim() -eq "$n $n $was" -and (Kept) -eq $n) "$($said.Trim()) / $((Colours $h) -join ' ') / $(Kept)"; $was = $n
 }
 $told = "$out\told.txt"; Remove-Item $told -ErrorAction SilentlyContinue; $q = Start-Process python "`"$PSScriptRoot\phones.py`" hear $port $key `"$told`"" -PassThru -WindowStyle Hidden; Until { (Test-Path $told) -and (Get-Content $told) -eq 'ready' } 15 | Out-Null
-Choose ([T]::Window()) 'milk'; Until { (Get-Content $told) -ne 'ready' } 10 | Out-Null; Check 'chosen in the window, told to both phones' ((Get-Content $told) -eq 'milk milk' -and (Kept) -eq 'milk') "$(Get-Content $told) / $(Kept)"
+Choose ([T]::Window()) 'milk' 80; Until { (Get-Content $told) -ne 'ready' } 10 | Out-Null; Check 'chosen in the window, told to both phones' ((Get-Content $told) -eq 'milk milk' -and (Kept) -eq 'milk') "$(Get-Content $told) / $(Kept)"
 # Each gets a key of its own, which Windows keeps covered: it opens the door after a restart too, and cannot be read in the settings.
 $port = (Get-NetTCPConnection -State Listen -OwningProcess $script:p.Id | Select-Object -First 1).LocalPort; $own = (python "$PSScriptRoot\phones.py" move $port $key 'Living room' 2>&1 | Out-String).Trim(); Check 'a phone of an older version gets a key of its own' ($own -match '^\w+\.\w{20,}$') $own
 Stop-Process $script:p; $script:p.WaitForExit(); $text = Get-Content $settings -Raw -Encoding UTF8; Check 'no key can be read in the settings' (-not $text.Contains($own.Split('.')[1]) -and -not $text.Contains($key) -and $text.Contains('Living room')) ''

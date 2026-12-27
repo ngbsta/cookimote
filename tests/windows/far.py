@@ -114,7 +114,7 @@ def pair(A, B):
     A.g.evaluate("d => { const f = $('kod'); f.value = d; f.dispatchEvent(new Event('input', { bubbles: true })); }", d)
     ok = until(lambda: 'Device added' in (A.g.inner_text('#head'), B.g.inner_text('#head')) or A.g.is_visible('#answer') and B.g.is_visible('#answer'), 30); assert ok, (A.g.inner_text('#say'), B.g.inner_text('#say'))
     if A.g.inner_text('#head') != 'Device added':
-        print('      both ask:', repr(A.g.inner_text('#head')), A.g.inner_text('#dig'), '|', repr(B.g.inner_text('#head')), B.g.inner_text('#dig')); A.g.evaluate("$('yes').click()"); time.sleep(.3); B.g.evaluate("$('yes').click()")
+        print('      it asks:', repr(A.g.inner_text('#head')), A.g.inner_text('#dig'), '|', repr(B.g.inner_text('#head')), B.g.inner_text('#dig')); B.g.evaluate("$('yes').click()")      # only the one with the code is asked
     ok = until(lambda: A.g.inner_text('#head') == 'Device added' and B.g.inner_text('#head') == 'Device added', 30); check('two PCs pair from inside WebView2', ok, (A.g.inner_text('#say'), B.g.inner_text('#say'))); print('      after', round(time.time() - t, 2), 's'); shot('paired'); [p.g.evaluate("$('yes').click()") for p in (A, B)]
 def open_(A, click_=True):
     """"Connect", as somebody does it. Gives the window, its page, and how long it took until it could be seen."""
