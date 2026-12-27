@@ -8,7 +8,7 @@ ALL = sorted(f[:-5] for f in os.listdir(os.path.join(ROOT, 'web', 'lang')))
 LANGS = [a for a in sys.argv[1:] if a in ALL] or ALL
 OUT = next((a for a in sys.argv[1:] if os.path.isdir(a)), None)
 ONLY = next((a for a in sys.argv[1:] if a not in ALL and not os.path.isdir(a)), '')
-SIZES = [(720, 585), (720, 540), (720, 470), (660, 440)]
+SIZES = [(900, 700), (900, 600), (720, 585), (720, 470), (660, 440)]
 # The page keeps its socket to itself. The tests want to cut it off, so that nothing the PC says gets in the way of what they show.
 HOLD = "(W=>{window.WebSocket=function(...a){return window.ws=new W(...a)}})(WebSocket)"
 # Plain writes in whatever letters a PC has. COOKIMOTE_FONT puts others in their place, "DejaVu Sans" for example is wider than those of Windows.
@@ -26,9 +26,8 @@ BASE = '''(o => {
   busy_ = !!o.said; asks_ = o.mine ? { head: t('pairT', o.mine), sub: t('pairB', o.mine), n: '4829', yes: t('agree'), no: t('refuse'), go() {} } : null;
   document.activeElement.blur();
   sure.of = '';
-  devices.closeMenu(); settings.close();
+  devices.closeMenu(); deep.close();
   tab = o.tab || 'devs';
-  settings.langs(false);
   adding.cancel(); adding.done();
   render();
   if (o.add) $('addb').click();
@@ -36,8 +35,8 @@ BASE = '''(o => {
   for (const [id, why, who] of o.fails || []) devices.failed({ id, why, who });
   if (o.added) adding.mated(o.added);
   $('kod').value = o.typed || '';
-  $('addw').textContent = o.said ? t(...o.said) : '';
-  $('addw').className = o.calm ? 'calm' : '';
+  if (o.said) $('addw').textContent = t(...o.said);
+  $('addw').className = o.said && !o.calm ? 'bad' : '';
   fitted = '';
   fit();
   for (const s of o.click || []) document.querySelector(s).click();
@@ -51,6 +50,7 @@ HOOKS = '''(() => {
   return true;
 })()'''
 for k, v in (('SOFA', SOFA), ('LIVING', LIVING), ('GRAN', GRAN), ('DEPOT', DEPOT)): BASE = BASE.replace(f'%{k}%', v)
+NUM = dict(number='482913605', off=False)
 MANY = ['ph', 'pc', 'dp', 'tb']
 def ask(**k): return dict(remote=dict(up=True, soon=False, old=False, ask=dict(name=GRAN, tablet=False, n='4829', **k)))
 def send(i, s, p=0, on=True, n=1): return dict(id=f's{i}', at=1.7982e12 - i * 6e5, to=SOFA if i % 2 else 'iPhone', tablet=True, on=on, n=n, name=FILE, size=4e6, s=s, p=p)
@@ -109,23 +109,33 @@ STATES = {
     # the settings
     'settings': dict(devices=MANY, here=['ph'], tab='set', more=dict(log=[dict(id=i, a=a, t=1.7982e12, n=1) for i, a in (('phone-on', ['iPhone']), ('pc-new', [DEPOT]), ('far-strict', [GRAN]), ('open-failed', ['spotify']), ('started', ['3.3.0']))])),
     'themes': dict(devices=MANY, here=['ph'], tab='set', click=['#worn']),
+    'the number': dict(devices=MANY, here=['ph'], add=1, more=NUM),
+    'the number, nobody here': dict(more=NUM),
+    'no password': dict(devices=MANY, add=1, more=dict(number='482913605', off=True)),
+    **{f'the number, it says {k}': dict(devices=MANY, more=NUM, said=[k, 30]) for k in ('numShort', 'numOwn', 'numWord', 'numBadS', 'pHub', 'pDirect', 'many')},
+    'the password': dict(devices=MANY, here=['ph'], tab='set', more=NUM, click=['#passb']),
+    'the password is off': dict(devices=MANY, here=['ph'], tab='set', more=dict(number='482913605', off=True), click=['#passb']),
     'languages': dict(devices=MANY, here=['ph'], tab='set', click=['#lang']),
 }
 def code(g, s, c):
     """The QR code can be read, says where to go and carries a ticket behind the #, which no server gets to see. The digits stand below it."""
     import cv2
     p = tempfile.mktemp('.png')
-    g.locator('#qr').screenshot(path=p)
+    g.locator('#mine .qrc').screenshot(path=p)
     d = next((d for d in (q().detectAndDecode(cv2.imread(p))[0] for q in (cv2.QRCodeDetector, cv2.QRCodeDetectorAruco)) if d), '')
     os.unlink(p)
     c('the QR code can be read', d == s.info['link'], (d, s.info['link']))
     c('  … with a ticket behind the #', re.search(r'#t=\w+', d or ''), d)
-    c('six digits below it', until(lambda: re.search(r'\d{3} \d{3}$', g.inner_text('#dig6'))), g.inner_text('#dig6'))
+    c('six digits beside it', until(lambda: re.search(r'\d{3} \d{3}$', g.inner_text('#dig6'))), g.inner_text('#dig6'))
 def clicks(g, c):
     """themes.ps1 clicks on these places on a real Windows, with a real mouse."""
-    s = open(os.path.join(HERE, 'windows', 'themes.ps1'), encoding='utf-8').read(); set_, worn = [(int(x), int(y)) for x, y in re.findall(r'Point\(\$h, (\d+), (\d+), \$true\)', s)][:2]; x = int(re.search(r'Point\(\$h, (\d+), \$at', s)[1]); at = {k: int(v) for k, v in re.findall(r'(\w+) = (\d+)', s[s.index('$at = @{'):].split('}')[0])}
+    s = open(os.path.join(HERE, 'windows', 'themes.ps1'), encoding='utf-8').read()
+    set_, worn, card, back = [tuple(int(v) if v.isdigit() else 0 for v in m) for m in re.findall(r'Point\(\$h, (\d+|\$at\[\$n\]), (\d+), \$true\)', s)][:4]
+    at = {k: int(v) for k, v in re.findall(r'(\w+) = (\d+)', re.search(r'\$at = @\{([^}]*)', s)[1])}
     hit = lambda x, y, sel: g.evaluate('([x, y, s]) => { const e = document.elementFromPoint(x, y); return !!(e && e.closest(s)); }', [x, y, sel])
-    c('the places that themes.ps1 clicks on: the settings', hit(*set_, '#t-set')); g.click('#t-set'); g.wait_for_timeout(200); c('  … the row with the theme', hit(*worn, '#worn')); g.click('#worn'); g.wait_for_timeout(300); c('  … every theme', set(at) == set(THEMES) and all(hit(x, y, f'[data-look={k}]') for k, y in at.items()), at); g.keyboard.press('Escape'); g.click('#t-devs'); g.wait_for_timeout(200)
+    c('the places that themes.ps1 clicks on: the settings', hit(*set_, '#t-set')); g.click('#t-set'); g.wait_for_timeout(200)
+    c('  … the row with the theme', hit(*worn, '#worn')); g.click('#worn'); g.wait_for_timeout(500)
+    c('  … every theme', all(hit(x, card[1], f'[data-look={k}]') for k, x in at.items()), at); c('  … and the way back', hit(*back, '#deepx')); g.click('#deepx'); g.click('#t-devs')
 def main():
     c = Check()
     seen = {}
@@ -139,7 +149,7 @@ def main():
                 g.add_init_script(HOLD)
                 g.goto(s.base + '/pc?t=' + s.info['pc'])
                 g.wait_for_timeout(700)
-                if h == 585: code(g, s, c); clicks(g, c)
+                if h == 700: code(g, s, c); clicks(g, c)
                 g.evaluate(HOOKS); g.evaluate(AUDIT)
                 g.add_style_tag(content='*,*::before,*::after{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important;caret-color:transparent!important}' + FONT)
                 g.evaluate("window.first_=JSON.stringify(st);0")
@@ -150,7 +160,7 @@ def main():
                         try: g.evaluate(BASE, o)
                         except Exception as x: c(f'{w}×{h} {lang} {name}', False, str(x)[:300]); continue
                         g.wait_for_timeout(60)
-                        r = g.evaluate('audit(null)') + g.evaluate(TINY) + (pale(g, 2) if h == 585 and lang == LANGS[0] else [])
+                        r = g.evaluate('audit(null)') + g.evaluate(TINY) + (pale(g, 2) if h == 700 and lang == LANGS[0] else [])
                         c.ok += not r; c.bad += bool(r)
                         for x in r: seen.setdefault(x, []).append(f'{w}×{h} {lang} {name}')
                         if OUT: g.screenshot(path=f'{OUT}/{h}-{lang}-{name.replace(":", "").replace("?", "").replace(" ", "-")}.png')

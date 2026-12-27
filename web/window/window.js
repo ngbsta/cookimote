@@ -29,17 +29,17 @@ function render() {
 /* Everything in the sky shrinks a little until it fits: some languages need more words than others, and a notice takes room as well. */
 let fitted = '';
 function fit() {
-  const top = $('top'), is = [innerWidth, innerHeight, LANG, SKIN, pc.className, $('say').textContent, $('alert').textContent, $('alert').hidden].join('|');
+  const top = $('top'), is = [innerWidth, innerHeight, LANG, SKIN, pc.className, $('say').textContent, $('add').textContent, $('alert').textContent, $('alert').hidden].join('|');
   if (is === fitted) return;
   fitted = is;
-  const told = $('alert').offsetHeight, px = (e, ...l) => l.reduce((n, k) => n + parseFloat(getComputedStyle(e)[k]), 0);
+  const box = $('add').hidden ? $('say') : $('add'), told = $('alert').offsetHeight, px = (e, ...l) => l.reduce((n, k) => n + parseFloat(getComputedStyle(e)[k]), 0);
   const room = top.clientHeight - px(top, 'paddingTop', 'paddingBottom') - (told && told + px($('alert'), 'marginTop'));
   /* First everything stays and shrinks a little. Where that is not enough, what is not needed goes. */
   const fits = (tight, least) => {
     top.classList.toggle('tight', tight);
     for (let k = 100; k >= least; k -= 3) {
       top.style.setProperty('--k', k / 100);
-      if ($('say').offsetHeight <= room) return true;
+      if (box.offsetHeight <= room) return true;
     }
     return false;
   };
@@ -52,6 +52,7 @@ addEventListener('resize', fit);
 function renderTop(q) {
   const on = st.phones.length > 0, add = !q && adding.shown(), added = !q && adding.added();
   $('answer').hidden = !q && !added;
+  $('say').hidden = add;
   $('acts').hidden = !!q || add || !!added;
   if (q) [$('yes').textContent, $('no').textContent] = [q.yes || '', q.no || ''];
   if (added) $('yes').textContent = t('ok');
@@ -59,9 +60,8 @@ function renderTop(q) {
   $('no').hidden = !(q && q.no);
   const looks = [on ? 'on' : 'off', q ? 'asks' : added ? 'added' : add ? 'adds' : '', q && q.n ? 'digits' : '', q && q.qr ? 'qr' : '', q && q.to ? 'whom' : 'tab-' + tab, notice && 'told'].filter(Boolean).join(' ');
   if (pc.className !== looks) { pc.className = looks; skinSay('size'); }
-  $('head').textContent = q ? q.head : added ? t('added') : add ? t(on ? 'add' : 'none') : t('on');
+  $('head').textContent = q ? q.head : added ? t('added') : t('on');
   $('head').classList.toggle('long', !!q && q.head.length > 40);
-  $('sub').hidden = add;
   fill($('sub'), q ? esc(q.sub) : added ? esc(added.by ? t('addedBy', added.name) : t('addedB', added.name)) : here().map(who).join(''));
   if (q && q.n) $('dig').textContent = q.n;
 }
@@ -145,7 +145,6 @@ function renderTabs(q) {
 }
 function show(n, focus) {
   tab = n;
-  settings.langs(false);
   render();
   if (focus) $('t-' + n).focus();
 }
@@ -180,7 +179,7 @@ addEventListener('keydown', e => {
   const q = question();
   if (q && q.to) return tell({ t: 'to', id: null });
   if (sure.of) return sure.calm();
-  if (!devices.closeMenu() && !settings.close() && !q) adding.cancel();
+  if (!devices.closeMenu() && !deep.close() && !q) adding.cancel();
 });
 
 $('send').onclick = () => tell({ t: 'pick' });
@@ -191,6 +190,7 @@ function heard(v) {
   if (!st) return;
   if (v.t === 'sends') { st.sends = v.l; files.render(); }
   if (v.t === 'ms') { st.phones.forEach((p, i) => { if (v.l[i]) p.ms = v.l[i]; }); render(); }
+  if (v.t === 'password') pass.heard(v);
   if (v.t === 'failed') devices.failed(v);
   if (v.t === 'mated') adding.mated(v.id, true);
   if (v.t === 'here') devices.said(v.id, 'here');

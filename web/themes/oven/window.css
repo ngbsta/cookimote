@@ -1,38 +1,43 @@
 /* ---- Oven in the window on the PC: the enamel with its window above, the panel with the keys below ---- */
 html.oven #pc{--hair:#6a4a2633}
 html.oven #hz{display:none}
-html.oven #top{padding-bottom:30px;--h:28.5px;--qr:148px;background:linear-gradient(#1f6d66 0,#1f6d6600 60px),radial-gradient(130% 60% at 22% -8%,#2f8d83 0,#1f6d66 26%,#144f4b 55%,#0c3634 100%)}
+html.oven #top{padding-bottom:34px;--h:36px;background:linear-gradient(#1f6d66 0,#1f6d6600 60px),radial-gradient(130% 60% at 22% -8%,#2f8d83 0,#1f6d66 26%,#144f4b 55%,#0c3634 100%)}
 html.oven #top::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,#ffffff00 16%,#ffffff12 27%,#ffffff05 36%,#ffffff00 36.6%)}
-html.oven #pc.asks #top{--h:25px}
-html.oven #pc.asks #top:has(h1.long){--h:20px}
-html.oven #say h1{font-family:Corben,Georgia,serif;font-weight:700;line-height:1.16;color:#fdf0d2;letter-spacing:0;text-shadow:0 1px 2px #03191799}
-html.oven #pc.told #top{--qr:106px}
+html.oven #pc.adds #top{--h:31px}
+html.oven #pc.asks #top{--h:29px}
+html.oven #pc.asks #top:has(h1.long){--h:23px}
+html.oven :is(#say h1,#add h2,#deep h2){font-family:Corben,Georgia,serif;font-weight:700;line-height:1.16;color:#fdf0d2;letter-spacing:0;text-shadow:0 1px 2px #03191799}
 html.oven #sub{font-weight:600;text-shadow:0 1px 1px #03191780}
-html.oven .how b{color:#fdf0d2}
-html.oven .how span{font-weight:600}
+html.oven #deep h2{color:var(--ink);text-shadow:none}
+/* the cards: glass, set into the enamel */
+html.oven .card{--card:#0b2f2ccc;--line:#fff0;box-shadow:inset 0 1px 0 #ffffff1f,inset 0 0 0 1px #ffffff14,0 2px 7px #03191766}
+html.oven .card h3{color:#fdf0d2;font-weight:700}
+html.oven :is(.card p,#ways dt){font-weight:600}
+html.oven #ways b{color:#fdf0d2}
+html.oven .ic:is(:hover,[aria-pressed=true]){background:#ffffff1f}
 html.oven #alert{background:#4b1c10;color:#ffd9c2;border-radius:13px;box-shadow:inset 0 1px 0 #ffffff1c,0 2px 6px #00000066}
 html.oven #alert.calm{background:#0d3533;color:var(--milk)}
 html.oven #alert .btn{color:var(--ink);background:none;min-height:34px}
-html.oven #kod{background:#0a2523;box-shadow:inset 0 2px 6px #00000099,0 1px 0 #ffffff1f}
-html.oven #kod:focus{box-shadow:inset 0 2px 6px #00000099,0 0 0 2px #efd8a4}
-html.oven #addw{color:#ffd0b8;font-weight:600}
-html.oven #addw.calm{color:#fdf0d2}
+html.oven .card .field{background:#0a2523;box-shadow:inset 0 2px 6px #00000099,0 1px 0 #ffffff1f}
+html.oven .card .field::placeholder{font-weight:600}
+html.oven .card .field:focus{box-shadow:inset 0 2px 6px #00000099,0 0 0 2px #efd8a4}
+html.oven #addw.bad{color:#ffd0b8}
 /* the door stands where the large cookie was. The code hangs there on a card, held by a magnet */
 html.oven #moon{display:none}
-html.oven #show .ov-door{left:-70px;right:-6px;top:2px;bottom:-4px;display:block;opacity:0;visibility:visible;transform:none;transition:opacity .5s}
+html.oven #show .ov-door{left:-86px;right:-6px;top:2px;bottom:-4px;display:block;opacity:0;visibility:visible;transform:none;transition:opacity .5s}
 html.oven #pc:is(.on,.added,.asks):not(.adds,.qr,.digits) #show .ov-door{opacity:1}
 html.oven #show .ov-door::before{box-shadow:0 12px 26px #03110fb0,0 0 70px 8px #ff8a302e}
 html.oven #show .ov-cold{opacity:1;transition:opacity 1.1s .45s ease-in-out}
 html.oven #pc.on #show .ov-cold{opacity:0}
 html.oven #show :is(.ov-heat,.ov-steam){transition:opacity 1s .8s}
 html.oven #pc:not(.on) #show :is(.ov-heat,.ov-steam){opacity:0!important;animation:none}
-html.oven #pc:is(.on,.added,.asks):not(.adds,.qr,.digits) #say{max-width:272px}
-html.oven #qr>div{padding:23px 17px 16px;border-radius:4px;background:linear-gradient(170deg,#f3e6ca,#e6d3ab);box-shadow:0 1px 1px #00000059,4px 12px 22px #00000085}
-html.oven #qr>div::before{content:"";position:absolute;left:50%;top:-17px;width:34px;height:34px;margin-left:-17px;background:url(pics/magnet.webp) 0/100% 100%}
-html.oven #qr path{fill:#1d0c05}
-html.oven #dig6{font-weight:600}
-html.oven #dig6 b{color:#fdf0d2}
-html.oven #digits{inset:44px 0 40px;border-radius:22px;background:radial-gradient(90% 120% at 50% 0,#2a1208 0,#120804 60%,#080302 100%);box-shadow:inset 0 5px 12px #000,0 1px 0 #ffffff24}
+html.oven #pc:is(.on,.added,.asks):not(.adds,.qr,.digits) #say{max-width:400px}
+html.oven .qrc>div{padding:23px 17px 16px;border-radius:4px;background:linear-gradient(170deg,#f3e6ca,#e6d3ab);box-shadow:0 1px 1px #00000059,4px 12px 22px #00000085}
+html.oven .qrc>div::before{content:"";position:absolute;left:50%;top:-17px;width:34px;height:34px;margin-left:-17px;background:url(pics/magnet.webp) 0/100% 100%}
+html.oven .qrc path{fill:#1d0c05}
+html.oven #mine .qrc>div{padding:9px 9px 7px;border-radius:4px}
+html.oven #mine .qrc>div::before{display:none}
+html.oven #digits{inset:54px 0 50px;border-radius:22px;background:radial-gradient(90% 120% at 50% 0,#2a1208 0,#120804 60%,#080302 100%);box-shadow:inset 0 5px 12px #000,0 1px 0 #ffffff24}
 html.oven #digits::after{content:"";position:absolute;inset:0;border:0 solid;border-image:url(pics/niche.webp) 96/32px/8px stretch}
 html.oven #dig{font:600 50px/1 Jost,sans-serif;letter-spacing:7px;margin-right:-7px;color:#ffb052;text-shadow:0 0 16px #ff7a1ecc,0 0 3px #ff7a1e}
 /* the panel: a rail of chrome on top, cream below */
@@ -59,16 +64,24 @@ html.oven #past{border-color:#6a4a2633;box-shadow:inset 0 1px 0 #fff3d84d}
 html.oven #log{color:#3a1f0f;font-weight:600;scrollbar-color:#8a6b43 transparent}
 html.oven :is(#log time,#ver){color:#472a13}
 html.oven #ver{font-weight:600}
-html.oven #skins{scrollbar-color:#8a6b43 transparent}
-html.oven #langs button{color:var(--ink);font-weight:600}
-html.oven #langs button:hover{background:#5a3c2026}
-html.oven #langs [aria-selected=true]{background:#1f6d66;color:#fdf0d2}
+/* what takes the whole window lies on the same panel */
+html.oven #deep{color:var(--ink);background:linear-gradient(#f3e6ca00 18%,#f3e6ca80 100%),var(--panel)}
+html.oven #deep>div{scrollbar-color:#8a6b43 transparent}
+html.oven #deep :is(p,small){color:#3a1f0f;font-weight:600}
+html.oven #deep :is(#pass .r b,label){color:var(--ink);font-weight:700}
+html.oven #deep #passw.bad{color:#7a1504}
+html.oven :is(#deepx,#langs button,#skins button){color:var(--ink);font-weight:600;background:linear-gradient(#efdfbd,#dcc598);box-shadow:inset 0 1px 0 #fff6e0,0 0 0 1px #6a4a2659,0 2px 4px #1d0c0540}
+html.oven :is(#deepx,#langs button,#skins button):not([aria-selected=true],[aria-checked=true]):hover{background:linear-gradient(#f6e9cb,#e6d2a6)}
+html.oven :is(#langs [aria-selected=true],#skins [aria-checked=true]){background:#1f6d66;color:#fdf0d2}
+html.oven #deep .field{color:var(--ink);background:#fff6e4;box-shadow:inset 0 2px 4px #1d0c0540,inset 0 0 0 1px #6a4a2680}
+html.oven #deep .field:focus{box-shadow:inset 0 0 0 2px #1f6d66}
+html.oven #said{background:#1f6d66;color:#fdf0d2}
 html.oven #tol .dev{background:linear-gradient(#efdfbd,#dcc598);box-shadow:inset 0 1px 0 #fff6e0,0 0 0 1px #6a4a2659,0 2px 4px #1d0c0540;border-radius:14px}
 html.oven #tol .dev:is(:hover,:focus-visible){background:linear-gradient(#f6e9cb,#e6d2a6)}
 html.oven #tol .dev:focus-visible{outline-color:#1f6d66;border-radius:14px}
 html.oven #tol .dev:not(.on) .dk{background:#5a3c2018}
-html.oven #land :focus-visible:not(input){outline-color:#1f6d66}
-@media (max-height:565px){html.oven #digits{inset:32px 0}}
-@media (max-height:493px){html.oven #top{--h:25px;--qr:122px;padding-bottom:22px}html.oven #pc.told #top{--qr:86px}html.oven #digits{inset:22px 0}}
-@media (max-height:455px){html.oven #top{--qr:114px;padding-top:9px;padding-bottom:17px}html.oven #pc.told #top{--qr:80px}}
-@media (max-width:719px){html.oven #show .ov-door{left:-18px}}      /* what a narrow window has to say needs the room next to the door */
+html.oven :is(#land,#deep) :focus-visible:not(input){outline-color:#1f6d66}
+@media (max-height:640px){html.oven #top{--h:31px}html.oven #pc.adds #top{--h:27px}}
+@media (max-height:560px){html.oven #top{--h:26px;padding-bottom:26px}html.oven #pc.adds #top{--h:23px}html.oven #digits{inset:34px 0}}
+@media (max-height:480px){html.oven #top{--h:23px;padding-bottom:19px}}
+@media (max-width:859px){html.oven #show .ov-door{left:-30px}html.oven #pc:is(.on,.added,.asks):not(.adds,.qr,.digits) #say{max-width:330px}}

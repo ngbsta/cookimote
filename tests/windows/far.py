@@ -75,7 +75,7 @@ class Pc:
         with winreg.CreateKey(winreg.HKEY_LOCAL_MACHINE, r'Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments') as k: winreg.SetValueEx(k, os.path.basename(s.exe), 0, winreg.REG_SZ, f'--remote-debugging-port={s.port}')
         s.p = subprocess.Popen([s.exe, *args])
         if args: return s
-        assert until(lambda: visible(find(s.main)), 20), 'no window'; assert until(lambda: s.page('/pc?') and s.page('/pc?').is_visible('#head'), 20), 'nobody can look into the page'; s.g = s.page('/pc?'); return s
+        assert until(lambda: visible(find(s.main)), 20), 'no window'; assert until(lambda: s.page('/pc?') and s.page('/pc?').is_visible('#pc'), 20), 'nobody can look into the page'; s.g = s.page('/pc?'); return s
     known = {}
     def page(s, part):
         """The page with this in its address. It is only looked at: it does not notice."""
@@ -304,7 +304,7 @@ def sign(A, B, h, r):
 
 def looks(A, B, h, r):
     """The sign in all four themes, in another language, with a long name and on a screen of 150 %. Only pictures of it tell whether that is good."""
-    W.PostMessageW(P(find('TwomoteHost')), 0x8003, 0, 0); until(lambda: visible(find('TwomoteWindow')) and B.page('/pc?').is_visible('#head'), 15); g = B.page('/pc?'); id = g.evaluate("st.devices.find(d => d.pc).id"); at_ = 200, 700
+    W.PostMessageW(P(find('TwomoteHost')), 0x8003, 0, 0); until(lambda: visible(find('TwomoteWindow')) and B.page('/pc?').is_visible('#pc'), 15); g = B.page('/pc?'); id = g.evaluate("st.devices.find(d => d.pc).id"); at_ = 200, 700
     def take(n): time.sleep(1.2); s = find('TwomoteSign'); W.SetWindowPos(P(s), None, *at_, 0, 0, 0x15); time.sleep(.4); c = rect(s); ImageGrab.grab(bbox=(c[0] - 16, c[1] - 12, c[0] + c[2] + 16, c[1] + c[3] + 16)).save(os.path.join(OUT, 'sign-' + n + '.png')); return c
     wear = lambda k, n='': (g.evaluate("v => tell({ t: 'skin', v })", k), take(k + n))[1]
     a = take('milk'); d = [wear(k) for k in ('oven', 'pixel', 'plain')]; check('every theme has letters of its own', len({a[2], *(x[2] for x in d)}) == 4, (a, d)); g.evaluate("tell({ t: 'lang', v: 'tr' })"); take('plain-tr'); g.evaluate("v => tell({ t: 'rename', id: v[0], v: v[1] })", [id, 'DESKTOP-7K2QF9L Werkstatt der Familie Müller im Erdgeschoss']); take('plain-long'); b = wear('milk', '-long'); check('a long name is cut short', a[2] < b[2] < SCREEN()[0] * .6, (a, b))

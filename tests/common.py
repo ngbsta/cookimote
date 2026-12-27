@@ -97,7 +97,7 @@ class Phone:
     def close(s): s.c.close(); s.b.close() if s.own else None
 # ---- the main window ----
 HOLD="(W=>{window.WebSocket=function(...a){return window.ws=new W(...a)}})(WebSocket)"      # its page keeps the socket to itself
-def window(b,s,h=585,w=720,scale=1,wait=400):
+def window(b,s,h=700,w=900,scale=1,wait=400):
     """The window of the PC, in a browser. What went wrong in it stands in its `errors`."""
     g=b.new_page(viewport=dict(width=w,height=h),device_scale_factor=scale); g.errors=[]; g.on('pageerror',lambda e:g.errors.append(str(e))); g.add_init_script(HOLD)
     g.goto(s.base+'/pc?t='+s.info['pc']); g.wait_for_timeout(wait); return g

@@ -30,12 +30,12 @@ with sync_playwright() as pw:
         p=phone(); p.g.route(re.compile(r'/thumb\?'),lambda r:r.fulfill(path=F)); photo=os.path.join(T,'IMG_2041.jpg'); open(photo,'wb').write(bytes(3_400_000)); s.get('/test/send?j='+urllib.parse.quote(json.dumps([photo]))); p.until("noteE.classList.contains('open')"); knock=shot(p,'knock',900,0); p.close(); s.stop()
     # the window on the PC: who is connected, the files, and the row of another PC
     with Server(2821) as s:
-        g=b.new_page(viewport=dict(width=720,height=585),device_scale_factor=3); g.add_init_script(HOLD); g.goto(s.base+'/pc?t='+s.info['pc']); g.add_style_tag(content='#head{animation:none!important}'); g.wait_for_timeout(900)
+        g=b.new_page(viewport=dict(width=900,height=700),device_scale_factor=3); g.add_init_script(HOLD); g.goto(s.base+'/pc?t='+s.info['pc']); g.add_style_tag(content='#head{animation:none!important}'); g.wait_for_timeout(900)
         g.evaluate("""(()=>{ws.onmessage=null;const ago=h=>Date.now()-h*36e5,D=(id,name,o)=>({id,name,tablet:false,on:false,pc:false,seen:ago(3),...o});
             st.devices=[D('a','iPhone',{on:true}),D('b','iPad',{tablet:true,on:true}),D('c','Workshop',{pc:true}),D('d','Laptop',{pc:true,seen:ago(50)})];st.phones=[{id:'a',name:'iPhone',ms:4,live:false},{id:'b',name:'iPad',ms:6,live:true}];
             const f=(id,name,s,p)=>({id,at:Date.now()-60000*id,to:id===2?'iPad':'iPhone',on:true,n:1,name,s,p,size:4e6});st.row=true;st.tip='shift';st.sends=[f(1,'IMG_2041.jpg','wait',0),f(2,'Beyond the Far Hills.mkv','go',.42),f(4,'Tickets.pdf','there',1)];st.came=[{id:'x',name:'IMG_4127.jpg',from:'iPhone',at:Date.now()-240000}];render();devices.said('c','here');document.activeElement.blur()})()"""); g.wait_for_timeout(2300)
-        g.screenshot(path=T+'/window.png'); save(round_(T+'/window.png',720,10),'window',1080); g.click('#t-files'); g.evaluate('document.activeElement.blur()'); g.wait_for_timeout(700); g.screenshot(path=T+'/sent.png')
-        w,k=round_(T+'/sent.png',720,10),knock; h=1500; k=k.resize((round(k.width*h/k.height),h),Image.LANCZOS); w=w.resize((1400,round(w.height*1400/w.width)),Image.LANCZOS); o=Image.new('RGBA',(k.width+90+w.width,h),(0,0,0,0)); o.paste(k,(0,0)); o.paste(w,(k.width+90,(h-w.height)//2)); save(o,'files',1400); g.close()
+        g.screenshot(path=T+'/window.png'); save(round_(T+'/window.png',900,10),'window',1080); g.click('#t-files'); g.evaluate('document.activeElement.blur()'); g.wait_for_timeout(700); g.screenshot(path=T+'/sent.png')
+        w,k=round_(T+'/sent.png',900,10),knock; h=1500; k=k.resize((round(k.width*h/k.height),h),Image.LANCZOS); w=w.resize((1400,round(w.height*1400/w.width)),Image.LANCZOS); o=Image.new('RGBA',(k.width+90+w.width,h),(0,0,0,0)); o.paste(k,(0,0)); o.paste(w,(k.width+90,(h-w.height)//2)); save(o,'files',1400); g.close()
     b.close()
     # one PC on the screen of another
     w=Two(pw,names=('Workshop','Office'),env={'COOKIMOTE_DESK':D}); w.pair(); w.A.s.set(anim=0); r=w.B.connect('Workshop',(1120,674),2); r.wait_for_timeout(1500); r.screenshot(path=T+'/far.png'); save(round_(T+'/far.png',1120,10),'far',1400); w.end()

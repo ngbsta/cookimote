@@ -1,34 +1,36 @@
 /* ---- Pixel in the window on the PC: the town at night above, the cabinet below ---- */
 html.pixel #pc{--hair:#3b2877}
-html.pixel body :is(#pc button,#pc span,#pc p,#pc b,#pc small,#pc time,#pc div,#pc input){font-size:var(--f1);line-height:20px;font-weight:400;letter-spacing:0}
+html.pixel body :is(#pc button,#pc span,#pc p,#pc b,#pc small,#pc time,#pc div,#pc dt,#pc h3,#pc label,#pc input){font-size:var(--f1);line-height:20px;font-weight:400;letter-spacing:0}
 html.pixel #hz{display:none}
 html.pixel #px-sky{z-index:0}
-html.pixel #top{padding-bottom:34px;--h:calc(var(--f)*17)}
-html.pixel #pc.asks #top{--h:calc(var(--f)*14.8)}
+html.pixel #top{padding-bottom:40px;--h:calc(var(--f)*22)}
+html.pixel #pc.asks #top{--h:calc(var(--f)*17)}
+html.pixel #pc.adds #top{--h:calc(var(--f)*18)}
 html.pixel #pc.asks #top:has(h1.long){--h:var(--f2)}
-html.pixel #say h1{font-family:"Jersey 20","Jersey 15",system-ui,sans-serif;font-weight:400;line-height:1.06;letter-spacing:0;color:#ffe08a;text-shadow:2px 2px 0 #120a28}
+html.pixel :is(#say h1,#add h2,#deep h2){font-family:"Jersey 20","Jersey 15",system-ui,sans-serif;font-weight:400;line-height:1.06;letter-spacing:0;color:#ffe08a;text-shadow:2px 2px 0 #120a28}
 html.pixel #pc.on #head{animation:none}
-html.pixel #pc :is(#sub,#sub *,.how span,#addw.calm,#dig6){color:#e9dffb;text-shadow:1px 1px 0 #120a28,0 1px 0 #120a28}
-html.pixel #pc .how b{color:var(--milk);text-shadow:1px 1px 0 #120a28,0 1px 0 #120a28}
-html.pixel .how{margin-top:calc(9px*var(--k))}
-html.pixel #top.tight .how b{display:none}      /* the letters here have one size only, so there is one line less */
+html.pixel #pc :is(#sub,#sub *){color:#e9dffb;text-shadow:1px 1px 0 #120a28,0 1px 0 #120a28}
+/* the cards: boards that hang over the town */
+html.pixel .card{border-radius:0;box-shadow:none;background:linear-gradient(#1d1140 0 0) var(--u) var(--u)/calc(100% - var(--u2)) calc(100% - var(--u2)) no-repeat,linear-gradient(#5a42a4 0 0) var(--u) 0/calc(100% - var(--u2)) 100% no-repeat,linear-gradient(#5a42a4 0 0) 0 var(--u)/100% calc(100% - var(--u2)) no-repeat}
+html.pixel #pc .card h3{margin-bottom:calc(9px*var(--k));font:400 var(--f2)/28px "Jersey 15","Jersey 10",system-ui,sans-serif;color:#ffe08a}
+html.pixel #pc :is(.card p,#ways dt){color:#e9dffb}
+html.pixel #pc #ways b.n{font:400 calc(var(--f)*18)/36px "Jersey 15","Jersey 10",monospace;letter-spacing:1px;color:#ffe08a}
+html.pixel .ic{border-radius:0}
+html.pixel .ic:is(:hover,[aria-pressed=true]){background:#4a3390}
 html.pixel #alert{border-radius:0;color:#ffe3e8;background:linear-gradient(#5a1c3c 0 0) var(--u) var(--u)/calc(100% - var(--u2)) calc(100% - var(--u2)) no-repeat,linear-gradient(#e2566f 0 0) var(--u) 0/calc(100% - var(--u2)) 100% no-repeat,linear-gradient(#e2566f 0 0) 0 var(--u)/100% calc(100% - var(--u2)) no-repeat}
 html.pixel #alert.calm{background:linear-gradient(#2a1a50 0 0) var(--u) var(--u)/calc(100% - var(--u2)) calc(100% - var(--u2)) no-repeat,linear-gradient(#ffc35f 0 0) var(--u) 0/calc(100% - var(--u2)) 100% no-repeat,linear-gradient(#ffc35f 0 0) 0 var(--u)/100% calc(100% - var(--u2)) no-repeat}
 html.pixel #alert .btn{min-height:36px}
-html.pixel #pc #kod{height:40px;border-radius:0;background:#0d0820;box-shadow:inset 0 0 0 var(--u) #7d60d4;font:400 var(--f2)/28px "Jersey 15","Jersey 10",monospace;letter-spacing:3px;color:#ffe08a}
-html.pixel #pc #kod:focus{box-shadow:inset 0 0 0 var(--u) #ffe08a}
-html.pixel #pc #addw:not(.calm){color:#ffc2cc;text-shadow:1px 1px 0 #120a28,0 1px 0 #120a28}
+html.pixel #pc .field{border-radius:0;background:#0d0820;box-shadow:inset 0 0 0 var(--u) #7d60d4;font:400 var(--f1)/20px "Jersey 10",system-ui,sans-serif;color:#ffe08a}
+html.pixel #pc .field:focus{box-shadow:inset 0 0 0 var(--u) #ffe08a}
+html.pixel #pc :is(#addw,#passw).bad{color:#ffc2cc}
 /* the code is a hoarding over the street */
 html.pixel #moon{display:none}
-html.pixel #qr>div{padding:calc(var(--u)*7);border-radius:0;background:linear-gradient(#fff4dc 0 0) var(--u3) var(--u3)/calc(100% - var(--u6)) calc(100% - var(--u6)) no-repeat,linear-gradient(#3a2c5c 0 0) var(--u) var(--u)/calc(100% - var(--u2)) calc(100% - var(--u2)) no-repeat,linear-gradient(#120a28 0 0) var(--u) 0/calc(100% - var(--u2)) 100% no-repeat,linear-gradient(#120a28 0 0) 0 var(--u)/100% calc(100% - var(--u2)) no-repeat}
-html.pixel :is(#qr>div,#digits)::before,html.pixel :is(#qr>div,#digits)::after{content:"";position:absolute;left:calc(var(--u)*4);right:calc(var(--u)*4);height:var(--u);top:var(--u);background:repeating-linear-gradient(90deg,#ffe9b0 0 var(--u),#0000 0 calc(var(--u)*4),#ff9f5a 0 calc(var(--u)*5),#0000 0 calc(var(--u)*8))}
-html.pixel :is(#qr>div,#digits)::after{top:auto;bottom:var(--u)}
-html.pixel #qr path{fill:#1b1030}
-html.pixel #qr .ck{background:#fff4dc}
-/* over the roofs nobody could read anything */
-html.pixel #dig6{min-height:28px;padding:0 9px;background:#120a28e0}html.pixel #dig6:empty{background:none}
-html.pixel #addw:not(:empty){width:fit-content;margin-left:30px;padding:2px 7px;background:#120a28e0}
-html.pixel #pc #dig6 b{font:400 var(--f2)/28px "Jersey 15","Jersey 10",monospace;letter-spacing:3px;color:#ffe08a}
+html.pixel .qrc>div{padding:calc(var(--u)*7);border-radius:0;background:linear-gradient(#fff4dc 0 0) var(--u3) var(--u3)/calc(100% - var(--u6)) calc(100% - var(--u6)) no-repeat,linear-gradient(#3a2c5c 0 0) var(--u) var(--u)/calc(100% - var(--u2)) calc(100% - var(--u2)) no-repeat,linear-gradient(#120a28 0 0) var(--u) 0/calc(100% - var(--u2)) 100% no-repeat,linear-gradient(#120a28 0 0) 0 var(--u)/100% calc(100% - var(--u2)) no-repeat}
+html.pixel :is(.qrc>div,#digits)::before,html.pixel :is(.qrc>div,#digits)::after{content:"";position:absolute;left:calc(var(--u)*4);right:calc(var(--u)*4);height:var(--u);top:var(--u);background:repeating-linear-gradient(90deg,#ffe9b0 0 var(--u),#0000 0 calc(var(--u)*4),#ff9f5a 0 calc(var(--u)*5),#0000 0 calc(var(--u)*8))}
+html.pixel :is(.qrc>div,#digits)::after{top:auto;bottom:var(--u)}
+html.pixel .qrc path{fill:#1b1030}
+html.pixel .qrc .ck{background:#fff4dc}
+html.pixel #mine .qrc>div{padding:calc(var(--u)*5);border-radius:0}
 html.pixel #digits{inset:50px 0 44px;padding:calc(var(--u)*4);background:linear-gradient(#0d0820 0 0) var(--u3) var(--u3)/calc(100% - var(--u6)) calc(100% - var(--u6)) no-repeat,linear-gradient(#3a2c5c 0 0) var(--u) var(--u)/calc(100% - var(--u2)) calc(100% - var(--u2)) no-repeat,linear-gradient(#120a28 0 0) var(--u) 0/calc(100% - var(--u2)) 100% no-repeat,linear-gradient(#120a28 0 0) 0 var(--u)/100% calc(100% - var(--u2)) no-repeat}
 html.pixel #pc #dig{font:400 calc(var(--f3)*2)/72px "Jersey 20","Jersey 15",monospace;letter-spacing:6px;margin-right:-6px;color:#ffe08a;text-shadow:4px 4px 0 #120a28}
 /* the cabinet. Lines are dotted, corners step */
@@ -38,8 +40,16 @@ html.pixel #pc #tabs [role=tab]{font:400 var(--f2)/28px "Jersey 15","Jersey 10",
 html.pixel #pc #tabs [role=tab]:hover{color:var(--milk)}
 html.pixel #pc #tabs [aria-selected=true]{color:#ffe08a}
 html.pixel #tabs [aria-selected=true]::after{height:var(--u2);border-radius:0;background:#ffc35f}
-html.pixel #skins i{border-radius:0}
-html.pixel .dl,html.pixel :is(#log,#skins){scrollbar-color:#7d60d4 transparent}
+/* what takes the whole window is the cabinet, with nothing over it */
+html.pixel #deep{background:#1a0f36}
+html.pixel #deep h2{font-size:calc(var(--f)*18)}
+html.pixel #deepx,html.pixel :is(#langs,#skins) button{--fc:#33215f;--hi:#5a42a4;border-radius:0;background:linear-gradient(var(--fc) 0 0) var(--u) var(--u)/calc(100% - var(--u2)) calc(100% - var(--u2)) no-repeat,linear-gradient(var(--hi) 0 0) var(--u) 0/calc(100% - var(--u2)) 100% no-repeat,linear-gradient(var(--hi) 0 0) 0 var(--u)/100% calc(100% - var(--u2)) no-repeat}
+html.pixel #deepx:hover,html.pixel :is(#langs,#skins) button:not([aria-selected=true],[aria-checked=true]):hover{--fc:#4a3390}
+html.pixel #langs [aria-selected=true],html.pixel #skins [aria-checked=true]{--fc:#ffc35f;--hi:#ffeab8;color:#1d1140}
+html.pixel #skins img{border-radius:0;box-shadow:none}
+html.pixel #pass .r{border-bottom:0}
+html.pixel #said{border-radius:0;background:#ffc35f;color:#1d1140}
+html.pixel .dl,html.pixel :is(#log,#deep>div){scrollbar-color:#7d60d4 transparent}
 html.pixel .dev .dk{border-radius:0;background:linear-gradient(#2f1f63 0 0) 50%/calc(100% - var(--u2)) 100% no-repeat,linear-gradient(#2f1f63 0 0) 50%/100% calc(100% - var(--u2)) no-repeat;color:var(--moon)}
 html.pixel .dev.on .dk{background:linear-gradient(#ffc35f 0 0) 50%/calc(100% - var(--u2)) 100% no-repeat,linear-gradient(#ffc35f 0 0) 50%/100% calc(100% - var(--u2)) no-repeat;color:#1d1140}
 html.pixel .dn input{border-radius:0;background:#0f0822;box-shadow:inset 0 0 0 var(--u) #ffe08a}
@@ -49,12 +59,11 @@ html.pixel .dev.new{animation-timing-function:steps(4)}
 html.pixel #tol .dev{--fc:#33215f;--hi:#5a42a4;border-radius:0;background:linear-gradient(var(--fc) 0 0) var(--u) var(--u)/calc(100% - var(--u2)) calc(100% - var(--u2)) no-repeat,linear-gradient(var(--hi) 0 0) var(--u) 0/calc(100% - var(--u2)) 100% no-repeat,linear-gradient(var(--hi) 0 0) 0 var(--u)/100% calc(100% - var(--u2)) no-repeat}
 html.pixel #tol .dev:hover{--fc:#4a3390}
 html.pixel #tol .dev:focus-visible{--fc:#4a3390;--hi:#ffc35f;outline:0;border-radius:0}
-html.pixel #langs button{border-radius:0}
-html.pixel #langs [aria-selected=true]{background:#ffc35f;color:#1d1140}
 html.pixel #pc #log div{grid-template-columns:50px minmax(0,1fr)}
 html.pixel #pc :is(#log time,#ver){color:var(--far)}
 html.pixel #pc #log .bad :is(span,time){color:var(--warn)}
 /* the answer that lets somebody in stands out from the one that does not */
 html.pixel body #pc :is(#yes,.btn.main){--fc:#ffc35f;--hi:#ffeab8;--lo:#c9793a;color:#120a28}
 html.pixel body #pc :is(#yes,.btn.main):hover{--fc:#ffd184}
-@media (max-height:493px){html.pixel body .lk{height:30px}html.pixel #digits{inset:34px 0 30px}html.pixel #top{padding-bottom:24px}html.pixel #pc.told #top{padding-bottom:16px}}
+@media (max-height:640px){html.pixel #top{--h:calc(var(--f)*17);padding-bottom:28px}html.pixel #pc.adds #top{--h:calc(var(--f)*14.8)}html.pixel #pc .card h3{line-height:22px}}
+@media (max-height:560px){html.pixel body #pc .lk{height:32px}html.pixel #digits{inset:34px 0 30px}html.pixel #top{--h:calc(var(--f)*14.8);padding-bottom:22px}html.pixel #pc.told #top{padding-bottom:16px}}

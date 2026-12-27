@@ -13,7 +13,7 @@ class Pc:
         s.s = s.two.net.pc(s.port, at=s.at, ip=s.ip, home=home, on=on, **s.k); s.s.set(name=s.name); s.home = s.s.home; s.g = s.window()
     def window(s, page=None, **q):
         """Opens a window of the program, or another one."""
-        g = s.b.new_page(viewport=dict(width=720, height=585), device_scale_factor=1); g.errors = []
+        g = s.b.new_page(viewport=dict(width=900, height=700), device_scale_factor=1); g.errors = []
         g.on('pageerror', lambda e: g.errors.append(str(e))); g.add_init_script(HOLD)
         g.goto(f'http://127.0.0.1:{s.port}/pc?t={s.s.info["pc"]}'); g.wait_for_timeout(400); return g
     def off(s, keep=True):
@@ -30,11 +30,13 @@ class Pc:
         while True:
             ok = s.s.until(lambda st: st['code'] and st['code']['d'], 8); assert ok, s.st.get('code'); d = s.st['code']['d']; time.sleep(1.2)
             if (s.st['code'] or {}).get('d') == d: return d
-    def says(s): return s.g.inner_text('#addw').replace('\u2060', '')
+    def says(s):
+        """What stands below the field: nothing, if it is only what always stands there."""
+        return '' if not s.g.evaluate("adding.busy()") else s.g.inner_text('#addw').replace('\u2060', '')
     def types(s, d):
         if not s.g.is_visible('#kod'): s.g.click('#addb')
         s.g.fill('#kod', ''); s.g.locator('#kod').press_sequentially(d)
-    def head(s): return s.g.inner_text('#head').replace('\u00a0', ' ')
+    def head(s): return s.g.inner_text('#addh' if s.g.is_visible('#add') else '#head').replace('\u00a0', ' ')
     def rows(s):
         """Name and what is said about it, for every device on the list."""
         return s.g.evaluate("[...document.querySelectorAll('#devs .dev')].map(e=>[e.querySelector('b')?e.querySelector('b').textContent:'',[...e.querySelectorAll('.dn span')].map(x=>x.textContent).join(' | ')])")
@@ -75,8 +77,9 @@ def word(r):
     """What stands in the middle of a window with another PC's screen: title, text and button. None while there is only the picture."""
     return r.evaluate("$('word').hidden ? null : ['wordt','wordb','worda'].map(i => $(i).hidden ? '' : $(i).textContent.replace(/\u2060/g, ''))")
 class Two:
-    def __init__(s, pw, home=True, hub={}, names=('OFFICE-PC', 'DEPOT-PC'), on=True, env=None, **net):
-        s.old = []; s.pw = pw; s.net = Net(**net); s.hub = s.net.hub(**hub) if on else None; s.door = s.net.door()
+    """`numbers`: the service gives each of them a number. Without that they show six digits, which is the shorter way to a pair for tests that are about something else."""
+    def __init__(s, pw, home=True, numbers=False, hub={}, names=('OFFICE-PC', 'DEPOT-PC'), on=True, env=None, **net):
+        s.old = []; s.pw = pw; s.net = Net(**net); os.environ['NUMBERS'] = '1' if numbers else '0'; s.hub = s.net.hub(**hub) if on else None; del os.environ['NUMBERS']; s.door = s.net.door()
         if home: s.net.go('home')
         time.sleep(.5)
         s.A = Pc(s, names[0], 'ck-pc', '192.168.1.10', 2770, on=on, env=env or {}); s.B = Pc(s, names[1], 'ck-phone', '192.168.1.20' if home else '10.0.0.10', 2772, on=on, env=env or {})

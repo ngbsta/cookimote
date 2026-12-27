@@ -21,11 +21,12 @@ def both_ways(pw,c):
         for f in every: f(MARK)
         look=lambda: [f("[SKIN,THEMES.map(k=>k.id).filter(k=>document.documentElement.classList.contains(k))].join()") for f in every]; all_=lambda n: look()==[f'{n},{n}']*3
         c('starts in Milk',all_('milk') and kept(s) in (None,'milk'),look())
-        for n in ('oven','pixel','milk','pixel'): g.click('#worn'); g.click(f'#skins [data-look={n}]'); t=until(lambda:all_(n)); c(f'window chooses {n}: both phones wear it at once',t is not None and t<.7,(t,look()))
+        g.click('#worn')
+        for n in ('oven','pixel','milk','pixel'): g.click(f'#skins [data-look={n}]'); t=until(lambda:all_(n)); c(f'window chooses {n}: both phones wear it at once',t is not None and t<.7,(t,look()))
         c('kept by the PC',kept(s)=='pixel',kept(s))
         A.ev('settings()'); A.wait(450); A.tap('#worn'); A.wait(300)
         for n in ('milk','oven','pixel','oven'): A.tap(f'#sheetb [data-look={n}]'); t=until(lambda:all_(n)); c(f'phone chooses {n}: window and the other phone wear it at once',t is not None and t<.7,(t,look()))
-        c('the list stays open and shows the choice',A.ev("app.classList.contains('sheet')") and A.ev("$('sheetb').querySelector('[aria-checked=true]').dataset.look")=='oven' and g.evaluate("document.querySelector('#skins [aria-checked=true]').dataset.look")=='oven'); A.ev('settings()'); B.ev('settings()'); B.wait(300); names=lambda: [g.inner_text('#worn')]+[f("document.querySelector('#sheetb #worn').textContent") for f in (A.ev,B.ev)]; c('and its name, in the language of each',names()==['Oven','Oven','Fırın'],names()); s.wear('milk'); until(lambda:all_('milk')); c('the name changes along',names()==['Milk','Milk','Süt'],names()); s.wear('oven'); until(lambda:all_('oven')); A.ev('closeSheet()'); B.ev('closeSheet()')
+        c('the list stays open and shows the choice',A.ev("app.classList.contains('sheet')") and A.ev("$('sheetb').querySelector('[aria-checked=true]').dataset.look")=='oven' and g.evaluate("document.querySelector('#skins [aria-checked=true]').dataset.look")=='oven'); A.ev('settings()'); B.ev('settings()'); B.wait(300); names=lambda: [g.evaluate("$('worn').textContent")]+[f("document.querySelector('#sheetb #worn').textContent") for f in (A.ev,B.ev)]; c('and its name, in the language of each',names()==['Oven','Oven','Fırın'],names()); s.wear('milk'); until(lambda:all_('milk')); c('the name changes along',names()==['Milk','Milk','Süt'],names()); s.wear('oven'); until(lambda:all_('oven')); A.ev('closeSheet()'); B.ev('closeSheet()')
         R=random.Random(5); bad=[]
         for i in range(14):      # both sides at the same moment
             x,y=R.sample(SKINS,2); js=f"ask({{t:'skin',v:'{y}'}});dress('{y}')"
@@ -88,7 +89,7 @@ def remembers(pw,c):
     for n in ('pixel','oven'):
         s=Server(2772,home=home); c(f'{n} after a restart',s.state.get('skin')==n or until(lambda:s.state.get('skin')==n) is not None,s.state.get('skin'))
         for what,url in (('phone',s.base+'/#k='+s.key),('window',s.base+'/pc?t='+s.info['pc'])):
-            b=pw.chromium.launch(args=['--no-proxy-server','--disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessChecks']); x=b.new_context(viewport=MINI if what=='phone' else dict(width=720,height=585)); x.add_init_script("window.__seen=[];const f=()=>{const e=document.documentElement;if(e)window.__seen.push([e.className,document.body?getComputedStyle(document.body).backgroundColor:'']);if(window.__seen.length<90)requestAnimationFrame(f)};requestAnimationFrame(f)")
+            b=pw.chromium.launch(args=['--no-proxy-server','--disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessChecks']); x=b.new_context(viewport=MINI if what=='phone' else dict(width=900,height=700)); x.add_init_script("window.__seen=[];const f=()=>{const e=document.documentElement;if(e)window.__seen.push([e.className,document.body?getComputedStyle(document.body).backgroundColor:'']);if(window.__seen.length<90)requestAnimationFrame(f)};requestAnimationFrame(f)")
             g=x.new_page(); g.goto(url); g.wait_for_timeout(1700); l=g.evaluate('window.__seen'); milk=[i for i,v in enumerate(l) if n not in v[0].split() or v[1]=='rgb(18, 28, 70)']; c(f'{what} opens in {n}, not one picture in another theme',len(l)>20 and not milk,(len(l),milk[:5],l[:2])); b.close()
         s.wear('oven'); time.sleep(.2); s.p.kill(); s.p.wait()
     shutil.rmtree(home,ignore_errors=True)
@@ -150,7 +151,7 @@ def alike(pw,c):
                 [p.c.close() for p in l.values()]
             c(f'{how}: a page that changed its theme looks as if it had been opened in it, {len(PLACES)} times {len(SKINS)*(len(SKINS)-1)}',not bad,bad)
         def pic(g):
-            g.evaluate("$('log').textContent='';document.querySelector('#qr path').style.opacity=0;$('dig6').style.opacity=0")      # both codes are others every three minutes
+            g.evaluate("$('log').textContent='';document.querySelectorAll('.qrc path').forEach(e=>e.style.opacity=0);$('ways').style.opacity=0")      # both codes are others every three minutes
             return np.asarray(Image.open(io.BytesIO(g.screenshot())).convert('RGB'),int)
         s.set(now=None); bad=[]; want={}; still=lambda: (lambda g:(g.emulate_media(reduced_motion='reduce'),g)[1])(window(b,s))
         for state in ('waiting','connected'):
@@ -199,7 +200,7 @@ def code(pw,c):
     with Server(2774) as s:
         for n in SKINS:
             s.wear(n)
-            for h,z in ((585,1),(585,1.5),(585,2),(460,2)):
+            for h,z in ((700,1),(700,1.5),(700,2),(460,2)):
                 g=window(b,s,h,scale=z); g.wait_for_timeout(500); im=Image.open(io.BytesIO(g.screenshot())); read=lambda v:s.info['link'] in [d().detectAndDecode(v)[0] for d in (cv2.QRCodeDetector,cv2.QRCodeDetectorAruco)]; plain=read(np.asarray(im.convert('RGB'))[...,::-1].copy()); big=im if z>=2 else im.resize((1440,round(1440*im.height/im.width)),Image.LANCZOS); seen=[read(camera(big,k)) for k in range(6)]; c(f'{n}, {h} high at {z:g}x: the code is read, also by a camera',plain and all(seen),(plain,seen)); g.close()
     b.close()
 
@@ -306,8 +307,8 @@ def folders(pw,c):
         for i in range(8): os.mkdir(T+f'more-{i}'); open(T+f'more-{i}/theme.json','w').write(json.dumps({'name':{'en':f'Theme with a longer name {i}'},'place':10+i}))
         for size,safe,how in ((MINI,SAFE,'upright'),(dict(width=812,height=375),SAFEL,'sideways')):
             p=Phone(pw,s,browser=b,scale=1,size=size,safe=safe).on(); p.ev(quiet); p.ev('looks()'); p.wait(500); r=p.ev("(()=>{const l=[...document.querySelectorAll('.look')],b=$('sheetb');b.scrollTop=9999;const e=l[l.length-1].getBoundingClientRect();return [l.length,b.scrollHeight>b.clientHeight,e.top>0&&e.bottom<=innerHeight,l.every(x=>x.scrollWidth<=x.clientWidth&&x.offsetHeight===l[0].offsetHeight)]})()"); p.tap('#sheetb [data-look=more-7]'); t=until(lambda:p.ev('SKIN')=='more-7'); c(f'{len(THEMES)+9} themes, {how}: the list slides and the last one can be chosen',r==[len(THEMES)+9,True,True,True] and t is not None,(r,p.ev('SKIN'))); s.wear('milk'); p.c.close()
-        for h in (585,460):
-            g=window(b,s,h); g.click('#t-set'); g.click('#worn'); g.wait_for_timeout(200); r=g.evaluate("(()=>{const l=[...document.querySelectorAll('#skins .look')],b=$('skins'),q=b.getBoundingClientRect();b.scrollTop=9999;const e=l[l.length-1].getBoundingClientRect();return [l.length,b.scrollHeight>b.clientHeight,q.top>=0&&q.right<=innerWidth&&e.bottom<=q.bottom&&e.top>=q.top,l.every(x=>x.scrollWidth<=x.clientWidth)]})()"); g.keyboard.press('ArrowUp'); [g.keyboard.press('ArrowDown') for _ in range(len(THEMES)+9)]; g.keyboard.press('Enter'); t=until(lambda:g.evaluate('SKIN')=='more-7'); c(f'{len(THEMES)+9} themes in a window {h} high: the list slides, also with the arrow keys',r==[len(THEMES)+9,True,True,True] and t is not None and g.evaluate("$('skins').hidden&&document.activeElement.id")=='worn',(r,g.evaluate('SKIN'))); s.wear('milk'); g.close()
+        for h in (700,460):
+            g=window(b,s,h); g.click('#t-set'); g.click('#worn'); g.wait_for_timeout(200); r=g.evaluate("(()=>{const l=[...document.querySelectorAll('#skins .look')],b=$('skins'),q=b.getBoundingClientRect();b.scrollTop=9999;const e=l[l.length-1].getBoundingClientRect();return [l.length,b.scrollHeight>b.clientHeight,q.top>=0&&q.right<=innerWidth&&e.bottom<=q.bottom&&e.top>=q.top,l.every(x=>x.scrollWidth<=x.clientWidth)]})()"); g.keyboard.press('ArrowUp'); [g.keyboard.press('ArrowDown') for _ in range(len(THEMES)+9)]; g.keyboard.press('Enter'); t=until(lambda:g.evaluate('SKIN')=='more-7'); c(f'{len(THEMES)+9} themes in a window {h} high: the list slides, also with the arrow keys',r==[len(THEMES)+9,True,True,True] and t is not None and g.evaluate("document.activeElement.dataset.look")=='more-7',(r,g.evaluate('SKIN'))); s.wear('milk'); g.close()
         b.close()
     shutil.rmtree(web[:-4],ignore_errors=True); c('and none of these are in what is published',sorted(os.listdir(ROOT+'/web/themes'))==sorted(['README.md',*THEMES]),os.listdir(ROOT+'/web/themes'))
 if __name__=='__main__':

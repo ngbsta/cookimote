@@ -22,7 +22,7 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 pub(super) const HOST: PCWSTR = w!("CookimoteHost");
 const MAIN: PCWSTR = w!("CookimoteWindow");
 /// Size of the page inside the window at 100% scale. Fits a 1080p TV at 150%.
-const SIZE: (i32, i32) = (720, 585);
+const SIZE: (i32, i32) = (900, 700);
 const BUILD: isize = parse(env!("BUILD_ID"));
 
 const M_TRAY: u32 = WM_APP + 1;

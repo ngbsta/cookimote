@@ -9,38 +9,54 @@
     <div id="say">
       <h1 id="head"></h1>
       <p id="sub"></p>
-      <div id="add" hidden>
-        <div class="how"><i data-i="phone 24"></i><p><b data-t="addPhone"></b><span id="addp"></span></p></div>
-        <div class="how"><i data-i="pc 24"></i><p><b data-t="addPc"></b><span data-t="addPcB"></span></p></div>
-        <div id="typed"><input id="kod" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="7" placeholder="000 000" data-a="code"><button class="btn ghost" id="addx" data-t="stop"></button></div>
-        <p id="addw" role="status"></p>
-      </div>
       <div id="acts"><button class="btn" id="addb" data-t="add"></button><button class="btn" id="send" data-t="send"></button></div>
       <div id="answer" hidden><button class="btn main" id="yes"></button><button class="btn ghost" id="no"></button></div>
     </div>
+    <div id="add" hidden>
+      <header><h2 id="addh"></h2><button class="btn ghost" id="addx" data-t="stop"></button></header>
+      <section class="card" id="mine"><h3 data-t="mine"></h3>
+        <div><div class="qrc"></div><dl id="ways"></dl></div>
+        <p id="addp"></p></section>
+      <form class="card" id="other"><h3 data-t="otherPc"></h3>
+        <input id="kod" class="field" inputmode="numeric" autocomplete="off" spellcheck="false">
+        <input id="word" class="field" type="password" autocomplete="off" maxlength="64">
+        <button class="btn main" id="addgo" data-t="addGo"></button>
+        <p id="addw" role="status"></p></form>
+    </div>
     <div id="alert" hidden><span id="alertt"></span><button class="btn" id="alertb"></button></div>
-    <div id="show"><div id="code"><div id="qr"></div><p id="dig6"></p></div><div id="moon" data-c="ckl 226"></div><div id="digits"><b id="dig"></b></div></div>
+    <div id="show"><div id="code"><div class="qrc"></div></div><div id="moon" data-c="ckl 270"></div><div id="digits"><b id="dig"></b></div></div>
     <svg id="hz" viewBox="0 0 720 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30Q360 -24 720 30V34H0Z" fill="#131d45"/><path d="M0 30Q360 -24 720 30" fill="none" stroke="#5c74bb" stroke-width="1.2" opacity=".75" vector-effect="non-scaling-stroke"/></svg>
   </section>
   <section id="land">
     <div id="tabs">
       <div role="tablist"><button role="tab" id="t-devs" data-n="devs" aria-controls="devs"></button><button role="tab" id="t-files" data-n="files" aria-controls="files"></button><button role="tab" id="t-set" data-n="set" aria-controls="set"></button></div>
-      <button class="lk" id="inbox" data-t="folder"></button><button class="lk" id="langx" data-t="back"></button>
+      <button class="lk" id="inbox" data-t="folder"></button>
     </div>
     <div id="devs" class="dl" role="tabpanel" aria-labelledby="t-devs"></div>
     <div id="files" class="dl" role="tabpanel" aria-labelledby="t-files"></div>
     <div id="set" role="tabpanel" aria-labelledby="t-set">
       <div id="rows">
         <div class="r"><span id="l-lang" data-t="lang"></span><button class="lk" id="lang" aria-describedby="l-lang"><span></span><i data-i="right 15"></i></button></div>
-        <div class="r"><span id="l-skin" data-t="skin"></span><button class="lk" id="worn" aria-haspopup="true" aria-expanded="false" aria-describedby="l-skin"><span></span><i data-i="down 15"></i></button><div class="pop" id="skins" role="radiogroup" data-a="skin" hidden></div></div>
+        <div class="r"><span id="l-skin" data-t="skin"></span><button class="lk" id="worn" aria-describedby="l-skin"><span></span><i data-i="right 15"></i></button></div>
+        <div class="r"><span id="l-pass" data-t="pass"></span><button class="lk" id="passb" aria-describedby="l-pass"><span></span><i data-i="right 15"></i></button></div>
         <div class="r"><span data-t="auto"></span><button class="sw" id="auto" role="switch" data-a="auto"></button></div>
         <div class="r"><span data-t="row"></span><button class="sw" id="menu" role="switch" data-a="row"></button></div>
       </div>
       <div id="past"><div id="log" tabindex="0" data-a="log"></div><p id="ver"></p></div>
     </div>
-    <div id="langs" class="dl" role="listbox" data-a="lang"></div>
     <div id="tod" role="group" data-a="to"><div id="tol" class="dl"></div></div>
   </section>
+  <!-- what takes the whole window for a while. One of them is open at a time, see deep.js -->
+  <section id="deep" hidden><header><button id="deepx" data-a="back"><i data-i="left 24"></i></button><h2 id="deeph" tabindex="-1"></h2></header>
+    <div id="langs" role="listbox" data-a="lang"></div>
+    <div id="skins"><p data-t="skinB"></p><div role="radiogroup" data-a="skin"></div></div>
+    <div id="pass">
+      <div class="r"><span id="l-by"><b data-t="passBy"></b><small data-t="passByB"></small></span><button class="sw" id="passon" role="switch" data-a="passBy"></button></div>
+      <form id="passf"><label for="passi" data-t="pass"></label><div><input id="passi" class="field" autocomplete="off" spellcheck="false" maxlength="64"><button type="button" class="btn" id="passr" data-t="passNew"></button></div>
+        <p id="passw" role="status"></p><button class="btn main" data-t="save"></button><p data-t="passB"></p></form>
+    </div>
+  </section>
+  <p id="said" role="status" hidden></p>
   <div id="dropz" hidden><div><i data-i="phonein 46"></i><b data-t="drop"></b></div></div>
 </div>
 <script>/*JS*/</script>

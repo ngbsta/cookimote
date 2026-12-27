@@ -118,7 +118,7 @@ fn own(html: String, css: &[String], js: &[String], start: String, part: &str, t
 pub fn pc() -> Arc<Page> {
     kept("window", |t| {
         let css = [web!("base.css"), web!("own/own.css"), web!("window/window.css"), web!("theme.css")];
-        let js = [vec![web!("shared.js"), web!("words.js"), web!("store.js"), web!("theme.js")], core(), vec![web!("window/add.js"), web!("window/devices.js"), web!("window/files.js"), web!("window/settings.js"), web!("own/drop.js")]].concat();
+        let js = [vec![web!("shared.js"), web!("words.js"), web!("store.js"), web!("theme.js")], core(), vec![web!("window/deep.js"), web!("window/add.js"), web!("window/devices.js"), web!("window/files.js"), web!("window/settings.js"), web!("own/drop.js")]].concat();
         own(web!("window/window.html"), &css, &js, web!("window/window.js"), "window", t)
     })
 }
@@ -148,6 +148,7 @@ pub fn theme(path: &str) -> Option<(&'static str, Vec<u8>)> {
     let t = themes::all().into_iter().find(|t| t.id == id)?;
     Some(match what.strip_prefix("pics/") {
         Some(n) => ("image/webp", t.picture(n)?.to_vec()),
+        None if what == "preview.webp" => ("image/webp", t.preview()?),
         None if matches!(what, "phone" | "window" | "remote") => ("application/json", t.pack(what)),
         None => return None,
     })

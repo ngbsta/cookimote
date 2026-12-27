@@ -2,40 +2,27 @@
 const settings = (() => {
   const BAD = /wrong|failed|^late|full|no-name|no-webview|gdi|fault|far-(none|strict|unsafe)/;
   const FILES = /^(file$|send-|clip-)/;      // these stand in the list of files
-  let open = false;                         // the list of languages takes the place of the tab
 
-  function langs(on) {
-    if (on === open) return;
-    open = on;
-    render();
-    if (on) ($$('[aria-selected=true]', $('langs'))[0] || $('langs')).focus({ preventScroll: true }); else if (tab === 'set') $('lang').focus({ preventScroll: true });
-  }
-  $('langs').innerHTML = `<div>${Object.entries(LANGS).map(([k, l]) => `<button role="option" lang="${k}" data-l="${k}">${esc(l.name)}</button>`).join('')}</div>`;
+  $('langs').innerHTML = `<div>${Object.entries(LANGS).map(([k, l]) => `<button role="option" lang="${k}" data-l="${k}"><span>${esc(l.name)}</span>${icon('check', 22)}</button>`).join('')}</div>`;
+  { const n = Object.keys(LANGS).length, e = $('langs').firstElementChild; e.style.setProperty('--n3', Math.ceil(n / 3)); e.style.setProperty('--n2', Math.ceil(n / 2)); }
   $('langs').onclick = e => {
     const b = e.target.closest('[data-l]');
-    if (b) { tell({ t: 'lang', v: b.dataset.l }); langs(false); }
+    if (b) { tell({ t: 'lang', v: b.dataset.l }); deep.close(); }
   };
-  $('lang').onclick = () => langs(true);
-  $('langx').onclick = () => langs(false);
+  const chosen = (e, a) => () => $$(`[aria-${a}=true]`, e)[0];
+  $('lang').onclick = () => deep.open('langs', chosen($('langs'), 'selected'));
+  $('worn').onclick = () => deep.open('skins', chosen($('skins'), 'checked'));
   /* They stand in columns, from top to bottom. */
   $('langs').addEventListener('keydown', e => {
     const all = $$('button', $('langs')), i = all.indexOf(document.activeElement), high = all.filter(b => b.offsetLeft === all[0].offsetLeft).length;
     const n = { ArrowDown: 1, ArrowUp: -1, ArrowRight: high, ArrowLeft: -high }[e.key];
     if (n && i >= 0) { e.preventDefault(); (all[i + n] || all[i]).focus(); }
   });
-
-  /* The list of themes opens above its button and closes with a choice, Esc or a click anywhere else. */
-  function skins(on) {
-    $('skins').hidden = !on;
-    $('worn').setAttribute('aria-expanded', on);
-    if (!on) return;
-    const now = $$('[aria-checked=true]', $('skins'))[0];
-    now.scrollIntoView({ block: 'nearest' });
-    now.focus();
-  }
-  $('worn').onclick = () => skins($('skins').hidden);
-  addEventListener('pointerdown', e => { if (!$('skins').hidden && !e.target.closest('#skins, #worn')) skins(false); });
-  arrows($('skins'), 1);
+  /* The page stays where it is: what somebody has chosen is worn at once, all around it. */
+  const looks = $('skins').lastElementChild;
+  looks.innerHTML = THEMES.map(k => `<button class="look" role="radio" data-look="${k.id}"><span><b></b>${icon('check', 22)}</span><img alt="" src="/theme/${k.id}/preview.webp?v=%BUILD%"></button>`).join('');
+  lookPick(looks, v => tell({ t: 'skin', v }));
+  arrows(looks, 4);
   $('auto').onclick = () => tell({ t: 'auto', v: !st.auto });
   $('menu').onclick = () => tell({ t: 'row', v: !st.row });
 
@@ -45,27 +32,17 @@ const settings = (() => {
   }
   function render() {
     if (!st) return;
-    pc.classList.toggle('langs', open && tab === 'set');
-    if ($('skins').lang !== LANG) {
-      $('skins').lang = LANG;
-      $('skins').innerHTML = lookList('');
-      lookPick($('skins'), v => { tell({ t: 'skin', v }); skins(false); $('worn').focus(); });
-    }
+    $$('button', looks).forEach(b => { b.setAttribute('aria-checked', b.dataset.look === NEXT); b.querySelector('b').textContent = themeName(b.dataset.look); });
     $('lang').firstElementChild.textContent = LANGS[LANG].name;
     $('worn').firstElementChild.textContent = themeName(NEXT);
     $$('button', $('langs')).forEach(b => b.setAttribute('aria-selected', b.dataset.l === LANG));
+    pass.render();
+    deep.draw();
     flip($('auto'), st.auto);
     flip($('menu'), st.row);
     $('menu').parentElement.title = t('tip-' + st.tip);
     fill($('log'), st.log.filter(e => !FILES.test(e.id)).map(entry).join(''));
     $('ver').textContent = t('ver', '%VER%', '%NUMBER%');
   }
-  return {
-    render, langs,
-    close() {
-      if (!$('skins').hidden) { skins(false); $('worn').focus(); return true; }
-      if (open) { langs(false); return true; }
-      return false;
-    },
-  };
+  return { render };
 })();

@@ -89,21 +89,35 @@ def home(pw):
 def pcs(pw):
     """One PC adds another one by number and password."""
     for home in (False, True):
-        w = Two(pw, home=home); A, B = w.A, w.B; n = number(A.s); password(A.s, v=WORD); asks = lambda p: p.g.evaluate("(()=>{const q=question();return q?[q.head,q.sub,q.n||'']:null})()"); name = 'in one house' if home else 'in two houses'
-        B.g.evaluate("([n,p])=>{adding.begin(n,p);return 0}", [n, WORD])
+        w = Two(pw, home=home, numbers=True); A, B = w.A, w.B; n = number(A.s); password(A.s, v=WORD); asks = lambda p: p.g.evaluate("(()=>{const q=question();return q?[q.head,q.sub,q.n||'']:null})()"); name = 'in one house' if home else 'in two houses'
+        says = lambda: B.g.inner_text('#addw'); shown = A.g.inner_text('#ways b.n').replace(' ', '')
+        if home:
+            c('the window shows the number, and the password only when somebody asks', shown == n and WORD not in A.g.inner_text('#add'), shown); A.g.click('[data-w=eye]'); c('  … then it does', until(lambda: WORD in A.g.inner_text('#ways')), A.g.inner_text('#ways')); A.g.click('[data-w=eye]'); c('  … and hides it again', until(lambda: WORD not in A.g.inner_text('#ways')))
+            B.g.click('#addgo'); c('nothing typed: it says what is missing', 'nine-digit' in says(), says()); B.g.fill('#kod', number(B.s)); B.g.click('#addgo'); c('its own number: it says so', 'this computer' in says(), says())
+            B.g.fill('#kod', n); B.g.click('#addgo'); c('no password: it says so', 'password' in says(), says()); B.g.fill('#word', 'wrong wrong wrong'); B.g.keyboard.press('Enter'); c('a wrong password: it says so, and the number stays', until(lambda: 'incorrect' in says(), 12) and B.g.input_value('#kod').replace(' ', '') == n, says()); until(lambda: B.g.is_enabled('#word'), 70)
+        B.g.fill('#kod', n); B.g.fill('#word', WORD); B.g.click('#addgo')
         c(f'{name}: whoever typed can come, and nobody was asked anywhere', until(lambda: A.pcs() and B.pcs(), 12) and asks(A) is None and asks(B) is None, (B.says(), A.st['remote'])); c('  … not the other way round', B.pcs()[0]['to'] and not B.pcs()[0]['by'] and A.pcs()[0]['by'] and not A.pcs()[0]['to'], (A.pcs(), B.pcs()))
         c('  … the one that was added by its password says so', until(lambda: came(A.s) == [['DEPOT-PC']], 4), A.st['log'][:3])
         c('  … and it is found', until(lambda: B.rows()[0] == ['OFFICE-PC', 'Online'], 10), B.rows())
         password(A.s, v='ein ganz anderes Wort'); time.sleep(1); r = B.connect('OFFICE-PC'); c('  … also after the password was changed', until(lambda: r.evaluate('live'), 8)); r.close(); c('no errors in the windows', not w.errors(), w.errors()[:3]); w.end()
 
+def window(pw):
+    """The page with the password, in the window."""
+    w = Two(pw, numbers=True); A = w.A; g = A.g; number(A.s); kept = lambda: password(A.s, do='show')['v']; says = lambda: g.inner_text('#passw')
+    g.click('[data-w=pen]'); until(lambda: g.input_value('#passi')); was = kept(); c('the page shows the password there is', g.input_value('#passi') == was, was)
+    g.fill('#passi', 'kurz'); g.keyboard.press('Enter'); c('a short one is refused', until(lambda: 'at least 10' in says()) and kept() == was, says()); g.fill('#passi', '1234567890'); g.click('#passf .main'); c('one that is easy to guess too', until(lambda: 'easy to guess' in says()) and kept() == was, says())
+    g.click('#passr'); c('a random one: it is only good once it is saved', until(lambda: g.input_value('#passi') not in ('1234567890', '')) and kept() == was and 'Save' in says(), says()); new = g.input_value('#passi'); g.click('#passf .main'); c('saved', until(lambda: kept() == new) and until(lambda: g.is_hidden('#deep')) and g.is_visible('#said'), kept())
+    g.click('[data-w=pen]'); g.click('#passon'); c('switched off: nothing to type, and the card says so', until(lambda: g.is_hidden('#passf')) and A.st['off'], A.st.get('off')); g.keyboard.press('Escape'); c('  … that only the QR code is left', 'QR code' in g.inner_text('#addp') and 'Off' in g.inner_text('#ways') and g.locator('[data-w=eye]').count() == 0, g.inner_text('#add'))
+    g.click('[data-w=pen]'); g.click('#passon'); c('and on again, with the same one', until(lambda: g.is_visible('#passf')) and kept() == new); c('no errors in the windows', not w.errors(), w.errors()[:3]); w.end()
+
 def stays(pw):
     """The number stays the same, and without a service that gives numbers everything is as before."""
-    w = Two(pw); A, B = w.A, w.B; n, m = number(A.s), number(B.s); c('two PCs have two numbers', n != m); pw_ = password(A.s, do='show')['v']; A.off(); A.on_again(); c('after a restart it is the same one', number(A.s) == n and password(A.s, do='show')['v'] == pw_, number(A.s)); w.end()
+    w = Two(pw, numbers=True); A, B = w.A, w.B; n, m = number(A.s), number(B.s); c('two PCs have two numbers', n != m); pw_ = password(A.s, do='show')['v']; A.off(); A.on_again(); c('after a restart it is the same one', number(A.s) == n and password(A.s, do='show')['v'] == pw_, number(A.s)); w.end()
     old = '/tmp/ck-old-worker.js'; open(old, 'w').write(subprocess.run(['git', '-C', ROOT, 'show', 'origin/main:signal/worker.js'], capture_output=True, text=True, check=True).stdout); os.environ['WORKER'] = old
     try: w = Two(pw); A, B = w.A, w.B; time.sleep(1); c('the service as it is online today: no number', A.st.get('number') is None and A.st['remote']['up'], A.st.get('number')); w.pair(); c('  … and two PCs are paired with the six digits', A.pcs()[0]['to'] and B.pcs()[0]['to']); w.end()
     finally: del os.environ['WORKER']
 
-PARTS = dict(phone=phone, wrong=wrong, service=service, code=code, home=home, pcs=pcs, stays=stays)
+PARTS = dict(phone=phone, wrong=wrong, service=service, code=code, home=home, pcs=pcs, window=window, stays=stays)
 if __name__ == '__main__':
     with sync_playwright() as pw:
         for k in sys.argv[1:] or PARTS: print('--', k, flush=True); PARTS[k](pw)
