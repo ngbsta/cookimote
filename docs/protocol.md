@@ -174,6 +174,9 @@ If the other PC was in the same house the last time, the letters go there straig
     Upgrade: cookimote
     Connection: Upgrade
 
+If nobody is at the last address any more, the PC asks the network for `cookimote-ID.local` (multicast DNS), with ID = the first six bytes of SHA-256(hub) in hex: every PC also goes by this name. Whether it is the right one its answer shows, not the
+name.
+
 After `101` each line is one letter, in both directions, without anything around it. It takes no more than the service: twelve letters on a line, 16,000 characters each, and eight lines at once, four from one address. On a network that is not
 trusted, or with another hub, the answer is 404. A letter that does not open gets none. No web page can knock there: a browser does not ask for this kind of connection.
 

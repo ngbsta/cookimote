@@ -32,7 +32,7 @@ phone has to be in the same house; from anywhere else the window asks, as it doe
 ## One PC and another
 
 With another PC it is the same way, only that there is no little page: the window of Cookimote on the one PC does what the page does on a phone, with the same code ([layers.md](layers.md)). It speaks to its own program, and that carries the sealed letters. If the
-two were in one house the last time, it brings them straight to the web server of the other PC. So at home two paired PCs find each other without the internet and without the introduction service. Only the first pairing needs both.
+two were in one house the last time, it brings them straight to the web server of the other PC, also when the router has given that another address meanwhile. So at home two paired PCs find each other without the internet and without the introduction service. Only the first pairing needs both.
 
 - **Paired once, paired both ways.** Each of the two has a pair of keys of its own for the other one, so either can come to the other. Whoever takes the other one off his list takes both ways away, and the other PC does so too as soon as it hears of it.
 - **One at a time.** A PC is controlled by one other PC, and it cannot be controlled while it controls one itself. Whoever finds the place taken sees who has it, and can take over: that has to be pressed twice. Phones are not concerned.

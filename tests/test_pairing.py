@@ -96,6 +96,32 @@ def offline(pw):
     B.types('482913'); c('a code cannot be tried, and it says why', until(lambda: B.says() in (word(B, 'pNet'), word(B, 'pHub')), 25), B.says()); c('nothing got lost', len(B.pcs()) == n)
     B.off(); A.off(); A.on_again(on=False); B.on_again(on=False); c('both start without the internet: they find each other', until(lambda: B.rows()[0] == ['OFFICE-PC', 'Online'] and A.rows()[0] == ['DEPOT-PC', 'Online'], 25), (A.rows(), B.rows())); fine(w); w.end()
 
+class Others:
+    """Other PCs at home, of which only the names count. `taken(name)`: whether one of them goes by this one."""
+    def __init__(s, taken):
+        import socket, struct, threading
+        def go():
+            k = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); k.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); k.bind(('0.0.0.0', 5353)); me = socket.inet_aton('192.168.1.1'); k.setsockopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP, socket.inet_aton('224.0.0.251') + me); k.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF, me); return k
+        s.taken, s.asked, s.k = taken, [], within('ck-r-pc', go)
+        def hear():
+            while True:
+                try: b, _ = s.k.recvfrom(4096)
+                except OSError: return
+                if b[2] & 0x80: continue
+                i, l = 12, []
+                while b[i]: l.append(b[i + 1:i + 1 + b[i]].decode()); i += b[i] + 1
+                n = '.'.join(l); s.asked.append(n)
+                if s.taken(n): s.k.sendto(b'\0\0\x84\0\0\0\0\1\0\0\0\0' + b[12:i + 1] + b'\0\1\x80\1\0\0\0\x78\0\4' + socket.inet_aton('192.168.1.99'), ('224.0.0.251', 5353))
+        threading.Thread(target=hear, daemon=True).start()
+def names(pw):
+    """Many PCs in one house: every one gets a name of its own. And one that the router has given another address is found by a name that only it has."""
+    w = Two(pw, env={'COOKIMOTE_MDNS': '1'}); A, B = w.A, w.B; c('two PCs: two names', until(lambda: {A.st['host'], B.st['host']} == {'cookimote.local', 'cookimote2.local'}, 12), (A.st['host'], B.st['host'])); w.pair(); A.off()
+    o = Others(lambda n: n in ('cookimote.local', *(f'cookimote{i}.local' for i in range(2, 9)))); A.on_again(); c('the ninth in the house: the ninth name', until(lambda: A.st['host'] == 'cookimote9.local', 12), (A.st['host'], o.asked)); A.off()
+    o.taken = lambda n: re.fullmatch(r'cookimote\d*\.local', n); A.on_again(); c('all of them are gone: one that nobody else can have', until(lambda: re.fullmatch(r'cookimote-[0-9a-f]{12}\.local', A.st['host'] or ''), 16), A.st['host']); own = A.st['host']; A.off(); A.on_again(); c('  … and that stays the same', until(lambda: A.st['host'] == own, 16), A.st['host'])
+    w.hub.stop(); A.s.until(lambda st: not st['remote']['up'], 60); c('without the internet the two still see each other', until(lambda: A.rows()[0] == ['DEPOT-PC', 'Online'], 75), A.rows())
+    sh('ip netns exec ck-phone sh -c "ip addr del 192.168.1.20/24 dev eth2; ip addr add 192.168.1.44/24 dev eth2; ip route replace default via 192.168.1.1"'); B.move('192.168.1.44', 'aabbccddee01'); time.sleep(4); o.asked.clear()
+    r = A.connect('DEPOT-PC'); c('the other one has another address by now: found, by its own name', r.evaluate('live') and any(n.startswith('cookimote-') for n in o.asked), o.asked); c('  … and the new address is written down', until(lambda: A.kept()[0]['pc']['home']['at'] == ['192.168.1.44:2772'], 4), A.kept()[0]['pc']['home']); r.close(); fine(w); w.end()
+
 def older(pw):
     """A PC that is older than this kind of pairing: it says who has to update, and nothing is left. And the one who goes back to 3.2.1 and returns."""
     old = '/home/claude/tools/exe/cookimote-3.2.1' if os.path.exists('/home/claude/tools/exe/cookimote-3.2.1') else os.environ.get('COOKIMOTE_321')
@@ -109,7 +135,7 @@ def older(pw):
     finally: common.EXE = new
     B.on_again(); c('back in the new version: the other PC is still there', len(B.pcs()) == 1 and json.load(open(B.home + '/pcs.json'))['l'][0]['pc']['me'] == keep['l'][0]['pc']['me'], B.rows()); c('  … and so is what the old one changed', any(d['name'] == 'Pocket' for d in B.st['devices'])); c('  … and it can still be reached', until(lambda: ['OFFICE-PC', 'Online'] in B.rows(), 12), B.rows()); fine(w); w.end()
 
-PARTS = [together, apart, breaks, digits, visible, removed, offline, older]
+PARTS = [together, apart, breaks, digits, visible, removed, offline, names, older]
 if __name__ == '__main__':
     with sync_playwright() as pw:
         for f in PARTS:

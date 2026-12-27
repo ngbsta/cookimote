@@ -61,11 +61,11 @@ def word(r):
     """What stands in the middle of a window with another PC's screen: title, text and button. None while there is only the picture."""
     return r.evaluate("$('word').hidden ? null : ['wordt','wordb','worda'].map(i => $(i).hidden ? '' : $(i).textContent.replace(/\u2060/g, ''))")
 class Two:
-    def __init__(s, pw, home=True, hub={}, names=('OFFICE-PC', 'DEPOT-PC'), on=True, **net):
+    def __init__(s, pw, home=True, hub={}, names=('OFFICE-PC', 'DEPOT-PC'), on=True, env=None, **net):
         s.pw = pw; s.net = Net(**net); s.hub = s.net.hub(**hub) if on else None; s.door = s.net.door()
         if home: s.net.go('home')
         time.sleep(.5)
-        s.A = Pc(s, names[0], 'ck-pc', '192.168.1.10', 2770, on=on); s.B = Pc(s, names[1], 'ck-phone', '192.168.1.20' if home else '10.0.0.10', 2772, on=on)
+        s.A = Pc(s, names[0], 'ck-pc', '192.168.1.10', 2770, on=on, env=env or {}); s.B = Pc(s, names[1], 'ck-phone', '192.168.1.20' if home else '10.0.0.10', 2772, on=on, env=env or {})
     def pair(s, A=None, B=None):
         """B types what A shows. In one house that is all of it, otherwise both have to say yes. In the end somebody has read what both windows say."""
         A, B = A or s.A, B or s.B; a, b = len(A.pcs()), len(B.pcs()); B.types(A.digits()); have = lambda: len(B.pcs()) > b and len(A.pcs()) > a

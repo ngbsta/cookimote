@@ -10,7 +10,7 @@ use super::{places, post, Remote, Tell};
 use crate::app::app;
 use crate::link::{In, Msg, Out};
 use crate::local::ws::{Outbox, Reader};
-use crate::local::{self, Request};
+use crate::local::{self, mdns, Request};
 use crate::nets::Verdict;
 use crate::plat::{self, Wire};
 use crate::util::{base64url, unix_ms, Lock};
@@ -132,13 +132,16 @@ impl Drop for Way {
         }
     }
 }
-/// To the PC itself, at one of the addresses where it was last.
+/// To the PC itself, at one of the addresses where it was last. If it is not there any more, it is asked for by its name: the router has given it another address, and the port is still the same.
 fn home(hub: &str, slot: &str, heard: &mpsc::Sender<Tell>) -> Option<Way> {
     let to = app().mate_by_hub(hub)?.home;
     if to.at.is_empty() || !app().nets.is_here(&to.net) {
         return None;
     }
-    let found = to.at.iter().filter_map(|a| a.parse::<SocketAddr>().ok()).find_map(|a| knock(a, hub, slot).ok())?;
+    let last: Vec<SocketAddr> = to.at.iter().filter_map(|a| a.parse().ok()).collect();
+    let open = |a: &SocketAddr| knock(*a, hub, slot).ok();
+    let moved = || mdns::find(&mdns::own_name(hub)).into_iter().filter_map(|ip| Some(SocketAddr::new(ip.into(), last.first()?.port()))).collect::<Vec<_>>();
+    let found = last.iter().find_map(open).or_else(|| moved().iter().find_map(open))?;
     let (mut lines, s) = found;
     let heard = heard.clone();
     let _ = std::thread::Builder::new().name("letters".into()).stack_size(256 << 10).spawn(move || {
