@@ -11,6 +11,8 @@ const SHORT: Duration = Duration::from_secs(10);
 pub struct Seen {
     /// From the moment it was taken off the screen until the answer came that it is shown.
     pub ms: f64,
+    /// How much of that went by until it was ready to go. What is left is the way and the drawing.
+    pub made: f64,
     pub bytes: usize,
     /// Quality of its pieces. None for one that only says better what stood there already.
     pub quality: Option<u8>,
@@ -21,6 +23,7 @@ struct Second {
     changes: u32,
     pictures: u32,
     ms: f64,
+    made: f64,
     bytes: usize,
 }
 
@@ -33,6 +36,7 @@ pub struct Tally {
     pictures: u32,
     fewest: u32,
     ms: f64,
+    made: f64,
     slowest: f64,
     all: u32,
     bytes: u64,
@@ -41,7 +45,7 @@ pub struct Tally {
 }
 impl Tally {
     pub fn new(t: Instant) -> Tally {
-        Tally { began: t, second: t, now: Second::default(), busy: 0, pictures: 0, fewest: u32::MAX, ms: 0.0, slowest: 0.0, all: 0, bytes: 0, most: 0, quality: (u8::MAX, 0, 0) }
+        Tally { began: t, second: t, now: Second::default(), busy: 0, pictures: 0, fewest: u32::MAX, ms: 0.0, made: 0.0, slowest: 0.0, all: 0, bytes: 0, most: 0, quality: (u8::MAX, 0, 0) }
     }
     /// Something on the screen is not what it was.
     pub fn changed(&mut self, t: Instant) {
@@ -55,6 +59,7 @@ impl Tally {
         let Some(q) = s.quality else { return };
         self.now.pictures += 1;
         self.now.ms += s.ms;
+        self.now.made += s.made;
         self.all += 1;
         self.quality = (self.quality.0.min(q), self.quality.1.max(q), self.quality.2 + q as u64);
     }
@@ -73,6 +78,7 @@ impl Tally {
         self.pictures += s.pictures;
         self.fewest = self.fewest.min(s.pictures);
         self.ms += s.ms;
+        self.made += s.made;
         self.slowest = self.slowest.max(s.ms / s.pictures.max(1) as f64);
     }
     /// What is to be said. `allowed`: the quality in motion that was chosen, and what it stands for.
@@ -84,8 +90,8 @@ impl Tally {
         let motion = match self.busy {
             0 => "nothing moved for long".into(),
             n => format!(
-                "{:.0} pictures a second in {n} s of motion, {} in the worst; seen after {:.0} ms, {:.0} in the worst",
-                self.pictures as f64 / n as f64, self.fewest, self.ms / self.pictures.max(1) as f64, self.slowest
+                "{:.0} pictures a second in {n} s of motion, {} in the worst; seen after {:.0} ms, {:.0} in the worst, made in {:.0}",
+                self.pictures as f64 / n as f64, self.fewest, self.ms / self.pictures.max(1) as f64, self.slowest, self.made / self.pictures.max(1) as f64
             ),
         };
         let kb = |n: f64| n / 1024.0;
@@ -105,7 +111,7 @@ mod tests {
         t0 + Duration::from_millis(ms)
     }
     fn picture(ms: f64, bytes: usize, q: u8) -> Seen {
-        Seen { ms, bytes, quality: Some(q) }
+        Seen { ms, made: ms / 4.0, bytes, quality: Some(q) }
     }
 
     #[test]
@@ -124,10 +130,10 @@ mod tests {
             }
         }
         // Then nothing moves for long. A last picture in fine quality is none of them.
-        t.seen(Seen { ms: 400.0, bytes: 102_400, quality: None }, at(t0, 13_000));
+        t.seen(Seen { ms: 400.0, made: 90.0, bytes: 102_400, quality: None }, at(t0, 13_000));
         t.changed(at(t0, 30_000));
         let l = t.line(at(t0, 40_000), "far", (1920, 1080), 1, 74).unwrap();
-        assert!(l.starts_with("40 s, far, 1920x1080: 35 pictures a second in 12 s of motion, 10 in the worst; seen after 23 ms, 90 in the worst;"), "{l}");
+        assert!(l.starts_with("40 s, far, 1920x1080: 35 pictures a second in 12 s of motion, 10 in the worst; seen after 23 ms, 90 in the worst, made in 6;"), "{l}");
         assert!(l.contains("KB a second, 4") && l.ends_with("quality 1 allows 74, it was 42 to 74, 72 on average"), "{l}");
     }
     #[test]

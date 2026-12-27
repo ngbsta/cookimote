@@ -209,7 +209,7 @@ impl Eye {
                     if let Some(t) = &mut self.thrift {
                         t.seen(f.size, ms, self.quick);
                     }
-                    self.tally.seen(Seen { ms: since(f.begun), bytes: f.size, quality: f.quality }, t);
+                    self.tally.seen(Seen { ms: since(f.begun), made: f.sent.duration_since(f.begun).as_secs_f64() * 1000.0, bytes: f.size, quality: f.quality }, t);
                 }
             }
         }
