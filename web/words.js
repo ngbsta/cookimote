@@ -18,6 +18,12 @@ const span = ms => ms >= 90000 ? duration(Math.round(ms / 60000)) : t('secs', Ma
 /* "40%", "%40", "40 %" and "1.5", "1,5": every language writes numbers its own way. */
 const FMT = {}, fmt = o => FMT[LANG + o] || (FMT[LANG + o] = new Intl.NumberFormat(LANG, JSON.parse(o)));
 const pct = v => fmt('{"style":"percent"}').format(v / 100), dec = v => fmt('{"maximumFractionDigits":2}').format(v), dec1 = v => fmt('{"minimumFractionDigits":1,"maximumFractionDigits":1}').format(v);
+/* "310 KB", "4.2 MB", "1.4 GB", counted the way Windows does. */
+const weight = n => {
+  let i = 0;
+  for (; n >= 1000 && i < 3; i++) n /= 1024;
+  return (i > 1 && n < 100 ? dec1(n) : dec(Math.round(n))) + '\u00a0' + (LANG === 'fr' ? ['o', 'Ko', 'Mo', 'Go'] : ['B', 'KB', 'MB', 'GB'])[i];
+};
 /* A text around a time of day. %1 is the time, %2 the time together with what has to change along with it: the Turkish ending
    ("23:41'de", "22:10'da") follows how the last number is read aloud, Czech and Spanish have two forms of "at". */
 const SAID = {

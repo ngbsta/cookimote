@@ -35,7 +35,7 @@ What somebody sees of it is the business of the screens: they bring `view` ([lin
 
 - **`link.js`** knows whether there is a connection, tries again, and hands messages to whoever has asked for them (`on.name = …`).
 - **`mirror.js`** takes in the live screen and draws it into canvases that somebody else has put somewhere.
-- **`sound.js`** plays what the PC plays. So far only our own windows use it.
+- **`sound.js`** plays what the PC plays. So far only our own windows use it. **`clip.js`** knows what comes out of a clipboard.
 - **`far.js`** is a way to the PC (see `way.js` below) over the internet and in the same house, **`call.js`** one attempt at it: the letters, the connection, the requests in it. **`seal.js`** seals the letters.
 - **`code.js`** gets an invitation out of the six digits. **`known.js`** is the list of PCs that this device knows, and reads invitations. **`retry.js`** says when the next attempt is due.
 

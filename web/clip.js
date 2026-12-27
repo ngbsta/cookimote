@@ -72,8 +72,7 @@ function fromPc(e, sure) {
   let asked = null;
   const go = () => {
     const p = { v: null }; p.all = way.get('/clip' + (sure ? '?sure=1' : '')).then(a => {
-      const u = new Uint8Array(a), k = String.fromCharCode(u[0]), rest = u.subarray(1);
-      return p.v = k === 't' ? { k, text: new TextDecoder().decode(rest) } : k === 'i' ? { k, picture: new Blob([rest], { type: 'image/png' }) } : k === 'b' ? { k, size: +new TextDecoder().decode(rest) } : k === 'f' ? { k, id: new TextDecoder().decode(rest) } : { k };
+      return p.v = clipping(a);
     }, () => p.v = { k: '' }); return p;
   };
   e.addEventListener('touchstart', () => { asked = go(); }, { passive: true }); e.addEventListener('touchcancel', () => { asked = null; });

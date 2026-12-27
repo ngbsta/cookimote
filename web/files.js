@@ -7,8 +7,6 @@ let inbox = [];             // what the PC has for this phone, the newest first
 const notes = {};
 const HAND = 30 << 20, LIGHT = 3 << 20;      // so much is fetched before anybody has said yes: then one tap is enough. Less of it where every byte may cost something
 
-/* "310 KB", "4.2 MB", "1.4 GB", counted the way Windows does. */
-const weight = n => { let i = 0; for (; n >= 1000 && i < 3; i++) n /= 1024; return (i > 1 && n < 100 ? dec1(n) : dec(Math.round(n))) + '\u00a0' + (LANG === 'fr' ? ['o', 'Ko', 'Mo', 'Go'] : ['B', 'KB', 'MB', 'GB'])[i]; };
 const many = x => x.f.length > 1, fileTitle = x => many(x) ? t('filesN', x.f.length) : x.f[0][0], isPic = f => f[2].startsWith('image/'), isFilm = f => f[2].startsWith('video/');
 const bad = x => !['wait', 'go', 'there'].includes(x.s), waits = x => (x.s === 'wait' || x.s === 'go') && notes[x.id].at !== 'out';
 const nearby = () => way.home || info.road !== 'far';
