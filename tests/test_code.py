@@ -63,5 +63,6 @@ def main():
     w=[f for f in files('.rs') if not f.startswith(('src/win/','src/mock/','src/before.rs','build.rs')) and re.search(r'(?<!os::)\bwindows::|\bwindows_core\b',read(f))]; c('nobody but win/ calls Windows',not w,w); s=[f for f in ('src/session.rs','src/asks.rs','src/link.rs') if re.search(r'TcpStream|std::net(?!::IpAddr\b)',read(f))]; c('a session knows no sockets',not s,s)
     # The compiler is named in four places, because the setup and GitHub's machines each fetch their own.
     v=[(f,x) for f in files('.yml','.iss') for x in re.findall(r'(?:RUST: |toolchain install |#define Rust \w*?"?|RustVer\w* ?=? ?[\'"])(\d+\.\d+\.\d+)',read(f))]; c('one version of the compiler everywhere',len({x for _,x in v})==1 and len({f for f,_ in v})>=3,v)
+    b=open(os.path.join(ROOT,'setup','setup.iss'),'rb').read(); m=b'\xef\xbb\xbf'; c('the script of the setup says once in what letters it is written, or its compiler stops at the first line',b.startswith(m) and b.count(m)==1,b[:12])
     c.end()
 if __name__=='__main__': main()

@@ -1,4 +1,4 @@
-﻿﻿; The setup wizard, for Inno Setup 6.7 or newer. It brings the source code, not a finished exe: the compilers are downloaded,
+﻿; The setup wizard, for Inno Setup 6.7 or newer. It brings the source code, not a finished exe: the compilers are downloaded,
 ; Cookimote is compiled on this PC and installed for the current user, and the compilers are deleted again.
 ; An administrator is not needed. "cookimote-source.zip" has to be next to this file, see .github/workflows/release.yml.
 ; Cancel works at every moment: it stops the compilers, deletes everything and leaves an older installation as it was.
