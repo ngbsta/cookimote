@@ -366,7 +366,9 @@
     "codeDoor": "Use number and password",
     "startNo": "The program could not be started.",
     "favIn": "Added to favourites",
-    "favNo": "Not added. The program is already there, or all 12 favourites are used."
+    "favNo": "Not added. The program is already there, or all 12 favourites are used.",
+    "laserB": "Slide to move the dot.",
+    "clockB": "Reset time"
   },
   "boards": {
     "browser": "Browser",
@@ -441,7 +443,16 @@
     "monBack": "Without confirmation the previous display returns in %1 seconds.",
     "monStay": "Keep this",
     "monDark": "Turn screen off",
-    "monNone": "The monitor settings of this computer cannot be changed remotely."
+    "monNone": "The monitor settings of this computer cannot be changed remotely.",
+    "slides": "Presentation",
+    "start": "Start from beginning",
+    "startHere": "Start from this slide",
+    "black": "Black screen",
+    "laser": "Laser",
+    "stop": "End show",
+    "first": "First slide",
+    "last": "Last slide",
+    "slideN": "Slide %1 of %2"
   },
   "get": {
     "compass": "Tap the compass. This page opens in Safari.",

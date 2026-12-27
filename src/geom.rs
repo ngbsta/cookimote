@@ -107,6 +107,15 @@ pub struct Screens {
     pub dark: bool,
 }
 
+/// The slide that is being shown.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Slide {
+    pub n: u32,
+    pub of: u32,
+    pub title: String,
+    pub note: String,
+}
+
 /// Where something that a phone does ends up.
 #[derive(Clone, Copy, Debug)]
 #[cfg_attr(not(windows), allow(dead_code))]

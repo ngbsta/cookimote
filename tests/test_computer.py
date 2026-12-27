@@ -37,8 +37,21 @@ def monitor(p, s, c):
     p.on(); show(p, 'monitor'); s.clear(); p.tap('#board [data-b=second]'); p.until("boards.said.rows.some(r=>(r.buttons||[]).some(b=>b.id==='stay'))"); p.wait(300); p.tap('#board [data-b=stay]'); time.sleep(16); c('  … somebody does: it stays', L('show') == ['second'] and 'stay' not in rows(), s.log())
     s.set(light=[], way='', modern=True); p.wait(4600); c('nothing of it can be done here: it says so', 'cannot be changed' in p.g.inner_text('#board'), p.g.inner_text('#board')); p.ev('closeBoard()')
 
+def slides(p, s, c):
+    """A talk: PowerPoint says where it is, the others do not, and each only has the buttons that it knows."""
+    rows = lambda: p.ev("boards.said.rows.flatMap(r=>r.buttons||[]).map(b=>b.id)"); shot = lambda b: (s.clear(), p.tap(f'#board [data-b={b}]'), p.wait(200), [[k for k in x if k > 0] for x in s.log('keys')])[3]
+    E = [31, 'PowerPoint', 'Plan.pptx - PowerPoint', 'exe=powerpnt class=PPTFrameClass']; S = [32, 'PowerPoint', 'PowerPoint Slide Show - Plan.pptx', 'exe=powerpnt class=screenClass full']; N = [40, 'Notepad', 'x', '']
+    s.set(slide=None, wins=[N, E]); show(p, 'slides'); c('nothing is shown yet: two ways to begin', rows() == ['start', 'startHere'] and p.ev("$('bsay').textContent") == '', rows()); k = shot('start'); c('  … from the beginning, and PowerPoint comes to the front for it', k == [[116]] and s.log('front') == [31], s.log())
+    s.set(slide=[4, 12, 'Goals', 'First the numbers of last year.\nThen the new goals.'], wins=[S, E]); p.until("boards.said.on"); p.wait(700); c('it is on: the slide, its title and the notes', p.g.inner_text('.b-note b') == 'Slide 4 of 12, Goals' and 'the new goals' in p.g.inner_text('.b-note p'), p.g.inner_text('.b-note')); c('  … all the buttons of PowerPoint', rows() == ['prev', 'next', 'black', 'laser', 'stop', 'first', 'last'], rows())
+    s.set(wins=[N, E, S]); p.wait(600); k = shot('next'); c('the key goes to the slides, not to the window behind them', k == [[34]] and s.log('front') == [32], s.log()); t = p.ev("$('bsay').textContent"); p.wait(1600); c('the time runs', re.match(r'\d\d:\d\d$', t) and p.ev("$('bsay').textContent") > t, (t, p.ev("$('bsay').textContent"))); p.wait(1200); p.ev("$('bsay').click()"); c('  … and begins anew with a tap', p.ev("$('bsay').textContent") == '00:00')
+    k = shot('laser'); c('the laser', k == [[17, 76]] and 'move the dot' in p.ev("getComputedStyle(document.querySelector('.b-note'),'::after').content"), k); x, y = p.mid('.b-note'); s.clear(); p.drag([(x, y, x + 80, y + 20)], steps=12); p.wait(200); m = s.log('move'); c('  … a finger moves the dot, and presses nothing', sum(a[0] for a in m) > 60 and s.log('button') == [], (m[:3], s.log('button'))); shot('laser'); s.clear(); p.drag([(x, y, x + 80, y)], steps=8); p.wait(100); c('  … switched off it does not', s.log('move') == [])
+    s.set(slide=[5, 12, '', '']); p.wait(700); c('a slide without a title', p.g.inner_text('.b-note b') == 'Slide 5 of 12'); s.set(wins=[N, E], slide=None); p.until("!boards.said.on"); c('the end: the time is gone', p.ev("$('bsay').textContent") == '')
+    s.set(wins=[[50, 'Google Chrome', 'Plan - Google Slides - Google Chrome', 'exe=chrome full']]); p.until("boards.said.to==='Google Slides'"); p.wait(300); c('Google Slides in a browser', 'laser' in rows() and shot('next') == [[39]], rows())
+    s.set(wins=[[60, 'LibreOffice', 'Plan.odp - LibreOffice Impress', 'exe=soffice.bin']]); p.until("boards.said.to==='LibreOffice Impress'"); c('LibreOffice', rows() == ['start', 'startHere'], rows()); s.set(wins=[[61, 'LibreOffice', 'LibreOffice 26', 'exe=soffice.bin full'], [60, 'LibreOffice', 'Plan.odp - LibreOffice Impress', 'exe=soffice.bin']]); p.until("boards.said.on"); c('  … has no laser', 'laser' not in rows() and 'black' in rows(), rows()); k = shot('prev'); c('  … its slides stand in a window of another name', k == [[33]] and s.log('front') == [], s.log())
+    s.set(wins=[[62, 'LibreOffice', 'Letter.odt - LibreOffice Writer', 'exe=soffice.bin']]); p.until("boards.said.to===''"); c('a letter is no talk', True); p.ev('closeBoard()'); s.set(wins=[])
+
 def main():
-    c = Check(); parts = [a for a in sys.argv[1:] if a in ('programs', 'tasks', 'monitor')] or ['programs', 'tasks', 'monitor']
+    c = Check(); parts = [a for a in sys.argv[1:] if a in ('programs', 'tasks', 'monitor', 'slides')] or ['programs', 'tasks', 'monitor', 'slides']
     with sync_playwright() as pw:
         with Server(2738) as s:
             p = Phone(pw, s).on(); p.ev("closeSheet()")

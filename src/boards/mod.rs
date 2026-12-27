@@ -42,6 +42,9 @@ pub struct Board {
     /// What stands above the buttons if they belong to no program. Left out, it is the name of the program in front.
     #[serde(default)]
     pub head: String,
+    /// While its program is at it the phone counts the time.
+    #[serde(default)]
+    pub clock: bool,
     #[serde(default)]
     pub programs: Vec<Program>,
     /// What the buttons do in whatever is in front.
@@ -57,7 +60,8 @@ pub struct Program {
     /// The names of its file, in small letters and without ".exe". A program from the Store has the first part of its identity instead.
     #[serde(default)]
     pub exe: Vec<String>,
-    /// What runs in a browser is known by a part of the window's title, in small letters.
+    /// What runs in a browser is known by a part of the window's title, in small letters. So is one of several programs that share a file.
+    /// (Then the window that shows the slides may be called anything, as long as it belongs to that file.)
     #[serde(default)]
     pub title: Vec<String>,
     /// Where that is opened.
@@ -87,7 +91,7 @@ pub enum Does {
 #[serde(deny_unknown_fields)]
 pub struct Row {
     /// "keys": buttons side by side. "ring": four directions and what is in the middle. "field": something to type in. "title" and "text": words. "gap": room.
-    /// "part": something that the phone has itself. "made": what only this PC knows, see made/.
+    /// "note": what the program itself says about where it is, the slide and what to say about it. "part": something that the phone has itself. "made": what only this PC knows, see made/.
     pub row: String,
     /// Only while the program is at it ("on"), or only while it is not ("off").
     #[serde(default, skip_serializing)]
@@ -118,6 +122,12 @@ pub struct Button {
     /// It is as wide as so many.
     #[serde(default, skip_serializing_if = "none")]
     pub span: u8,
+    /// It is high, for a finger that does not look.
+    #[serde(default, skip_serializing_if = "yes")]
+    pub large: bool,
+    /// As long as it is on, a finger on the remote moves the pointer.
+    #[serde(default, skip_serializing_if = "yes")]
+    pub points: bool,
     /// Held down it goes on.
     #[serde(default, skip_serializing_if = "yes")]
     pub hold: bool,
@@ -194,11 +204,17 @@ impl Program {
             return self.exe.iter().any(named);
         }
         let title = w.title.to_lowercase();
-        is_browser(w) && self.title.iter().any(|t| title.contains(t.as_str()))
+        let there = if self.exe.is_empty() { is_browser(w) } else { self.exe.iter().any(named) };
+        there && self.title.iter().any(|t| title.contains(t.as_str()))
     }
     fn is_at_it(&self, windows: &[Open]) -> bool {
-        let at_it = |w: &&Open| if self.at_it == "full" { w.full } else { w.class.eq_ignore_ascii_case(&self.at_it) };
-        !self.at_it.is_empty() && windows.iter().filter(|w| self.is(w)).any(|w| at_it(&w))
+        self.shows_in(windows).is_some()
+    }
+    /// The window in which it is at it.
+    fn shows_in<'a>(&self, windows: &'a [Open]) -> Option<&'a Open> {
+        let at_it = |w: &Open| if self.at_it == "full" { w.full } else { w.class.eq_ignore_ascii_case(&self.at_it) };
+        let mine = |w: &Open| self.is(w) || (!self.exe.is_empty() && !self.title.is_empty() && self.exe.contains(&w.exe));
+        windows.iter().filter(|_| !self.at_it.is_empty()).find(|w| mine(w) && at_it(w))
     }
 }
 
@@ -219,7 +235,8 @@ impl Board {
             // What is known by its title is more to the point than the browser that it runs in.
             let Some(p) = self.programs.iter().filter(|p| p.is(w)).max_by_key(|p| !p.title.is_empty()) else { continue };
             if !l.iter().any(|x| x.0.name == p.name) {
-                l.push((p, w));
+                // The slides themselves stand in a window of their own, and that is where the keys belong.
+                l.push((p, p.shows_in(windows).unwrap_or(w)));
             }
         }
         l
@@ -265,9 +282,17 @@ impl Board {
         };
         let head = if to.is_empty() { w.say(if self.head.is_empty() { &self.name } else { &self.head }) } else { String::new() };
         let does = self.does_in(&goes);
-        let rows: Vec<Row> = self.shows.iter().filter(|r| r.when.is_empty() || (r.when == "on") == at_it).filter_map(|r| r.with(does, &w)).collect();
-        json!({"t": "board", "id": self.id, "to": to, "head": head, "all": open, "on": at_it, "rows": rows})
+        let now = self.shows.iter().filter(|r| r.when.is_empty() || (r.when == "on") == at_it);
+        let rows: Vec<Value> = now.filter_map(|r| if r.row == "note" { Some(note(&to, &w)) } else { r.with(does, &w).map(|r| json!(r)) }).collect();
+        json!({"t": "board", "id": self.id, "to": to, "head": head, "all": open, "on": at_it, "clock": self.clock && at_it, "rows": rows})
     }
+}
+/// The slide, and what its author wanted to say about it. Only PowerPoint tells.
+fn note(program: &str, w: &Words) -> Value {
+    let s = (program == "PowerPoint").then(crate::plat::slide).flatten().unwrap_or_default();
+    let place = if s.of > 0 { w.fill("slideN", &[&s.n.to_string(), &s.of.to_string()]) } else { String::new() };
+    let title: Vec<String> = [place, s.title].into_iter().filter(|x| !x.is_empty()).collect();
+    json!({"row": "note", "title": title.join(", "), "text": s.note})
 }
 impl Row {
     /// As it is for a program that can do these things, in these words. None if nothing of it is left.
@@ -332,7 +357,7 @@ mod tests {
             }
             for p in &b.programs {
                 assert!(p.source.starts_with("https://") && p.exe.iter().chain(&p.title).all(|n| *n == n.to_lowercase()), "{} {}", b.id, p.name);
-                assert!(p.exe.is_empty() != p.title.is_empty(), "{} {}: a program or a page", b.id, p.name);
+                assert!(!p.exe.is_empty() || !p.title.is_empty(), "{} {}: a program or a page", b.id, p.name);
             }
         }
     }

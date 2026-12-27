@@ -79,8 +79,8 @@ const live_ = text => {
 };
 const LOOKS = ['strong', 'main', 'bad'];
 const buttonHtml = b => {
-  const kinds = ['b-key', b.on ? 'main' : LOOKS.includes(b.look) ? b.look : '', b.icon ? 'pic' : ''].filter(Boolean).join(' ');
-  const more = (b.span ? ` style="--span:${+b.span}"` : '') + (b.on === undefined ? '' : ` aria-pressed="${!!b.on}"`) + (b.v === undefined ? '' : ` data-v="${esc(b.v)}"`);
+  const kinds = ['b-key', b.on ? 'main' : LOOKS.includes(b.look) ? b.look : '', b.icon ? 'pic' : '', b.large ? 'large' : ''].filter(Boolean).join(' ');
+  const more = (b.span ? ` style="--span:${+b.span}"` : '') + (b.on === undefined ? '' : ` aria-pressed="${!!b.on}"`) + (b.v === undefined ? '' : ` data-v="${esc(b.v)}"`) + (b.points ? ' data-points' : '');
   return `<button class="${kinds}" data-b="${esc(b.id)}"${more}>${b.icon ? icon(esc(b.icon), 23) : ''}<span>${esc(b.text)}</span></button>`;
 };
 const ROWS = {
@@ -90,6 +90,8 @@ const ROWS = {
   search: r => `<label class="b-field">${icon('find', 20)}<input data-find placeholder="${esc(r.text)}" aria-label="${esc(r.text)}" type="search" autocomplete="off" autocorrect="off" spellcheck="false"></label>`,
   meters: r => `<div class="b-meters">${r.items.map(m => `<div class="b-meter" data-m="${lively.length}"><small>${esc(m.text)}</small><b>${live_(pct(m.v))}</b><i></i></div>`).join('')}</div>`,
   slider: r => `<div class="b-slide">${icon(esc(r.icon), 24)}<div class="sl" data-s="${esc(r.id)}" data-v="${+r.v}" aria-label="${esc(r.text)}"></div><b>${pct(+r.v)}</b></div>`,
+  /* What the slide is, and what to say about it. With nothing to say it only takes the room. While the laser is on a finger here moves the dot. */
+  note: r => `<div class="b-note fill">${r.title ? `<b>${esc(r.title)}</b>` : ''}${r.text ? `<p>${esc(r.text)}</p>` : ''}</div>`,
   title: r => `<h3 class="b-title">${esc(r.text)}</h3>`,
   text: r => `<p class="b-text">${live_(r.text)}</p>`,
   gap: () => '<div class="fill"></div>',

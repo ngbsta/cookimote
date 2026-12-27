@@ -366,7 +366,9 @@
     "codeDoor": "Mit Nummer und Passwort",
     "startNo": "Das Programm konnte nicht gestartet werden.",
     "favIn": "Zu Favoriten hinzugefügt",
-    "favNo": "Nicht hinzugefügt. Das Programm ist schon dort oder alle 12 Favoriten sind belegt."
+    "favNo": "Nicht hinzugefügt. Das Programm ist schon dort oder alle 12 Favoriten sind belegt.",
+    "laserB": "Zum Bewegen des Punkts wischen.",
+    "clockB": "Zeit zurücksetzen"
   },
   "boards": {
     "browser": "Browser",
@@ -441,7 +443,16 @@
     "monBack": "Ohne Bestätigung kehrt die vorherige Anzeige in %1 Sekunden zurück.",
     "monStay": "So beibehalten",
     "monDark": "Bildschirm ausschalten",
-    "monNone": "Die Monitoreinstellungen dieses Computers lassen sich nicht aus der Ferne ändern."
+    "monNone": "Die Monitoreinstellungen dieses Computers lassen sich nicht aus der Ferne ändern.",
+    "slides": "Präsentation",
+    "start": "Von Anfang an starten",
+    "startHere": "Ab dieser Folie starten",
+    "black": "Schwarzer Bildschirm",
+    "laser": "Laser",
+    "stop": "Beenden",
+    "first": "Erste Folie",
+    "last": "Letzte Folie",
+    "slideN": "Folie %1 von %2"
   },
   "get": {
     "compass": "Tippe auf den Kompass. Diese Seite öffnet sich in Safari.",

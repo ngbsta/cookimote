@@ -366,7 +366,9 @@
     "codeDoor": "Numara ve şifreyle devam et",
     "startNo": "Program başlatılamadı.",
     "favIn": "Favorilere eklendi",
-    "favNo": "Eklenemedi. Program zaten favorilerde veya 12 favori dolu."
+    "favNo": "Eklenemedi. Program zaten favorilerde veya 12 favori dolu.",
+    "laserB": "Noktayı hareket ettirmek için kaydırın.",
+    "clockB": "Süreyi sıfırla"
   },
   "boards": {
     "browser": "Tarayıcı",
@@ -441,7 +443,16 @@
     "monBack": "%1 saniye içinde onaylanmazsa önceki görüntüye dönülür.",
     "monStay": "Bu şekilde kalsın",
     "monDark": "Ekranı kapat",
-    "monNone": "Bu bilgisayarın monitör ayarları uzaktan değiştirilemiyor."
+    "monNone": "Bu bilgisayarın monitör ayarları uzaktan değiştirilemiyor.",
+    "slides": "Sunum",
+    "start": "Baştan başlat",
+    "startHere": "Bu slayttan başlat",
+    "black": "Siyah ekran",
+    "laser": "Lazer",
+    "stop": "Sunumu bitir",
+    "first": "İlk slayt",
+    "last": "Son slayt",
+    "slideN": "Slayt %1 / %2"
   },
   "get": {
     "compass": "Pusulaya dokun. Bu sayfa Safari'de açılır.",

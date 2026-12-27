@@ -366,7 +366,9 @@
     "codeDoor": "Użyj numeru i hasła",
     "startNo": "Nie udało się uruchomić programu.",
     "favIn": "Dodano do ulubionych",
-    "favNo": "Nie dodano. Program już tam jest albo wszystkie 12 miejsc jest zajętych."
+    "favNo": "Nie dodano. Program już tam jest albo wszystkie 12 miejsc jest zajętych.",
+    "laserB": "Przesuń, aby ruszać kropką.",
+    "clockB": "Wyzeruj czas"
   },
   "boards": {
     "browser": "Przeglą­darka",
@@ -441,7 +443,16 @@
     "monBack": "Bez potwierdzenia poprzedni obraz wróci za %1 s.",
     "monStay": "Zostaw tak",
     "monDark": "Wyłącz ekran",
-    "monNone": "Ustawień monitora tego komputera nie można zmienić zdalnie."
+    "monNone": "Ustawień monitora tego komputera nie można zmienić zdalnie.",
+    "slides": "Prezentacja",
+    "start": "Rozpocznij od początku",
+    "startHere": "Rozpocznij od tego slajdu",
+    "black": "Czarny ekran",
+    "laser": "Laser",
+    "stop": "Zakończ",
+    "first": "Pierwszy slajd",
+    "last": "Ostatni slajd",
+    "slideN": "Slajd %1 z %2"
   },
   "get": {
     "compass": "Stuknij kompas. Ta strona otworzy się w Safari.",

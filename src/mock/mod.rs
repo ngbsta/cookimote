@@ -78,9 +78,10 @@ struct Pc {
     light: Vec<u8>,
     way: &'static str,
     modern: bool,
+    slide: Option<Slide>,
 }
 
-static PC: Mutex<Pc> = Mutex::new(Pc { log: Vec::new(), t0: None, x: 960.0, y: 540.0, text: String::new(), rest: String::new(), bar: Vec::new(), all: false, down: Vec::new(), places: Vec::new(), shows: Vec::new(), at: None, apps: Vec::new(), wins: Vec::new(), shut: "", web: false, boot: "", vol: (40, false, String::new()), mons: Vec::new(), auto: false, wall: String::new(), touch_error: 0, held: Vec::new(), fingers: Vec::new(), tired: false, nets: Vec::new(), card: None, clip: ("", Vec::new(), false), tip: String::new(), locked: Vec::new(), cloud: Vec::new(), picks: Vec::new(), row: false, seen: false, keyboard: String::new(), locks: (false, true), programs: Vec::new(), loads: 0, light: Vec::new(), way: "", modern: false });
+static PC: Mutex<Pc> = Mutex::new(Pc { log: Vec::new(), t0: None, x: 960.0, y: 540.0, text: String::new(), rest: String::new(), bar: Vec::new(), all: false, down: Vec::new(), places: Vec::new(), shows: Vec::new(), at: None, apps: Vec::new(), wins: Vec::new(), shut: "", web: false, boot: "", vol: (40, false, String::new()), mons: Vec::new(), auto: false, wall: String::new(), touch_error: 0, held: Vec::new(), fingers: Vec::new(), tired: false, nets: Vec::new(), card: None, clip: ("", Vec::new(), false), tip: String::new(), locked: Vec::new(), cloud: Vec::new(), picks: Vec::new(), row: false, seen: false, keyboard: String::new(), locks: (false, true), programs: Vec::new(), loads: 0, light: Vec::new(), way: "", modern: false, slide: None });
 
 impl Pc {
     fn note(&mut self, v: Value) {
@@ -354,6 +355,9 @@ pub fn open_programs() -> Vec<Open> {
     let said = |w: &str, k: &str| w.split(' ').find_map(|x| x.strip_prefix(k)).map(str::to_string);
     let l = PC.get().wins.clone();
     l.into_iter().enumerate().map(|(i, (id, name, title, more))| Open { id, exe: said(&more, "exe=").unwrap_or_else(|| name.to_lowercase()), class: said(&more, "class=").unwrap_or_default(), title, name, front: i == 0, full: more.split(' ').any(|x| x == "full") }).collect()
+}
+pub fn slide() -> Option<Slide> {
+    PC.get().slide.clone()
 }
 pub fn programs() -> Vec<(String, String)> {
     PC.get().programs.iter().map(|n| (format!("Test.{n}!App"), n.clone())).collect()
@@ -705,6 +709,7 @@ pub fn test(path: &str, q: &Request) -> String {
                 "programs" => p.programs = x.as_array().into_iter().flatten().filter_map(|s| Some(s.as_str()?.to_string())).collect(),
                 "light" => p.light = x.as_array().into_iter().flatten().map(|l| l.as_u64().unwrap_or(0) as u8).collect(),
                 "way" => p.way = ["only", "same", "more", "second"].into_iter().find(|w| x == w).unwrap_or(""),
+                "slide" => p.slide = x.is_array().then(|| Slide { n: x[0].as_u64().unwrap_or(0) as u32, of: x[1].as_u64().unwrap_or(0) as u32, title: x[2].as_str().unwrap_or("").into(), note: x[3].as_str().unwrap_or("").into() }),
                 "modern" => p.modern = *x == true,
                 "keyboard" => p.keyboard = x.as_str().unwrap_or("").into(),
                 "shut" => p.shut = ["lock", "ask"].into_iter().find(|b| x == b).unwrap_or(""),
@@ -762,7 +767,7 @@ pub fn test(path: &str, q: &Request) -> String {
 
 // ---- the pretend screen ----
 
-pub use crate::geom::{Aim, Cursor, CursorImage, Load, Monitor, News, Open, Pointer, Screens, Task, Window};
+pub use crate::geom::{Aim, Cursor, CursorImage, Load, Monitor, News, Open, Pointer, Screens, Slide, Task, Window};
 use crate::cpu::Shot;
 use crate::jpeg::{Planes, Rect};
 use crate::stream::Area;

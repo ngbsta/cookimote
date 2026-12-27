@@ -366,7 +366,9 @@
     "codeDoor": "Utiliser le numéro et le mot de passe",
     "startNo": "Le programme n'a pas pu être lancé.",
     "favIn": "Ajouté aux favoris",
-    "favNo": "Non ajouté. Le programme y est déjà ou les 12 favoris sont occupés."
+    "favNo": "Non ajouté. Le programme y est déjà ou les 12 favoris sont occupés.",
+    "laserB": "Glissez pour déplacer le point.",
+    "clockB": "Réinitialiser le temps"
   },
   "boards": {
     "browser": "Navi­gateur",
@@ -441,7 +443,16 @@
     "monBack": "Sans confirmation, l'affichage précédent revient dans %1 secondes.",
     "monStay": "Garder ainsi",
     "monDark": "Éteindre l'écran",
-    "monNone": "Les réglages du moniteur de cet ordinateur ne peuvent pas être modifiés à distance."
+    "monNone": "Les réglages du moniteur de cet ordinateur ne peuvent pas être modifiés à distance.",
+    "slides": "Présentation",
+    "start": "Démarrer du début",
+    "startHere": "Démarrer à cette diapositive",
+    "black": "Écran noir",
+    "laser": "Laser",
+    "stop": "Terminer",
+    "first": "Première diapositive",
+    "last": "Dernière diapositive",
+    "slideN": "Diapositive %1 sur %2"
   },
   "get": {
     "compass": "Touchez la boussole. Cette page s'ouvre dans Safari.",

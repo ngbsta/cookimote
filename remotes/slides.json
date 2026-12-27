@@ -1,0 +1,95 @@
+{
+  "name": "slides",
+  "icon": "slides",
+  "group": "remotes",
+  "place": 10,
+  "clock": true,
+  "programs": [
+    {
+      "name": "PowerPoint",
+      "exe": ["powerpnt"],
+      "at_it": "screenClass",
+      "source": "https://support.microsoft.com/topic/1524ffce-bd2a-45f4-9a7f-f18b992b93a0",
+      "does": {
+        "start": ",f5",
+        "startHere": "s,f5",
+        "prev": ",pgup",
+        "next": ",pgdn",
+        "black": ",b",
+        "laser": "c,l",
+        "stop": ",esc",
+        "first": ",home",
+        "last": ",end"
+      }
+    },
+    {
+      "name": "Google Slides",
+      "title": ["google slides", "google präsentationen", "google slaytlar", "google prezentace", "google prezentácie", "prezentacje google", "presentaciones de google", "google presentaciones"],
+      "at_it": "full",
+      "source": "https://support.google.com/docs/answer/1696717",
+      "does": {
+        "start": "cs,f5",
+        "startHere": "c,f5",
+        "prev": ",left",
+        "next": ",right",
+        "black": ",b",
+        "laser": ",l",
+        "stop": ",esc",
+        "first": ",home",
+        "last": ",end"
+      }
+    },
+    {
+      "name": "LibreOffice Impress",
+      "exe": ["soffice.bin", "soffice"],
+      "title": ["impress"],
+      "at_it": "full",
+      "source": "https://help.libreoffice.org/latest/en-US/text/simpress/04/01020000.html",
+      "does": {
+        "start": ",f5",
+        "startHere": "s,f5",
+        "prev": ",pgup",
+        "next": ",pgdn",
+        "black": ",b",
+        "stop": ",esc",
+        "first": ",home",
+        "last": ",end"
+      }
+    },
+    {
+      "name": "SumatraPDF",
+      "exe": ["sumatrapdf"],
+      "at_it": "full",
+      "source": "https://www.sumatrapdfreader.org/docs/Keyboard-shortcuts",
+      "does": {
+        "startHere": ",f5",
+        "prev": ",p",
+        "next": ",n",
+        "black": "'.",
+        "stop": ",esc",
+        "first": ",home",
+        "last": ",end"
+      }
+    }
+  ],
+  "shows": [
+    { "row": "note", "when": "on", "fill": true },
+    { "row": "keys", "wide": 1, "fill": true, "when": "off", "buttons": [
+      { "id": "start", "icon": "slides", "look": "main" },
+      { "id": "startHere", "icon": "play", "look": "strong" }
+    ] },
+    { "row": "keys", "wide": 3, "when": "on", "buttons": [
+      { "id": "prev", "icon": "left", "look": "strong", "large": true },
+      { "id": "next", "icon": "right", "look": "main", "span": 2, "large": true }
+    ] },
+    { "row": "keys", "wide": 3, "when": "on", "buttons": [
+      { "id": "black", "icon": "dark" },
+      { "id": "laser", "icon": "laser", "points": true },
+      { "id": "stop", "icon": "x" }
+    ] },
+    { "row": "keys", "wide": 2, "when": "on", "buttons": [
+      { "id": "first" },
+      { "id": "last" }
+    ] }
+  ]
+}

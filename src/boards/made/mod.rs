@@ -18,6 +18,7 @@ pub struct Made {
     pub to: String,
 }
 
+#[cfg(test)]
 pub fn known(which: &str) -> bool {
     matches!(which, "programs" | "tasks" | "monitor")
 }

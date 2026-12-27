@@ -77,10 +77,6 @@ fn put(dir: &Path, text: &str) {
     }
 }
 
-/// A word from elsewhere counts only if it is one of these.
-pub fn one_of<'a>(s: &str, l: &[&'a str]) -> &'a str {
-    l.iter().find(|x| **x == s).copied().unwrap_or("something else")
-}
 /// Which phone, without its name.
 pub fn who(device: &str) -> String {
     if device.is_empty() { "an old page".into() } else { format!("device {}", crate::util::clip(device, 4)) }

@@ -3,7 +3,7 @@
 #v-board{display:flex;flex-direction:column}
 #bhead{flex:none;display:flex;align-items:center;gap:4px;min-height:44px;padding:4px 7px 0 17px}
 #bto{display:flex;align-items:center;gap:5px;min-width:0;min-height:40px;margin-right:auto;text-align:left}#bto b{overflow:hidden;text-overflow:ellipsis;font-size:20px;white-space:nowrap}#bto .i{color:var(--far)}#bto:disabled{cursor:default}
-#bsay{flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14.5px;color:var(--moon)}#bhead .ib{width:42px;height:42px;border-radius:13px}
+#bsay{flex:none;min-height:40px;font-variant-numeric:tabular-nums;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14.5px;color:var(--moon)}#bhead .ib{width:42px;height:42px;border-radius:13px}
 #board{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:none;padding:8px 12px 20px}
 #board>*{flex:none}#board>.fill{flex:1 0 auto}
 /* so many side by side as the PC says, and fewer where they would get too narrow for their words */
@@ -17,6 +17,10 @@
 .b-field{display:flex;align-items:center;gap:9px;height:50px;padding:0 13px;border-radius:15px;background:var(--night);box-shadow:inset 0 0 0 1.5px var(--press);color:var(--moon)}.b-field input{flex:1;min-width:0;height:100%;color:var(--milk);-webkit-user-select:text;user-select:text}
 .b-field input::placeholder,.words.large::placeholder{color:var(--moon);opacity:.85}.b-field:focus-within,.words.large:focus{box-shadow:inset 0 0 0 2px var(--milk)}
 .words.large{display:block;width:100%;min-height:132px;padding:13px 15px;border-radius:17px;background:var(--night);box-shadow:inset 0 0 0 1.5px var(--press);line-height:1.4;resize:none;-webkit-user-select:text;user-select:text}
+/* the slide and its notes. A finger that does not look finds the two buttons below it */
+#board>.b-note{flex:1 1 90px;min-height:90px}.b-note{overflow-y:auto;scrollbar-width:none;padding:4px 6px 8px;font-size:16px;line-height:1.45;color:var(--moon)}.b-note b{display:block;margin-bottom:5px;color:var(--milk);font-size:17px;line-height:1.3}.b-note p{white-space:pre-line;overflow-wrap:anywhere}
+.b-note.dot{position:relative;min-height:150px;border-radius:17px;background:var(--night);box-shadow:inset 0 0 0 1.5px var(--press);touch-action:none}.b-note.dot>*{visibility:hidden}.b-note.dot::after{content:attr(data-says);position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:16px}
+.b-key.large{min-height:min(136px,20vh);font-size:17px}.b-key.large .i{width:36px;height:36px}
 /* a list: programs, what is running, files. The open one shows its buttons below it */
 .b-list{display:grid;align-content:start;margin:0 2px}.b-list.nobody::after{content:attr(data-none);padding:8px 2px;font-size:14.5px;color:var(--moon)}
 .b-item{display:flex;align-items:center;gap:13px;width:100%;min-width:0;min-height:58px;padding:6px 4px;border-top:1px solid var(--line);text-align:left}.b-item[hidden]{display:none}.b-list>.b-item:first-child{border-top:0}

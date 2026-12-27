@@ -20,8 +20,8 @@ let boardWas = '';
 function drawBoard() {
   const v = boards.said, b = boards.find(S.board), e = $('board'); if (!v || !b) { boardWas = e.textContent = ''; $('bto').textContent = b ? b.text : ''; $('bsay').textContent = ''; return; }
   // On top stands where the buttons go: what the remote is called is said by the button of the menu. A layout without that button says both.
-  const to = v.to || v.head, many = v.all.length > 1; $('bto').innerHTML = `<b>${esc(LAY ? b.text : to)}</b>${many ? icon('drop', 15) : ''}`; $('bto').disabled = !many; $('bsay').textContent = LAY ? v.to : '';
-  const is = boardHtml(v); if (is === boardWas) return liven(e); const typed = $$('[data-find]', e)[0], find = same_(e, v) && typed ? typed.value : ''; const same = boardWas && e.dataset.of === v.id, y = e.scrollTop; boardWas = is; e.dataset.of = v.id; e.innerHTML = is; liven(e); bindBoard(e, v); if (find) { const f = $$('[data-find]', e)[0]; f.value = find; f.oninput(); } e.scrollTop = same ? y : 0;
+  const to = v.to || v.head, many = v.all.length > 1; $('bto').innerHTML = `<b>${esc(LAY ? b.text : to)}</b>${many ? icon('drop', 15) : ''}`; $('bto').disabled = !many; $('bsay').textContent = LAY ? v.to : ''; $('bsay').setAttribute('aria-label', v.clock ? t('clockB') : '');
+  clockIs(v); const is = boardHtml(v); if (is === boardWas) return liven(e); const typed = $$('[data-find]', e)[0], find = same_(e, v) && typed ? typed.value : ''; const same = boardWas && e.dataset.of === v.id, y = e.scrollTop; boardWas = is; e.dataset.of = v.id; e.innerHTML = is; liven(e); bindBoard(e, v); if (find) { const f = $$('[data-find]', e)[0]; f.value = find; f.oninput(); } e.scrollTop = same ? y : 0;
 }
 const same_ = (e, v) => e.dataset.of === v.id;
 /* What has changed since the page was made. */
@@ -65,11 +65,30 @@ function bindSlides(e, v) {
     slider(x, () => now_, p => { now_ = p; says.textContent = pct(Math.round(p * 100)); if (!t) t = setTimeout(tell, 140); }, () => {});
   });
 }
+/* The time since the slides began. It goes on while something else is looked at, and begins anew with a tap. */
+let talkFrom = store.get('talkFrom', 0);
+function clockIs(v) {
+  const was = talkFrom; if (!v.clock) talkFrom = 0; else if (!talkFrom) talkFrom = Date.now(); if (talkFrom !== was) store.set('talkFrom', talkFrom);
+  $('bsay').disabled = !talkFrom; showClock();
+}
+const ran = () => { const s = Math.max(0, Math.floor((Date.now() - talkFrom) / 1000)), two = n => String(n).padStart(2, '0'); return (s >= 3600 ? Math.floor(s / 3600) + ':' : '') + two(Math.floor(s / 60) % 60) + ':' + two(s % 60); };
+function showClock() { if (talkFrom) $('bsay').textContent = ran(); }
+setInterval(() => { if (talkFrom && boardSeen()) showClock(); }, 500);
+$('bsay').onclick = () => { if (!talkFrom) return; buzz(); talkFrom = Date.now(); store.set('talkFrom', talkFrom); showClock(); };
+/* The laser: the program draws a dot where the pointer is, and a finger moves it here. */
+let lasers = false, flip = () => {};
+function bindLaser(e, v) {
+  const b = $$('[data-points]', e)[0], n = $$('.b-note', e)[0]; if (!b || !n) { lasers = false; return; }
+  let x = 0, y = 0;
+  const show = () => { b.setAttribute('aria-pressed', lasers); b.classList.toggle('main', lasers); n.classList.toggle('dot', lasers); n.dataset.says = lasers ? t('laserB') : ''; };
+  slide(n, c => { if (!lasers) return false; [x, y] = [c.clientX, c.clientY]; }, c => { movePointer(c.clientX - x, c.clientY - y, 16); [x, y] = [c.clientX, c.clientY]; }, () => {});
+  flip = () => { lasers = !lasers; show(); }; show();
+}
 function bindBoard(e, v) {
   bindList(e, v); bindSlides(e, v);
   const still = e.scrollHeight <= e.clientHeight + 1, all = v.rows.flatMap(r => r.buttons || []);
   $$('.b-keys:not(.b-more *) [data-b]', e).forEach(x => {
-    const b = all.find(a => a.id === x.dataset.b), go = () => act(boards.letter(b.id)); if (!b) return;
+    const b = all.find(a => a.id === x.dataset.b), go = () => { act(boards.letter(b.id)); if (b.points) flip(); }; if (!b) return;
     if (b.opens) x.onclick = () => { buzz(); opens(b.opens); };
     else if (b.sure) twice(x, x.querySelector('span'), b.sure, go);
     else if (b.hold) repeat(x, go, 110);
@@ -77,6 +96,7 @@ function bindBoard(e, v) {
     else if (still) press(x, () => { buzz(); go(); });
     else x.onclick = () => { buzz(); go(); };
   });
+  bindLaser(e, v);
   $$('[data-f]', e).forEach(f => { f.onkeydown = k => { if (k.key !== 'Enter' || k.isComposing) return; k.preventDefault(); const s = f.value.trim(); if (!s) return; buzz(); act(boards.letter(f.dataset.f, s)); f.value = ''; f.blur(); }; });
   if (e.querySelector('.words')) bindBox(e); else if (e.querySelector('[data-clip]')) bindClip(e);
 }

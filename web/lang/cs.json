@@ -366,7 +366,9 @@
     "codeDoor": "Použít číslo a heslo",
     "startNo": "Program se nepodařilo spustit.",
     "favIn": "Přidáno k oblíbeným",
-    "favNo": "Nepřidáno. Program už tam je, nebo je všech 12 oblíbených obsazeno."
+    "favNo": "Nepřidáno. Program už tam je, nebo je všech 12 oblíbených obsazeno.",
+    "laserB": "Tečkou pohybujete přejížděním.",
+    "clockB": "Vynulovat čas"
   },
   "boards": {
     "browser": "Prohlí­žeč",
@@ -441,7 +443,16 @@
     "monBack": "Bez potvrzení se za %1 s vrátí předchozí obraz.",
     "monStay": "Ponechat",
     "monDark": "Vypnout obrazovku",
-    "monNone": "Nastavení monitoru tohoto počítače nelze na dálku změnit."
+    "monNone": "Nastavení monitoru tohoto počítače nelze na dálku změnit.",
+    "slides": "Prezentace",
+    "start": "Spustit od začátku",
+    "startHere": "Spustit od tohoto snímku",
+    "black": "Černá obrazovka",
+    "laser": "Laser",
+    "stop": "Ukončit",
+    "first": "První snímek",
+    "last": "Poslední snímek",
+    "slideN": "Snímek %1 z %2"
   },
   "get": {
     "compass": "Klepněte na kompas. Stránka se otevře v Safari.",
