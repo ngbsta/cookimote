@@ -19,7 +19,7 @@
 .seg :is([aria-pressed=true],[aria-checked=true]){background:var(--milk-big);color:var(--ink)}
 /* what is behind "Options" */
 #more{position:relative;flex:none}
-#menu{top:40px;right:-60px;gap:6px;min-width:232px;padding:12px}
+#menu{top:40px;right:-60px;gap:6px;min-width:244px;padding:12px}
 #menu p{padding-left:3px;color:var(--moon);font-size:14px}
 #menu .seg{margin-bottom:5px}
 #menu .seg button{flex:1;display:block;height:31px;padding:0 6px;border-radius:9px;font-size:14px;text-align:center}
