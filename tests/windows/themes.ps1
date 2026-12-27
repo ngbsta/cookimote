@@ -33,9 +33,9 @@ function Near($a, $b, $d = 4) { $x = [Convert]::ToInt32($a, 16); $y = [Convert]:
 # the colour of the title bar next to its words, and of the page right below it
 function Colours($h) { $b = [T]::Shot($h); $o = [T]::Bar($h); $r = @((Hex $b.GetPixel([int]($b.Width * .55), [int]($o[1] * .5))), (Hex $b.GetPixel($o[0] + 4, $b.Height - $o[0] - 12))); $b.Dispose(); $r }
 function Open { $script:p = Start-Process $exe -PassThru; if (-not (Until { [T]::Window() -ne [IntPtr]::Zero } 40)) { throw 'no window' }; [T]::Window() }
-$bar = [ordered]@{ pixel = '0c0b26'; plain = '262626'; oven = '1f6d66'; milk = '152151' }; $at = @{ milk = 230; oven = 279; pixel = 328; plain = 377 }      # how far down in the list; test_window.py says so when they move
-# A theme is chosen in two clicks: the row that opens the list, and a line in it.
-function Choose($h, $n) { [T]::Point($h, 363, 428, $true); Start-Sleep -Milliseconds 400; [T]::Point($h, 293, $at[$n], $true) }
+$bar = [ordered]@{ pixel = '0c0b26'; plain = '262626'; oven = '1f6d66'; milk = '152151' }; $at = @{ milk = 219; oven = 268; pixel = 317; plain = 366 }      # how far down in the list; test_window.py says so when they move
+# A theme is chosen in three clicks: the settings, the row that opens the list, and a line in it.
+function Choose($h, $n) { [T]::Point($h, 215, 313, $true); Start-Sleep -Milliseconds 400; [T]::Point($h, 338, 417, $true); Start-Sleep -Milliseconds 400; [T]::Point($h, 266, $at[$n], $true) }
 
 $h = Open; Check 'the page is there' (Until { $c = Colours $h; -not (Near $c[1] $c[0] 1) } 90) ''; Start-Sleep 2; Check 'the window has its size' ([T]::Size($h) -eq '720x585') ([T]::Size($h)); $c = Colours $h; Check 'starts in Milk' (Near $c[0] $bar.milk) ($c -join ' '); $foot = @{ milk = $c[1] }
 $b = [T]::Shot($h); $b.Save("$out\window-first.png"); $b.Dispose()
@@ -64,6 +64,6 @@ Choose ([T]::Window()) 'milk'; Until { (Get-Content $told) -ne 'ready' } 10 | Ou
 $port = (Get-NetTCPConnection -State Listen -OwningProcess $script:p.Id | Select-Object -First 1).LocalPort; $own = (python "$PSScriptRoot\phones.py" move $port $key 'Living room' 2>&1 | Out-String).Trim(); Check 'a phone of an older version gets a key of its own' ($own -match '^\w+\.\w{20,}$') $own
 Stop-Process $script:p; $script:p.WaitForExit(); $text = Get-Content $settings -Raw -Encoding UTF8; Check 'no key can be read in the settings' (-not $text.Contains($own.Split('.')[1]) -and -not $text.Contains($key) -and $text.Contains('Living room')) ''
 $h = Open; Start-Sleep 3; $port = (Get-NetTCPConnection -State Listen -OwningProcess $script:p.Id | Select-Object -First 1).LocalPort; $x = (python "$PSScriptRoot\phones.py" key $port $own 2>&1 | Out-String).Trim(); Check 'and Windows opens it again after a restart' ($x -eq 'ok') $x
-[T]::Point([T]::Window(), 372, 312, $true); Start-Sleep 1; $b = [T]::Shot([T]::Window()); $b.Save("$out\window-devices.png"); $b.Dispose()
+[T]::Point([T]::Window(), 73, 313, $true); Start-Sleep 1; $b = [T]::Shot([T]::Window()); $b.Save("$out\window-devices.png"); $b.Dispose()
 Stop-Process $script:p; Stop-Process $q -ErrorAction SilentlyContinue
 "$($script:bad) failed"; exit $script:bad

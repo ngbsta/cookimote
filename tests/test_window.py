@@ -116,6 +116,11 @@ def code(g, s, c):
     c('the QR code can be read', d == s.info['link'], (d, s.info['link']))
     c('  … with a ticket behind the #', re.search(r'#t=\w+', d or ''), d)
     c('six digits below it', until(lambda: re.search(r'\d{3} \d{3}$', g.inner_text('#dig6'))), g.inner_text('#dig6'))
+def clicks(g, c):
+    """themes.ps1 clicks on these places on a real Windows, with a real mouse."""
+    s = open(os.path.join(HERE, 'windows', 'themes.ps1'), encoding='utf-8').read(); set_, worn = [(int(x), int(y)) for x, y in re.findall(r'Point\(\$h, (\d+), (\d+), \$true\)', s)][:2]; x = int(re.search(r'Point\(\$h, (\d+), \$at', s)[1]); at = {k: int(v) for k, v in re.findall(r'(\w+) = (\d+)', s[s.index('$at = @{'):].split('}')[0])}
+    hit = lambda x, y, sel: g.evaluate('([x, y, s]) => { const e = document.elementFromPoint(x, y); return !!(e && e.closest(s)); }', [x, y, sel])
+    c('the places that themes.ps1 clicks on: the settings', hit(*set_, '#t-set')); g.click('#t-set'); g.wait_for_timeout(200); c('  … the row with the theme', hit(*worn, '#worn')); g.click('#worn'); g.wait_for_timeout(300); c('  … every theme', set(at) == set(THEMES) and all(hit(x, y, f'[data-look={k}]') for k, y in at.items()), at); g.keyboard.press('Escape'); g.click('#t-devs'); g.wait_for_timeout(200)
 def main():
     c = Check()
     seen = {}
@@ -129,7 +134,7 @@ def main():
                 g.add_init_script(HOLD)
                 g.goto(s.base + '/pc?t=' + s.info['pc'])
                 g.wait_for_timeout(700)
-                if h == 585: code(g, s, c)
+                if h == 585: code(g, s, c); clicks(g, c)
                 g.evaluate(HOOKS); g.evaluate(AUDIT)
                 g.add_style_tag(content='*,*::before,*::after{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important;caret-color:transparent!important}')
                 g.evaluate("window.first_=JSON.stringify(st);0")
