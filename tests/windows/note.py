@@ -45,11 +45,14 @@ def tidy():
     if any('Do not disturb is on' in t[1] for t in l) or not l: key(0x20)
     time.sleep(1); shot('note-loud'); away()
 def toast(sec=10):
-    """The notification on the screen: its window and what it says."""
-    h = until(lambda: next(iter(cores('New notification')), 0), sec)
-    if not h: shot('note-none'); return None
-    time.sleep(.7); return h, ' | '.join(t[1] for t in things(h) if t[0] == 'Text')
-def press(h): l, t, r, b = place(h); click(l + (r - l) * .4, t + (b - t) * .62); time.sleep(.3); W.SetCursorPos(200, 60)      # where the pointer rests, the next one would stay
+    """The notification on the screen: where its text stands, and what it says. Its window stays when nothing is in it any more."""
+    def look(): return next((l for h in cores('New notification') if len(l := [t for t in things(h) if t[0] == 'Text' and t[1]]) > 1), None)
+    l = until(look, sec)
+    if not l: shot('note-none'); return None
+    time.sleep(.7); l = look() or l; return l[-1], ' | '.join(t[1] for t in l)
+def press(t):
+    subprocess.run(['taskkill', '/f', '/im', 'wsl.exe'], capture_output=True)      # one of the machines opens a window of its own again and again
+    click(t[2] + 12, t[3] + t[5] / 2); time.sleep(.3); W.SetCursorPos(200, 60)      # where the pointer rests, the next one would stay
 
 # ---- the Explorer ----
 def shown():
@@ -78,8 +81,8 @@ def many(f):
     n = [put(f, f'photo {i}.txt') for i in range(5)]; t = toast(); check('five files: one notification for all of them', t and '5' in t[1] and 'photo' not in t[1], t); time.sleep(1); check('  … and only one is on the screen', len(cores('New notification')) == 1)
     if t: press(t[0]); stands(n, 'a click on it: all five are selected')
 def later(f):
-    n = [put(f, f'later {i}.txt') for i in range(3)]; t = toast(); check('three files, and nobody clicks', t, t); check('  … it goes away by itself', until(lambda: not (h := next(iter(cores('New notification')), 0)) or not things(h), 15)); shot('note-gone'); t, l = fetch('3 files'); check('  … and waits in the notification centre', t, l)
-    if t: click(t[2] + 20, t[3] + t[5] / 2); W.SetCursorPos(200, 60); stands(n, 'a click there: the folder, with the three selected')
+    n = [put(f, f'later {i}.txt') for i in range(3)]; t = toast(); check('three files, and nobody clicks', t, t); check('  … it goes away by itself', until(lambda: not toast(0), 20)); shot('note-gone'); t, l = fetch('3 files'); check('  … and waits in the notification centre', t, l)
+    if t: press(t); stands(n, 'a click there: the folder, with the three selected')
     away()
 def moved(f):
     a, b = put(f, 'stays.txt'), put(f, 'goes.txt'); t = toast(); os.remove(os.path.join(INBOX, b))
@@ -88,7 +91,7 @@ def moved(f):
     if check('one file, and it is deleted meanwhile', t, t) or t: press(t[0]); stands([], 'a click: only the folder')
 def closed(f):
     n = put(f, 'before the end.txt'); t = toast(); check('a file, and then the program is closed', t, t); time.sleep(.5); p.kill(); time.sleep(8); t, l = fetch(n); check('  … its notification still waits', t, l)
-    if t: click(t[2] + 20, t[3] + t[5] / 2); W.SetCursorPos(200, 60); stands([n], 'a click there: the folder, with the file selected')
+    if t: press(t); stands([n], 'a click there: the folder, with the file selected')
     away(); check('  … and nothing stays running for that', until(lambda: 'Cookimote.exe' not in subprocess.run(['tasklist'], capture_output=True, text=True).stdout, 8)); run()
 def timer(f):
     f.say(dict(t='power', do='timer', min=2)); t = toast(75); check('the PC will shut down in a minute: Windows says so', t, t); shot('note-timer')
