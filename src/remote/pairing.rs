@@ -22,7 +22,7 @@ use crate::mates::{Home, Mate, TALK};
 use crate::plat;
 use crate::util::{base64url, random, unix_ms, Lock};
 use serde_json::{json, Value};
-use std::net::IpAddr;
+use std::net::{IpAddr, SocketAddrV4};
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -39,8 +39,13 @@ pub fn own_places() -> Vec<String> {
 /// Where the other one is, if that is in this house: its own word for the addresses counts only then.
 pub fn home_of(at: Option<IpAddr>, says: &Value) -> Home {
     let Some(net) = at.and_then(|a| app().nets.router_of(a)) else { return Home::default() };
-    let good = |s: &&str| s.parse::<std::net::SocketAddrV4>().is_ok_and(|a| a.ip().is_private());
-    Home { net, at: says.as_array().into_iter().flatten().filter_map(Value::as_str).filter(good).take(4).map(String::from).collect() }
+    Home { net, at: says.as_array().into_iter().flatten().filter_map(|a| place(a.as_str()?)).take(4).collect() }
+}
+/// An address at home. Phones hear of the same one as "http://192.168.1.5".
+fn place(s: &str) -> Option<String> {
+    let s = s.strip_prefix("http://").unwrap_or(s);
+    let a: SocketAddrV4 = s.parse().or_else(|_| format!("{s}:80").parse()).ok()?;
+    a.ip().is_private().then(|| a.to_string())
 }
 /// One of the public parts that come from the other side.
 fn word(v: &Value, k: &str, n: usize) -> Option<String> {
@@ -237,4 +242,19 @@ impl Remote {
 /// Only the digits bring two PCs together: a link can get into anybody's hands.
 pub(super) fn may_begin(k: &Kind) -> bool {
     matches!(k, Kind::Code(_))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn places_at_home() {
+        assert_eq!(place("192.168.1.5:8080").as_deref(), Some("192.168.1.5:8080"));
+        assert_eq!(place("http://192.168.1.5").as_deref(), Some("192.168.1.5:80"));
+        assert_eq!(place("http://10.0.0.7:2720").as_deref(), Some("10.0.0.7:2720"));
+        for s in ["http://office.local", "http://8.8.8.8", "8.8.8.8:80", "", "http://192.168.1.5/x", "https://192.168.1.5"] {
+            assert_eq!(place(s), None, "{s}");
+        }
+    }
 }

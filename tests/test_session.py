@@ -23,6 +23,8 @@ def begins(pw):
     c('both have written it down', 'pc-on' in events(A) and 'far-on' in events(B), (events(A), events(B)))
     r.click('#bye'); c('the button closes the window', until(lambda: [x for x in B.s.log() if isinstance(x, dict) and 'far' in x][-1] == {'far': r.id, 'do': 'close'}, 3)); r.close()
     c('it is over on both sides', until(lambda: button(B, 'OFFICE-PC') == 'Connect' and button(A, 'DEPOT-PC') == 'Connect', 8), (B.rows(), A.rows())); c('  … nobody controls this PC any more', A.s.log('sign')[-1] is None and A.s.log('awake')[-1] is False, (A.s.log('sign'), A.s.log('awake'))); c('  … and that is written down', until(lambda: 'pc-off' in events(A) and 'far-off' in events(B), 3), (events(A), events(B)))
+    # it has another address at home by now
+    A.s.set(ip='192.168.1.77'); r = B.connect('OFFICE-PC'); c('where it is at home is written down anew', until(lambda: B.kept()[0]['pc']['home']['at'] == ['192.168.1.77:2770'], 4), B.kept()[0]['pc']['home']); r.close(); A.s.set(ip='192.168.1.10'); until(lambda: button(A, 'DEPOT-PC') == 'Connect', 8)
     # the other way round, at once
     r = A.connect('DEPOT-PC'); c('and the other way round', until(lambda: B.s.log('sign') == ['OFFICE-PC'], 4), B.s.log('sign')); r.close(); fine(w, r); w.end()
 
