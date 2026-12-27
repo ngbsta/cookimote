@@ -8,19 +8,23 @@ How the tests are run, and what GitHub's machines are like: `git show origin/wor
 | Step | |
 | --- | --- |
 | Before | done: branch, the two commits of work-3.2, access to the repository. 3.2.1 is the latest release, main is at 57a3f4d |
-| 1 Core, proof for iOS and Android, notifications, three trials, plan | core split; keyboard trial works; notifications written, being tried on a real Windows; the line in the log is there |
-| 2 Main window, pairing, list | not begun |
+| 1 Core, proof for iOS and Android, notifications, three trials, plan | done. The empty Android app works, the one for the iPhone is being tried |
+| 2 Main window, pairing, list | written and tried (`test_pairing.py`, `test_window.py` in all languages, themes and sizes, `test_settings.py`) |
+| 3 Window with the remote screen | written and tried (`test_session.py`, `test_far.py`, `tests/windows/far.py`) |
+| 4 Mouse and keyboard | written and tried (the same, and `tests/windows/there.py`) |
+| 5 First pre-release | not begun |
 
 ## 3.2.1, measured once, to compare with at the end
 
 | | |
 | --- | --- |
-| Setup, silent, on windows-latest | (being measured) |
-| In the tray: processor, memory | (being measured) |
-| With its window: processor, memory, web view | (being measured) |
+| Setup, silent, on windows-latest | 242 s (most of it is not ours: it gets and installs WebView2 first) |
+| In the tray: processor, memory | 0.03 % of one core, 3.8 MB of its own, 18.9 MB in use |
+| With its window: processor, memory, web view | 0.08 %, 8.2 MB of its own, 35.9 MB in use; web view 0.26 %, 97 MB in 6 processes |
 | Page of the phone, packed | 264 KB |
 | Little page: door.js / packed page | 152,691 bytes / about 79 KB |
 | Downloads | Setup 4.8 MB, Portable 3.8 MB |
+| Live screen of a phone, scrolling text (`measure.py`, here) | 46.5 pictures a second, 48.5 ms. 3.3 on 27 December: 46.0 and 49.5 ms. A small movement: 56 and 27 to 40 ms; 3.3: 58 and 30 to 37 ms |
 
 ## The core
 
@@ -47,19 +51,71 @@ WebView2 158 on windows-latest, keys pressed with SendInput. A page that has gon
 
 There is no question and no bubble that says how to leave. Holding Esc does not leave either, so that is ours to do. `lock()` in a window is accepted and changes nothing.
 
-### 2. Connection from inside WebView2
-(not yet)
+### 2. Connection from inside WebView2: works
+`tests/windows/far.py` on windows-latest, through the real introduction service: two programs on one machine pair in 2.2 to 2.6 s (the letters go to Cloudflare and back; 1.6 s of it is finding each other), and from "Connect" to the
+picture it takes 0.6 to 1.3 s, with a new window and a new web view in it. The page asks nobody for access to the network at home. WebRTC runs in the page, the program only carries the letters.
 
 ### 3. Speed of the picture
 Every device that has looked for ten seconds or more leaves one line in the log once it stops (`src/tally.rs`): pictures a second while something moved and in the worst second, how long until a
-picture was seen, KB a second, the quality that was chosen and the one it really was, at home or from afar. Measurements on GitHub's machine: (not yet)
+picture was seen and how much of that went into making it, KB a second, the quality that was chosen and the one it really was, at home or from afar.
+
+`tests/windows/speed.py` on windows-latest, both PCs on one machine with four processors and no graphics card, so everything is done twice there and by the processor:
+
+| | Pictures a second (the page itself made) | KB a second | Processor of the PC that is watched, of the one that watches |
+| --- | --- | --- | --- |
+| Text that scrolls, 1080p | 5 (139) | 1834 | 110 %, 29 % of one core |
+| Text that scrolls, 1440p | 4 (54) | 1424 | 153 %, 19 % |
+| Film, 1080p | 9 (66) | 839 | 188 %, 30 % |
+| Film, 1440p | 6 (44) | 401 | 198 %, 14 % |
+| From a key to its letter in the picture | 40 ms, 95 of 100 within 44 ms | | |
+
+A picture costs the processor about 0.2 s there, whatever is on it: what a graphics card does elsewhere (taking the screen off, making it smaller, turning it into the three planes of a JPEG) is done by
+the processor. So this says little about a real PC. With the pretend PC on Linux the same way gives 46 pictures a second. The goal (30 a second, less than 80 ms, 1080p, at home) is to be judged by the
+line in the log of a real one.
+
+## Keys
+
+`tests/windows/far.py typing` on windows-latest, real key presses. "There" is the other PC. Whatever stays here has let go over there of what had gone over before.
+
+| Key | In a window | On the whole screen |
+| --- | --- | --- |
+| Alt+Tab, Alt+Esc | here (Alt goes over and is let go) | there |
+| Win, Win+D, Ctrl+Esc, Ctrl+Shift+Esc | here | there |
+| Esc, short | there | there |
+| Esc, held for 0.6 s | to the bar | back to the window |
+| Ctrl+W, Ctrl+P, Ctrl+R, F5, F10, F11, Alt, Alt+F4, Alt+Space, AltGr | there | there |
+| Volume, players | here | here |
+| Print Screen | here (Windows takes it) | here |
+
+- The five layouts (Turkish Q and F, Czech, German, English), each with each: every key that writes something, with nothing, with Shift and with AltGr, and accents before a letter and before a space.
+  Letter for letter the same. The same layout: the keys themselves go over; another one: text.
+- Letters that a phone types into the controlling PC come without a key and go over as text, once.
+- Something in between while keys and buttons are held (another window in front, the connection broken, the window closed): some hundred times in `test_session.py held`, nothing stayed pressed.
+- Two monitors at 100, 150, 175 and 200 %, the window on either: a click lands on the point it was meant for (`tests/windows/far.py mons`).
+
+## Two PCs, measured
+
+- "Connect" to the first picture: 0.6 to 1.3 s on windows-latest, with a new window and a new web view in it. Pairing: 2.2 to 2.9 s, through the real service.
+- The window closed: out of sight at once, its browser process gone; with the main window closed for a minute as well there is no browser process left.
+- Calls to the introduction service: in one house 5 for a pairing and none for a connection, in two houses 7 and 1, and one for each new code. With the window open at most one a minute for each PC.
+
+## An app of our own
+
+`tests/phones/shells`: an empty Android app (Kotlin, WebViewAssetLoader) and an empty iPhone app (Swift, `ios/Shell.swift`, WKURLSchemeHandler). Both show the screens that the program gives to phones, unchanged, and bring
+the four parts of a platform themselves (`app.js`). The app carries the letters to the introduction service and says of none where it comes from, so the service lets it in without being changed.
+
+- Android: pairs, connects, touchpad, live screen, and knows the PC when it is opened again. `crypto.subtle`, WebRTC and the store work at `https://appassets.androidplatform.net`.
+- iPhone: (being tried)
 
 ## Notifications
-- Why a click on the old kind led nowhere: (being tried, `lab/balloon.py`)
+- The old kind (a balloon out of the icon beside the clock), tried with the code of 3.2.1 on windows-latest: a click on the one for a single file came and opened the folder, with nothing selected. For
+  several files only one was ever seen, and a click on it led nowhere. The one about the shutdown did not stop it. After it had gone there was nothing left to click: this kind never gets into the
+  notification centre.
 - Now they are those of Windows itself (`src/win/toast.rs`): the name stands under `HKCU\Software\Classes\AppUserModelId\ngbsta.Cookimote`, the click comes to a COM class of our own. If the
   program does not run any more, Windows starts a short copy for it. If it runs with other rights than the desktop, the short copy passes the click on.
 - Files that a device sends one after the other are one notification (`src/files.rs`, 1.2 s without a new one ends it). A click opens the folder with them selected and never the files.
 - GitHub's machines are in their first hour after signing in, in which Windows shows no old notifications and "Do not disturb" is on: the test (`tests/windows/note.py`) presses the bell first.
+  windows-latest: everything, on the screen and in the notification centre. Windows 11 for ARM: that machine shows nothing on its screen, so only the notification centre could be tried, and that works.
 
 ## Plan
 

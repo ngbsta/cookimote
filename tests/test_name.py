@@ -12,6 +12,7 @@ STAYS={
  'setup/setup.iss':(5,'finds, closes and clears away an installation with the old name'),
  'tests/windows/moving.ps1':(4,'installs an older version and moves from it to this one'),
  'tests/test_moving.py':(6,'the same with the settings and the addresses, without Windows'),
+ 'tests/windows/other.py':(4,'the second program of the tests must not take itself for an older version'),
  'tests/test_name.py':(None,'this list'),
 }
 IN_EXE={'Cookie Remote','CookieRemote','cookie remote'}      # as folder, window and lock, rule
