@@ -303,6 +303,7 @@ impl App {
         }
         self.far_say(id, &json!({"t": "name", "name": name}));
         self.windows_changed();
+        crate::session::sign_anew();
     }
     /// The same phone has turned up under two names: a page there has just shown that it holds a key of both.
     pub fn merge(&self, into: &str, key: &str) {

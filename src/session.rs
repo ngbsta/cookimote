@@ -145,6 +145,12 @@ fn sign() {
     let name = app().desk.by().and_then(|id| app().device(&id)).map(|d| d.name);
     plat::sign(name.as_deref());
 }
+/// That one is called something else now, or this PC speaks another language.
+pub fn sign_anew() {
+    if app().desk.by().is_some() {
+        sign();
+    }
+}
 
 fn nums<const N: usize>(s: &str) -> Option<[f64; N]> {
     let mut o = [0.0; N];

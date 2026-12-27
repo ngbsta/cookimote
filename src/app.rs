@@ -157,6 +157,7 @@ impl App {
         self.fars_say(&self.looks());
         self.windows_changed();
         crate::plat::language_changed();
+        crate::session::sign_anew();
     }
     /// Another theme, chosen on a phone or in the window: from now on everyone wears it.
     pub fn wear(&self, n: &str) {
