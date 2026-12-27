@@ -167,7 +167,8 @@ the conversation between PCs. Whoever does not say that is older than 3.3. Nothi
 
 - `test_remote.py` with the little page as it is online today (`COOKIMOTE_DOOR` = the folder `door` of main): 438 good, 0 bad.
 - check-window at 373b6d0: everything, with two PCs in two web views (`far.py`, `there.py`, two monitors) for the first time from beginning to end in one go.
-- check-pages and check-phones at ed3c532: everything but what stands below, and one simulator of iOS 27 that needed more than 12 s for its first page.
+- check-pages and check-phones at ed3c532: everything but what stands below. Both files and touchpad are good on iOS 26 (iPhone and iPad), on the simulator of iOS 27 two jobs are not: one needed more than 12 s
+  for its first page (it gets 40 now), and in the other the page had no words when the test looked at it, for files of 190 and 210 MB. It looks like that machine, as with 3.2; to be looked at in step 9.
 - The setup with all its pages in Turkish: 6:18 minutes; 3.2 took 4:44, 5:09 and 6:16 on such machines.
 
 ## Known, for later
