@@ -61,7 +61,7 @@ const bar = (() => {
   $('whole').onclick = () => { if (full) back(); else enter(); keys.focus(); };
   async function enter() {
     try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch (e) { return; }
-    try { await navigator.keyboard.lock(); keys.whole(true); } catch (e) {}
+    try { await host.allKeys(); keys.whole(true); } catch (e) {}
   }
   const back = () => document.exitFullscreen().catch(() => {});
   document.addEventListener('fullscreenchange', () => {

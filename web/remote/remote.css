@@ -10,7 +10,7 @@
 #lag{flex:none;margin-right:auto;color:var(--moon);font-size:14px;white-space:nowrap}
 .cap{flex:none;display:grid;place-items:center;align-self:stretch;width:46px;color:var(--bart)}
 .cap:hover{background:#ffffff1f}
-.cap.x:hover{background:#c42b1c;color:#fff}
+.cap.end:hover{background:#c42b1c;color:#fff}
 .cap:focus-visible{outline-offset:-3px}
 /* a few choices side by side */
 .seg{flex:none;display:flex;gap:2px;padding:3px;border-radius:12px;background:var(--night)}
@@ -37,14 +37,14 @@
 /* What is typed goes through here where letters are put together first. Nobody sees it, but the choices of an input method open beside it. */
 #field{position:absolute;left:50%;bottom:0;z-index:-1;width:1px;height:1px;opacity:0;resize:none;white-space:pre}
 
-/* ---- why there is no picture, and what can be done about it ---- */
-#word{position:absolute;left:50%;top:50%;z-index:3;display:grid;justify-items:center;width:max-content;max-width:min(440px,calc(100% - 32px));padding:24px 30px 26px;border-radius:24px;background:var(--bar);box-shadow:0 0 0 1px var(--edge),0 18px 50px #0009;transform:translate(-50%,-50%);text-align:center}
+/* ---- why there is no picture, and what can be done about it. It is not moved there with half its own size: between two points of the screen its edges would blur ---- */
+#word{position:absolute;inset:0;z-index:3;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;width:max-content;height:max-content;margin:auto;max-width:min(440px,calc(100% - 32px));padding:24px 30px 26px;border-radius:24px;background:var(--bar);box-shadow:0 0 0 1px var(--edge),0 18px 50px #0009;text-align:center}
 #wordi{margin-bottom:10px}
 #wordt{font-size:20px;line-height:1.25;text-wrap:balance;overflow-wrap:anywhere}
 #wordb{margin-top:7px;color:var(--moon);font-size:15.5px;line-height:1.4;text-wrap:balance;overflow-wrap:anywhere}
 #worda{margin-top:18px}
 /* what does not take the picture away */
-:is(#note,#tip){position:absolute;left:50%;z-index:4;width:max-content;max-width:min(560px,calc(100% - 32px));padding:11px 20px;border-radius:15px;background:var(--bar);box-shadow:0 0 0 1px var(--edge),0 8px 26px #0008;transform:translateX(-50%);font-size:15.5px;line-height:1.35;text-align:center;text-wrap:balance}
+:is(#note,#tip){position:absolute;left:0;right:0;z-index:4;width:max-content;margin:0 auto;max-width:min(560px,calc(100% - 32px));padding:11px 20px;border-radius:15px;background:var(--bar);box-shadow:0 0 0 1px var(--edge),0 8px 26px #0008;font-size:15.5px;line-height:1.35;text-align:center;text-wrap:balance}
 #note{bottom:22px;pointer-events:none}
 #tip{top:22px;pointer-events:none;animation:tip 4.6s both}
 @keyframes tip{0%{opacity:0}8%,86%{opacity:1}100%{opacity:0}}
@@ -58,5 +58,8 @@
 #far.full #bye{border-radius:0 0 16px 0}
 /* a very narrow window */
 @media (max-width:560px){
+  #bar{gap:3px;padding-left:9px}
   #lag{visibility:hidden;width:0}
+  .seg button{min-width:26px;padding:0 6px}
+  .cap{width:40px}
 }

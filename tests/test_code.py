@@ -7,7 +7,7 @@ def bare(s):
     """JavaScript without its comments. Good enough for this code: no // inside of quotes except in addresses."""
     s=re.sub(r'/\*.*?\*/',' ',s,flags=re.S); return re.sub(r"(?<![:\"'\\\w])//.*",'',s)
 BROWSER=set("""AbortController Array ArrayBuffer BigInt Blob Boolean CSS ClipboardItem DOMParser DataView Date DecompressionStream Error Event File Float32Array Float64Array HTMLCanvasElement Image Infinity Int16Array Int32Array Intl JSON Map Math
-MutationObserver Number Object OffscreenCanvas Promise RTCPeerConnection RangeError Response Set String TextDecoder TextEncoder TypeError URL URLSearchParams Uint32Array Uint8Array Uint8ClampedArray WebSocket Worker XMLHttpRequest
+MutationObserver Number Object OffscreenCanvas Promise RTCPeerConnection RangeError ResizeObserver Response Set String TextDecoder TextEncoder TypeError URL URLSearchParams Uint32Array Uint8Array Uint8ClampedArray WebSocket Worker XMLHttpRequest
 addEventListener atob btoa caches cancelAnimationFrame chrome clearInterval clearTimeout createImageBitmap crypto devicePixelRatio document encodeURIComponent fetch getComputedStyle globalThis history indexedDB innerHeight
 innerWidth isSecureContext localStorage location matchMedia navigator parseFloat parseInt performance queueMicrotask removeEventListener requestAnimationFrame screen self setInterval setTimeout undefined visualViewport window""".split())
 def main():
@@ -17,8 +17,8 @@ def main():
     way=read('web/way.js'); head=way[:way.index('*/')]; js={f:bare(read(f)) for f in files('.js') if f.startswith('web/')}; screens={f:s for f,s in js.items() if f!='web/way.js' and not f.startswith(('web/core/','web/own/'))}
     # All files of the page share one scope. A function that is there twice would quietly take the place of the first.
     # Our own windows share what they need of the core, see fn core.
-    rs=read('src/pages.rs'); made=lambda n:re.findall(r'web!\("([\w/-]+\.js)"\)',re.split(rf'fn {n}\(',rs)[1].split('\n}')[0]); PAGES={'phone':made('phone_in'),'window':made('core')+made('pc')}; pages={k:['web/'+n for n in v] for k,v in PAGES.items()}
-    for what,least in (('phone',150),('window',70)):
+    rs=read('src/pages.rs'); made=lambda n:re.findall(r'web!\("([\w/-]+\.js)"\)',re.split(rf'fn {n}\(',rs)[1].split('\n}')[0]); PAGES={'phone':made('phone_in'),'window':made('core')+made('pc'),'remote window':made('core')+made('far')}; pages={k:['web/'+n for n in v] for k,v in PAGES.items()}
+    for what,least in (('phone',150),('window',70),('remote window',90)):
         names={}
         for f in pages[what]:
             for n in re.findall(r'(?m)^(?:async )?(?:function\*?|const|let) (\w+)',read(f)): names.setdefault(n,[]).append(f)

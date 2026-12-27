@@ -40,6 +40,8 @@ const host = {
   seen(f) { document.addEventListener('visibilitychange', () => { if (!document.hidden) f(); }); addEventListener('focus', f); },
   leaves(f) { addEventListener('pagehide', f); },
   moved(f) { addEventListener('online', f); },
+  /* With the whole screen the page can have every key, also those that Windows would take for itself. Promises that it has. */
+  allKeys: () => navigator.keyboard.lock(),
 };
 /* The program carries the letters: over the home network, or to the introduction service. */
 const line = {

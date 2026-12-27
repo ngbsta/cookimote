@@ -19,6 +19,7 @@
                    given(k, n, aside) where the browser itself finds what the PC has for this phone. aside: under another name of the PC than the one of this page
    Only from afar: local()           the PC's address at home
                    name              what the PC is called, as far as that is known without a connection
+                   at()              promises the PC's address on the way that is used right now, "" if nobody says
                    pcs()             all PCs that this phone knows, the one that was used last first: [{ id, name, used, gone, me }]. gone: it took this phone off its list
                    look(id)          promises whether one of them is there: true, false, or null if that cannot be found out. Costs a call
                    to(id)            goes to another one of them

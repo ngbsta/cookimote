@@ -1,0 +1,10 @@
+/* ---- Plain in the window with the screen of another PC ---- */
+html.plain body{font:400 15.5px/1.35 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+html.plain #name{font-weight:600}
+html.plain #menu{--night:#262626}
+html.plain #menu .seg button[aria-checked=true]{background:var(--milk);color:var(--ink)}
+html.plain #menu .seg button:not([aria-checked=true]):is(:hover,:focus-visible){background:none;color:var(--milk)}
+html.plain #menu .btn{background:var(--down)}
+html.plain #menu .btn:is(:hover,:focus-visible){background:var(--milk);color:var(--ink)}
+html.plain :is(#word,#note,#tip){box-shadow:0 0 0 1px var(--edge),0 14px 40px #000a}
+html.plain #wordt{font-weight:600}

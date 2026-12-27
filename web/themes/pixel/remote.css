@@ -1,0 +1,15 @@
+/* ---- Pixel in the window with the screen of another PC: everything steps, nothing is round ---- */
+html.pixel body :is(#far button,#far span,#far p,#far b){font-size:var(--f1);line-height:20px;font-weight:400;letter-spacing:0}
+html.pixel #lag{margin-left:2px}
+html.pixel .cap:focus-visible{outline-offset:calc(var(--u)*-2)}
+html.pixel .seg{padding:var(--u2);border-radius:0;background:linear-gradient(#0b0519 0 0) var(--u) var(--u)/calc(100% - var(--u2)) calc(100% - var(--u2)) no-repeat,linear-gradient(#4a3390 0 0) var(--u) 0/calc(100% - var(--u2)) 100% no-repeat,linear-gradient(#4a3390 0 0) 0 var(--u)/100% calc(100% - var(--u2)) no-repeat}
+html.pixel .seg button,html.pixel #menu .seg button{border-radius:0}
+html.pixel .seg :is([aria-pressed=true],[aria-checked=true]),html.pixel #menu .seg button[aria-checked=true]{background:#ffc35f;color:#1d1140}
+html.pixel body #far #menu .btn{min-height:40px;--fc:#4a3390}
+html.pixel body #far #menu .btn:is(:hover,:focus-visible){--fc:#5a40a8;color:#fff}
+html.pixel body #far #word .btn.main{--fc:#ffc35f;--hi:#ffeab8;--lo:#c9793a;color:#120a28}
+html.pixel body #far #word .btn.main:hover{--fc:#ffd184}
+html.pixel :is(#word,#note,#tip){border-radius:0;box-shadow:none;background:linear-gradient(#1a0f36 0 0) var(--u2) var(--u2)/calc(100% - var(--u4)) calc(100% - var(--u4)) no-repeat,linear-gradient(#7d60d4 0 0) var(--u) var(--u)/calc(100% - var(--u2)) calc(100% - var(--u2)) no-repeat,linear-gradient(#0f0822 0 0) var(--u) 0/calc(100% - var(--u2)) 100% no-repeat,linear-gradient(#0f0822 0 0) 0 var(--u)/100% calc(100% - var(--u2)) no-repeat}
+html.pixel body #far #wordt{font:400 var(--f2)/28px "Jersey 15","Jersey 10",system-ui,sans-serif;color:#ffe08a}
+html.pixel #far.full #bar{border-radius:0;box-shadow:0 var(--u) 0 #4a3390}
+html.pixel #far.full .cap.end{border-radius:0}

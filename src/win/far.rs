@@ -332,7 +332,7 @@ unsafe extern "system" fn proc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT
             WM_SETFOCUS => f.web.focus(),
             WM_GETMINMAXINFO => {
                 let k = GetDpiForWindow(h).max(96) as i32;
-                (*(l.0 as *mut MINMAXINFO)).ptMinTrackSize = POINT { x: 420 * k / 96, y: 280 * k / 96 };
+                (*(l.0 as *mut MINMAXINFO)).ptMinTrackSize = POINT { x: 500 * k / 96, y: 320 * k / 96 };
             }
             WM_DPICHANGED if f.whole.is_none() => {
                 let r = &*(l.0 as *const RECT);
