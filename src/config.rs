@@ -41,6 +41,9 @@ pub struct Config {
     /// Where the sign was last that says who controls this PC. It stands in the file of the other PCs, see mates.rs.
     #[serde(skip)]
     pub sign: Option<[i32; 2]>,
+    /// The number and the password of this PC, in a file of their own as well.
+    #[serde(skip)]
+    pub access: crate::access::Access,
 }
 
 impl Default for Config {
@@ -60,6 +63,7 @@ impl Default for Config {
             paired: false,
             version: String::new(),
             sign: None,
+            access: Default::default(),
         }
     }
 }
@@ -110,6 +114,7 @@ impl Config {
                 let (pcs, sign) = crate::mates::load(dir, &c.remote.own_key())?;
                 c.devices.extend(pcs);
                 c.sign = sign;
+                c.access = crate::access::load(dir)?;
                 Ok(c)
             }
         }
@@ -133,6 +138,7 @@ impl Config {
     }
     pub fn save(&self, dir: &Path) -> std::io::Result<()> {
         write(dir, &serde_json::to_vec_pretty(self).unwrap_or_default())?;
+        crate::access::save(dir, &self.access)?;
         crate::mates::save(dir, &self.remote.own_key(), &self.devices, self.sign)
     }
 }

@@ -13,11 +13,26 @@ class_name = "Hub"
 tag = "v1"
 new_sqlite_classes = ["Hub"]
 
+# One for each number of nine digits that somebody has, or has asked for.
+[[durable_objects.bindings]]
+name = "NUMBERS"
+class_name = "Numbered"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Numbered"]
+
 # Calls from one home in a minute. Whoever tries more hears "busy".
 [[ratelimits]]
 name = "CALLS"
 namespace_id = "2665"
 simple = { limit = 40, period = 60 }
+
+# New numbers for one home in a minute. A PC needs one in its life.
+[[ratelimits]]
+name = "NEW"
+namespace_id = "2666"
+simple = { limit = 5, period = 60 }
 
 [vars]
 # Versions before this one are told to switch remote access off. That is the only thing that can be done to a PC from here.

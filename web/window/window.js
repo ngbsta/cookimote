@@ -62,7 +62,7 @@ function renderTop(q) {
   $('head').textContent = q ? q.head : added ? t('added') : add ? t(on ? 'add' : 'none') : t('on');
   $('head').classList.toggle('long', !!q && q.head.length > 40);
   $('sub').hidden = add;
-  fill($('sub'), q ? esc(q.sub) : added ? esc(t('addedB', added)) : here().map(who).join(''));
+  fill($('sub'), q ? esc(q.sub) : added ? esc(added.by ? t('addedBy', added.name) : t('addedB', added.name)) : here().map(who).join(''));
   if (q && q.n) $('dig').textContent = q.n;
 }
 /* Who is connected: four at most, the rest as a number. */
@@ -192,7 +192,7 @@ function heard(v) {
   if (v.t === 'sends') { st.sends = v.l; files.render(); }
   if (v.t === 'ms') { st.phones.forEach((p, i) => { if (v.l[i]) p.ms = v.l[i]; }); render(); }
   if (v.t === 'failed') devices.failed(v);
-  if (v.t === 'mated') adding.mated(v.id);
+  if (v.t === 'mated') adding.mated(v.id, true);
   if (v.t === 'here') devices.said(v.id, 'here');
 }
 function connect() {

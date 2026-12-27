@@ -1,6 +1,6 @@
 //! What the window on the PC shows and what its buttons do.
 use crate::app::app;
-use crate::{carry, plat};
+use crate::{carry, log, plat};
 use crate::util::Lock;
 use crate::link::{In, Msg, Out};
 use crate::local::ws::{Outbox, Reader};
@@ -45,7 +45,7 @@ pub fn state() -> Value {
     json!({
         "t": "state", "lang": a.lang(), "skin": a.skin(), "seq": seq, "log": log,
         "phones": a.phones().iter().map(|s| json!({"id": s.device, "pc": s.is_pc(), "name": s.name(), "road": s.road().name(), "ms": s.ms.load(Ordering::Relaxed), "live": s.view.live()})).collect::<Vec<_>>(), "devices": a.device_list(), "late": a.late_ones(),
-        "paired": a.cfg.get().paired, "host": *a.host.get(), "ports": *a.ports.get(), "addr": a.addresses(), "qr": if l.is_empty() { Value::Null } else { qr(&l) }, "local": local, "code": code, "power": a.power.json(),
+        "paired": a.cfg.get().paired, "host": *a.host.get(), "ports": *a.ports.get(), "addr": a.addresses(), "qr": if l.is_empty() { Value::Null } else { qr(&l) }, "local": local, "code": code, "number": a.remote.number(), "off": a.cfg.get().access.off, "power": a.power.json(),
         "auto": plat::autostart(), "wall": plat::firewall(), "remote": a.remote.state(), "net": a.nets.state(),
         "desk": a.cfg.get().devices.iter().filter(|d| d.pc.is_some()).map(|d| (d.id.clone(), a.desk.says(&d.id))).collect::<serde_json::Map<_, _>>(),
         "sends": crate::send::window(), "came": crate::files::list(), "ask": crate::send::question(), "row": plat::row(), "tip": plat::row_tip(),
@@ -243,6 +243,27 @@ fn command(v: &Value, out: &Arc<Outbox>) {
             a.new_code(number(out));
         }
         "nocode" => return a.drop_code(number(out)),
+        // The password of this PC. It is only told when somebody wants to see it.
+        "password" => {
+            let new = match text("do") {
+                "show" => Ok(()),
+                "invent" => return out.json(&json!({"t": "password", "new": crate::access::invent()})),
+                "off" => {
+                    a.cfg.get().access.off = v["v"] == true;
+                    a.remote.password_changed();
+                    a.save();
+                    a.windows_changed();
+                    return;
+                }
+                _ => a.cfg.get().access.choose(text("v"), &plat::pc_name()),
+            };
+            if new.is_ok() && text("do") != "show" {
+                a.remote.password_changed();
+                a.save();
+                log::line("window", "the password of this PC is another one now");
+            }
+            return out.json(&json!({"t": "password", "v": a.cfg.get().access.password(), "no": new.err()}));
+        }
         "net" => return a.nets.answer(v["v"] == true),
         "allow" => return a.remote.allow(v["v"] == true, v["n"].as_str()),
         // ---- other PCs ----

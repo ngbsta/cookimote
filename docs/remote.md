@@ -12,7 +12,8 @@ There is no server in the middle. The phone and the PC talk directly to each oth
 and both can be had for nothing:
 
 - **The little page** (`door/`, at [cookimote.github.io](https://github.com/cookimote/cookimote.github.io), on GitHub Pages) is what the phone opens. It knows how to reach the PC, and the real page then comes from the PC itself.
-- **The introduction service** (`signal/`, on Cloudflare) passes a handful of sealed letters from one to the other. After that it is out of it.
+- **The introduction service** (`signal/`, on Cloudflare) passes a handful of sealed letters from one to the other. After that it is out of it. It also gives every PC its number, and keeps for good which
+  hub a number belongs to. That is all it keeps: no names, no addresses, no passwords, and nothing about who has met whom.
 
 Two public STUN servers tell the PC and the phone their own address as others see it. There is no relay (TURN): if two networks do not let a direct connection through, there is none, and the phone says
 what can be done about it.
@@ -26,8 +27,10 @@ That works at home only.
 The camera of a phone opens the QR code in its browser, and an icon on the home screen hears nothing of that. So *New connection* on the little page reads the code itself: with the camera, or from a photo if the page gets none. What is in the code is
 treated like a link that somebody opens. The pictures stay on the phone, and the camera is only asked for when somebody presses *Scan the QR code*. The address in the home network has no https, and without that no browser gives a page the camera.
 
-Below the QR code the window shows six digits. They are for a phone that cannot come by its camera, and can be typed on the little page as well as at the address in the home network. The
-phone has to be in the same house; from anywhere else the window asks, as it does with the QR code. The digits are also what one PC types to be paired with another.
+Beside the QR code the window shows the number of the PC, nine digits that never change, and its access password. They are for a phone that cannot come by its camera, and for another PC. Both are typed on the little page, or in the window of the
+other PC, and let it in from anywhere without a question. The page at the address in the home network leads there, because a browser gives a page without https no help with keys.
+
+As long as the introduction service gives out no numbers, or without the internet, the window shows six digits instead. They work as they did up to 3.2: in the house they are enough, from anywhere else the window asks.
 
 ## One PC and another
 
@@ -69,6 +72,17 @@ for all the world outside). Then the PC asks at exactly that address, with the p
 it asks. Until that is decided, what the phone says is kept unread, not even the encryption begins.
 
 A phone that is connected at home by its address there gets the invitation over that connection, covered with its own key.
+
+**The number finds the PC, the password lets in.** Whoever has both is in, from anywhere, and nobody is asked. So everything depends on the password. The first one is made up by the program: twelve letters and digits, 69 bits. Whoever chooses one needs at
+least ten characters, and what is easily guessed is refused. It is locked with Windows' own protection (DPAPI) and only shown in the window when somebody asks for it. This way can be switched off, and then only the QR code is left.
+
+It is never sent, nor is anything on which a list of passwords could be tried, now or later: it is the secret of a key exchange made for that (CPace), in which each side has to show the other that it knows it. The number is a part of it, so the same password on two PCs
+does not show. Whoever listens learns nothing, and neither does whoever runs the introduction service. Whoever talks to the PC, or takes its place, has one guess each time. After a wrong one nobody may try for 5 seconds, then 15, 30, a minute, and so on up to an hour, and that is only forgotten
+after a day or with the right password. So it takes a year for some 9,000 guesses. The PC counts by itself; the service counts too, but the PC does not rely on it (`tests/test_number.py service`). Devices that are paired already come another way and never notice.
+
+A wrong password, a number that nobody has, a PC that is off and one that has switched this way off are answered in the same way: the service plays a PC that is not there, with the same steps and after about the same time. So nobody finds out which numbers exist.
+
+A device that came in like that has its name on the list, an entry in the events and a notice of Windows, and every paired phone says so, also those that only come later. A new password throws nobody out: what is on the list stays there until somebody takes it off.
 
 **Six digits only find the PC.** They can be guessed, so by themselves they let nobody in. The right ones bring the phone the same kind of invitation that a QR code carries, and then everything is as above: in the house it is let in, from anywhere
 else the window asks. The two look for each other in one of a hundred rooms at the introduction service. The first two digits say in which, and anybody may enter there. The other four are never sent, nor is anything on which a list of all
@@ -116,6 +130,8 @@ it cannot send commands, and nothing is downloaded. At home everything goes on.
 - A phone that comes by the plain address at home is handed the way to the encrypted page over that same connection. Somebody on the Wi-Fi at home who does not only listen but changes what passes by could take that way himself at that moment,
   and would then get in from anywhere as this phone. The window notes when a phone has gone over ("can now connect from anywhere"). It happens once for each browser, and never with a phone that was paired by the code in the window.
 - Whoever is on the Wi-Fi at home, sees the code in the window and scans or types it, is paired. That was so before, too. The window lists every device.
+- Whoever knows a number can keep typing wrong passwords. Then nobody gets in with the right one either until he stops, for up to an hour. The QR code goes on working, and so does everything that is paired.
+- Whoever talks somebody into telling him number and password is in. No program can prevent that; the PC and the phones say who came.
 - Anybody can sit in the hundred rooms where the six digits meet and be in the way there: the window then shows one code after the other, and the phone says that it cannot find the PC. The QR code and the address at home do not need them.
 - The introduction service can be swamped from many addresses at once. Then nobody finds his PC until that is over, or until the next day if the free daily limit is used up. Everything at home goes on.
 - Two networks that both give every partner another address do not let each other through. Many mobile networks do that, but few routers at home.
@@ -145,7 +161,7 @@ day old. As soon as an icon has used one, the page gets another. All that a phon
 
 What came with such an invitation has to say first that it was opened from the home screen. Until then the PC listens to nothing else it says; if it was not, the entry is taken back and the invitation waits on for its icon.
 
-An icon that has no way to a PC, because its invitation is too old or the phone has cleared its memory, reads the QR code or takes the six digits, and is paired where it stands. Nobody has to take it off the home screen. The instructions can be opened again in the settings of the page.
+An icon that has no way to a PC, because its invitation is too old or the phone has cleared its memory, reads the QR code or takes the number and the password, and is paired where it stands. Nobody has to take it off the home screen. The instructions can be opened again in the settings of the page.
 
 An icon that was made from the address at home before 3.2 keeps working there, and only there: an iPhone lets nobody change where an icon leads. In its settings *Add to Home Screen* opens the page from which a new one can be made. A page in a
 browser goes there by itself.
@@ -154,7 +170,7 @@ browser goes there by itself.
 
 GitHub Pages: 100 GB a month. The page and its icons weigh about 260 KB once, and after that nothing unless it changes.
 
-Cloudflare Workers, free: 100,000 requests a day. A PC makes one whenever its line begins, and one for each code of six digits. A phone makes one for each connection, at home as well, one for six digits that are typed, and one for each other PC it knows whenever it
+Cloudflare Workers, free: 100,000 requests a day. A PC makes one whenever its line begins, and one for each code of six digits. A phone makes one for each connection, at home as well, one (and two for the number itself) for a number that is typed, and one for each other PC it knows whenever it
 has to show the list of them: it asks once who is there, not again and again. A message on a line counts a twentieth, and as long as the window of the PC is
 open it sends one every three minutes, because its code is a new one then. A line on which nobody says anything costs nothing. Two PCs in one house need none for a connection. In two houses it is one, and one more each time a window with a paired PC in its list looks whether that is
 there: when it is opened, and then once a minute at most for as long as somebody can see it. The code in the window goes away when nobody has touched it for a quarter of an hour, and at once when it cannot be seen. Counted (`tests/measure_service.py`): a connection takes one request and two messages, a few

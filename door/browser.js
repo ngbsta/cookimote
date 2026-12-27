@@ -27,6 +27,8 @@ const store = {
 const line = {
   stun: /*STUN*/[],
   open: (hub, slot) => new WebSocket(`%SIGNAL%/1/${hub}/${slot}`),
+  /* To the PC that has this number. */
+  dial: number => new WebSocket(`%SIGNAL%/2/${number}`),
   /* Whether it is this phone that has no internet, or the introduction service that does not answer. */
   async missing() {
     if (!navigator.onLine) return 'net';

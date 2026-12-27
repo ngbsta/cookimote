@@ -256,9 +256,6 @@ struct Peer {
     sound: Option<(ChannelId, crate::hear::Heard)>,
     session: Option<Arc<Session>>,
     heard: Option<mpsc::Sender<Msg>>,
-    /// To the conversation of a pairing: somebody here has said yes. And whether nobody had to be asked to get this far.
-    yes: Option<mpsc::Sender<()>>,
-    sure: bool,
     /// Requests that are still being handed something.
     bodies: HashMap<u32, mpsc::Sender<Vec<u8>>>,
     from: Option<SocketAddr>,
@@ -387,14 +384,14 @@ fn run(job: Job, line: Arc<Line>, tell: mpsc::Sender<Do>, rx: mpsc::Receiver<Do>
     // What a phone sends has been through somebody's hands. Whatever is wrong with it ends here.
     let rtc = RtcConfig::new().clear_codecs().set_sctp_max_message_size(65_536).set_sctp_max_buffered_amount(512 << 10).build(Instant::now());
     let socks = sockets(&tell, &line);
-    let mut p = Peer { rtc, socks, line, job, seen: Vec::new(), asked: Vec::new(), news: Vec::new(), since: Instant::now(), gate: None, channels: [None; 3], sound: None, session: None, heard: None, yes: None, sure: false, bodies: HashMap::new(), from: None, known: Vec::new(), word: Vec::new(), faults: 0, flow: Flow::new(), notes: Notes::default() };
+    let mut p = Peer { rtc, socks, line, job, seen: Vec::new(), asked: Vec::new(), news: Vec::new(), since: Instant::now(), gate: None, channels: [None; 3], sound: None, session: None, heard: None, bodies: HashMap::new(), from: None, known: Vec::new(), word: Vec::new(), faults: 0, flow: Flow::new(), notes: Notes::default() };
     if let Err(e) = p.answer() {
         app().event("far-failed", &[&e]);
         return;
     }
     p.live(&rx);
     // There is nobody left to ask about. Two PCs that have begun to speak to each other see to that themselves.
-    if p.gate.is_some() || p.job.pairs && p.yes.is_none() {
+    if p.gate.is_some() || p.job.pairs && p.heard.is_none() {
         app().remote.left(&p.job.slot);
     }
     // Whoever still listens at the other end hears that it is over, instead of waiting for a silence.
@@ -564,9 +561,6 @@ impl Peer {
             }
             Do::Wake => {}
             Do::Open(d) => {
-                if let Some(y) = &self.yes {
-                    let _ = y.send(());
-                }
                 self.open(d);
             }
             Do::Also(l) => {
@@ -593,7 +587,6 @@ impl Peer {
         if app().nets.house(self.socks[i].0.ip(), from.ip()) {
             if let Some(d) = app().remote.proven(&self.job.slot, from.ip()) {
                 log::line("remote", "it is in this house: no question");
-                self.sure = true;
                 self.open(d);
             }
         }
@@ -677,10 +670,9 @@ impl Peer {
     /// All channels stand, and two PCs have something to settle.
     fn pair(&mut self) {
         let (tx, heard) = mpsc::channel();
-        let (say, yes) = mpsc::channel();
-        (self.heard, self.yes) = (Some(tx), Some(say));
+        self.heard = Some(tx);
         self.line.pairs.store(true, Relaxed);
-        let t = super::pairing::Talk { slot: self.job.slot.clone(), out: self.line.clone(), heard, yes, sure: self.sure, at: self.from.map(|a| a.ip()) };
+        let t = super::pairing::Talk { slot: self.job.slot.clone(), out: self.line.clone(), heard, known: app().remote.has_password(&self.job.slot) };
         let _ = std::thread::Builder::new().name("pairing".into()).stack_size(512 << 10).spawn(move || t.run());
     }
     /// All channels stand: from here on it is a phone like any other.

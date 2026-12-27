@@ -159,6 +159,8 @@ on.devs = v => {
    for a new one. */
 let going = '';
 const goes = () => info.wide && info.me && way.home && !host.home && way.wider && !store.get('moved', 0), occupied = () => typing() || app.classList.contains('sheet');
+/* Somebody has added a device with nothing but the password. Whoever was away hears of it when he comes. */
+on.came = v => toast(v.l.map(d => t('cameP', d.name)).join(' '), false, 7000); after('live', v => { if (v.came) setTimeout(() => on.came({ l: v.came }), 1200); });
 on.wide = v => { info.wide = v.v; if (!goes() || going) return; if (occupied()) { setTimeout(() => { if (live) on.wide({ v: info.wide }); }, 3000); return; } going = 'go'; setTimeout(() => { going = ''; }, 9000); ask({ t: 'wider' }); };
 on.invite = v => {
   const how = going; going = ''; if (!way.wider || !how) return;

@@ -212,19 +212,23 @@ impl App {
         c.devices.push(Device { id: id.clone(), name, tablet, made: unix_ms(), seen: unix_ms(), mac, ip, ..Default::default() });
         (id, true)
     }
-    /// Another PC, with both ways between the two. If it was on the list already it keeps its name there, and only the keys are new. Gives its place.
-    pub fn add_pc(&self, name: &str, far: Far, mate: Mate) -> String {
+    /// Another PC. `far`: how it comes to us, and `mate` may say how we come to it. If it was on the list already it keeps its name there and the other of the two ways. Gives its place.
+    pub fn add_pc(&self, name: &str, far: Option<Far>, mate: Mate) -> String {
         let now = unix_ms();
         let id = {
             let mut c = self.cfg.get();
             let known = c.devices.iter_mut().find(|d| d.pc.as_ref().is_some_and(|p| p.key == mate.key));
             if let Some(d) = known {
-                let window = d.pc.take().map(|p| p.window).unwrap_or_default();
-                (d.far, d.pc, d.seen) = (vec![far], Some(Mate { window, ..mate }), now);
+                let old = d.pc.take().unwrap_or_default();
+                d.pc = Some(if mate.is_open() { Mate { window: old.window, ..mate } } else { Mate { hub: mate.hub, ..old } });
+                if let Some(f) = far {
+                    d.far = vec![f];
+                }
+                d.seen = now;
                 d.id.clone()
             } else {
                 let (id, name) = (random_text::<8>(), free_name(&c.devices, name, ""));
-                c.devices.push(Device { id: id.clone(), name, made: now, seen: now, far: vec![far], pc: Some(mate), ..Default::default() });
+                c.devices.push(Device { id: id.clone(), name, made: now, seen: now, far: far.into_iter().collect(), pc: Some(mate), ..Default::default() });
                 id
             }
         };
@@ -389,7 +393,7 @@ impl App {
         let here = self.phones();
         let mut l: Vec<(bool, Device)> = self.cfg.get().devices.iter().map(|d| (here.iter().any(|s| s.device == d.id), d.clone())).collect();
         l.sort_by_key(|(on, d)| (!on, std::cmp::Reverse(d.seen)));
-        l.iter().map(|(on, d)| json!({"id": d.id, "name": d.name, "tablet": d.tablet, "on": on, "seen": d.seen, "pc": d.pc.is_some()})).collect()
+        l.iter().map(|(on, d)| json!({"id": d.id, "name": d.name, "tablet": d.tablet, "on": on, "seen": d.seen, "pc": d.pc.is_some(), "to": d.pc.as_ref().is_some_and(Mate::is_open), "by": d.pc.is_some() && !d.far.is_empty()})).collect()
     }
     /// Whether phones of an older version may still be on their way, which would have to pair again.
     pub fn late_ones(&self) -> bool {

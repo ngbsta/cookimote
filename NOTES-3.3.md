@@ -225,6 +225,9 @@ Still to be cleared away: words of the phone that nobody uses any more.
 **Next**, because the owner has asked for it before the rest of step 7: the window of the PC in its new design, a fixed number and a password for adding devices, the notice for a file, the icon on the
 home screen. The service and the little page may change for that, but nothing of it goes online before his yes, and until the service gives numbers the program goes on with the six digits.
 
+**Two designs.** The second one counts only for the window of the PC and for adding a device. For the menu on the phone and for the gamepad the first one counts: keyboard and mouse as well as an Xbox pad, changing keys on
+the pad itself, its settings, and leaving it by holding the cross. (The first design is there.)
+
 ## The number and the password: how it is to work
 
 **The service** (`signal/`)
@@ -246,3 +249,21 @@ home screen. The service and the little page may change for that, but nothing of
 - The QR code from outside: the PC asks as today. The answer to the phone carries the number, so somebody can type the password there instead of waiting.
 - A page at the address at home cannot do it without help from the browser, so it leads to the page that works everywhere. Without the internet the window shows the six digits, as today.
 - No number from the service: the window shows the six digits, and everything is as in the first pre-release.
+
+## The number and the password: done (27 December, 15:10)
+
+As written above, with these decisions on the way:
+- Pairing of two PCs goes **one way** now, as the owner wanted: whoever types number and password can come to that PC, and it cannot come back. `mate` is 3. PCs paired before keep both ways. Nobody is asked at either PC with the
+  password; with six digits from another house the PC that shows them asks.
+- A file for a PC that this one cannot come to waits until that one comes, and the program says so.
+- The service answers for a PC that does not say anything after 7 seconds.
+- The first wrong password already makes one wait for 5 seconds (6 at the service, so that both agree).
+- One text for wrong number, wrong password and a PC that is off: the service must not tell them apart, so the page cannot either.
+- On the page at the address at home there is a button that leads to the little page. It cannot do the exchange itself without https.
+- A session that somebody ends on purpose leaves no picture: the canvas is thrown away. A line that breaks still keeps the last one, paler.
+
+Tried on this machine: `test_signal.mjs` (32), `test_number.py` (service that lies, wrong passwords, from another house, QR code and password, two PCs, no number from the service as it is online today), `test_pairing`, `test_session` 162,
+`test_share` 132, `test_remote` 440, `cargo test` 85. `wrangler deploy --dry-run` takes the configuration. **Nothing of it is online.** What can only be tried after the owner's yes: numbers from the real service, and the new little page
+at cookimote.github.io. `tests/real_signal.mjs` looks at the first by itself after the release.
+
+Until the window has its new face it shows the six digits even when there is a number.

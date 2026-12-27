@@ -4,6 +4,7 @@ use super::Tell;
 use crate::app::{app, VERSION};
 use crate::log;
 use crate::plat::{self, Wire};
+use crate::util::Lock;
 use serde_json::{json, Value};
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::time::{Duration, Instant};
@@ -52,7 +53,7 @@ fn round() -> End {
         }
     };
     r.connect(Some(tx));
-    let hello = || wire.send(&json!({"t": "hello", "ver": VERSION, "slots": app().remote.slots()}).to_string());
+    let hello = || wire.send(&json!({"t": "hello", "ver": VERSION, "slots": app().remote.slots(), "number": true, "open": !app().cfg.get().access.off}).to_string());
     hello();
     let (t0, mut stood) = (Instant::now(), false);
     let mut net = plat::addresses();
@@ -83,6 +84,7 @@ fn round() -> End {
                 let text = |k: &str| v[k].as_str().unwrap_or("");
                 match text("t") {
                     "hello" => {
+                        r.numbered(text("number"));
                         known += 1;
                         waiting.retain(|(n, w): &(u64, mpsc::Sender<()>)| {
                             let wait = *n > known;
@@ -96,6 +98,7 @@ fn round() -> End {
                             r.line(true);
                         }
                     }
+                    "letter" if text("slot") == "number" => r.by_number(text("from"), text("m")),
                     "letter" => r.letter(text("from"), text("slot"), text("m")),
                     "unsafe" => {
                         r.unsafe_now();

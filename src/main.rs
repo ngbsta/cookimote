@@ -1,6 +1,7 @@
 //! Cookimote: a phone becomes the touchpad, keyboard, player remote and live touch screen of a Windows PC.
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
+mod access;
 mod app;
 mod asks;
 mod boards;

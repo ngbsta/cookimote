@@ -16,6 +16,7 @@
      where()                 { at, lasts }: the address in the settings, and whether it stays (left out if there is nothing to say about that)
      home                    whether it leads over the home network and nowhere else
    Only at home:   wider(v, kept)    the address that makes this phone one from afar as well, out of the invitation the PC has sent
+                   door()            promises the page on the internet where this phone can come with the number and the password of the PC, or nothing if that shows six digits
                    given(k, n, aside) where the browser itself finds what the PC has for this phone. aside: under another name of the PC than the one of this page
    Only from afar: local()           the PC's address at home
                    name              what the PC is called, as far as that is known without a connection
@@ -23,7 +24,7 @@
                    pcs()             all PCs that this phone knows, the one that was used last first: [{ id, name, used, gone, me }]. gone: it took this phone off its list
                    look(id)          promises whether one of them is there: true, false, or null if that cannot be found out. Costs a call
                    to(id)            goes to another one of them
-                   meet(digits)      promises to pair with the PC that shows these six digits, wherever that is, or fails with { why, s }
+                   meet(number, password)  promises to pair with the PC that has this number, wherever that is, or fails with { why, s }. Without a password: the six digits that it shows
                    beg(tell)         asks the PC to let this phone in again after it was taken off the list, gives what takes that back. tell.wait(digits), tell.yes(), tell.no(why, ms)
    A page that comes from the internet brings a way of its own, see door/. tests/test_code.py compares this list with what the page uses. */
 const way = window.WAY || (() => {
@@ -140,6 +141,7 @@ const way = window.WAY || (() => {
     wider: (v, kept) => v.u + '#i=' + unmask(v.i, covers, 'invite:' + v.n) + '&s=' + pack(kept),
     /* A window of its own gets another name of the PC, as an icon on an iPhone may open whatever is under its own name in the place of its page: iOS 26 does so with every port but its own.
        In a network where no other name is found it stays with this one, and if there is nothing around the small page then, that has a way back. */
+    door: () => ask('http://' + from, 4000).then(v => v.door || ''),
     given: (k, n, aside) => ((aside && beside) || base) + '/get/' + unmask(k, covers, 'files:' + n),
   };
 })();

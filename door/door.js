@@ -57,10 +57,10 @@ const pageWay = (p, way) => ({
   const offers = {
     pcs: () => known.list().map(p => ({ id: p.hub, name: p.name || '', used: p.used, gone: !!p.gone, me: p === now })), look: id => there(known.find(id)),
     to: id => inside ? leave('p=' + id) : visit(known.find(id)), beg: tell => plead(now, () => known.keep(now), tell),
-    async meet(d) { const { i, pc } = await meet(d); return inside ? leave(`i=${i}&c=1&n=${encodeURIComponent(pc)}`) : invited(i, { code: true, name: pc }); },
+    async meet(d, password) { const { i, pc } = await (password === undefined ? meet(d) : meetBy(d, password)); return inside ? leave(`i=${i}&c=1&n=${encodeURIComponent(pc)}`) : invited(i, { code: true, name: pc }); },
   };
   off.at = {
-    alone: true, name: () => now && now.name || '', home: () => now ? atHome(now) : '', turn: show, ...offers, take: i => invited(i), rest() { resting = true; off.soon(); if (way) way.close(); },
+    alone: true, numbers: true, name: () => now && now.name || '', home: () => now ? atHome(now) : '', turn: show, ...offers, take: i => invited(i), rest() { resting = true; off.soon(); if (way) way.close(); },
     again() { resting = false; if (['box', 'oldPhone'].includes(off.why) || !go) return leave(''); if (off.why === 'direct' || !off.why) show('wait'); off.soon(); go(); },
   };
   const back = () => known.latest() ? visit(known.latest()) : show('pair');
@@ -82,7 +82,7 @@ const pageWay = (p, way) => ({
     if (way) way.close(); resting = false; now = p; if (p.slot) delete p.carried;      // it is in already: what it took along then has been changed there since
     const keep = () => was && !p.slot ? Promise.resolve() : known.keep(p);      // nothing takes the place of what still works before it works itself
     const mine = way = wayTo(p, {
-      more: w => ({ ...pageWay(p, w), ...offers }), hears: v => { if (v.t !== 'home') return moves(v); p.home = v.k; keep(); return true; }, keep, lose() { p.gone = p.gone || Date.now(); keep().then(() => { if (inside && !modern(p)) location.reload(); }); }, wait: n => show('asks', { n, stop() { way.close(); known.forget(p); show('pair', { back: known.list().length ? back : null }); } }),
+      more: w => ({ ...pageWay(p, w), ...offers }), hears: v => { if (v.t !== 'home') return moves(v); p.home = v.k; keep(); return true; }, keep, lose() { p.gone = p.gone || Date.now(); keep().then(() => { if (inside && !modern(p)) location.reload(); }); }, wait: (n, number) => show('asks', { n, number, stop() { way.close(); known.forget(p); show('pair', { back: known.list().length ? back : null }); } }),
       /* The page belongs to the version on the PC, and to the theme that is worn there. It is packed, for browsers that can open that. */
       async page(v, get) {
         if (!p.home) mine.send('{"t":"home"}');

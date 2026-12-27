@@ -2,7 +2,7 @@
    What a way has to be able to do says web/way.js: the screens do not notice which one they have. `p` is what is kept about the PC, see known.js.
      keep()         keeps p
      lose()         the PC has us off its list
-     wait(digits)   the window on the PC asks somebody
+     wait(digits, number)   the window on the PC asks somebody. number: whoever knows the password as well need not wait for that, see meetBy in code.js
      page(v, get)   the PC is there, and v is its first message. Promises whether these screens here can stay: a page that comes from the PC belongs to one version of it
      hears(v)       may take a message for itself, before the screens hear it. Says whether it did
      says           what stands in every offer besides

@@ -298,7 +298,7 @@ function call(p, keep, on, says = {}) {
       asked = true;
       clearTimeout(limit);
       limit = setTimeout(over, 330000, 'used');      // the window on the PC does not wait for a phone that sleeps
-      return on.wait(digits);
+      return on.wait(digits, a.number || '');
     }
     for (const c of a.also || []) rtc.addIceCandidate({ candidate: c, sdpMid: '0', sdpMLineIndex: 0 }).catch(() => {});
     if (!a.sdp) return;

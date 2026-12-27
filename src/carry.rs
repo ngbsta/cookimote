@@ -54,6 +54,10 @@ pub fn look(device: &str) {
     if l.is_empty() || has_window(device) || app().phones().iter().any(|s| s.device == device) {
         return;
     }
+    // This PC cannot come to that one. So it waits until that one comes, and somebody here should know.
+    if !app().device(device).and_then(|d| d.pc).is_some_and(|m| m.is_open()) {
+        return;
+    }
     let due = {
         let mut ways = WAYS.get();
         if !ways.iter().any(|w| w.device == device) {

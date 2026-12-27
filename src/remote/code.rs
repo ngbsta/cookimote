@@ -53,20 +53,20 @@ fn room(code: &str) -> (String, String) {
     let slot = base64url(&Hash::hash(format!("{key}-slot").as_bytes())[..16]);
     (key, slot)
 }
-/// The point that both begin with.
-fn start(code: &str) -> Public {
-    (0..).find_map(|i| lift(&Hash::hash(format!("{KIND}\n{code}\n{i}").as_bytes()))).expect("every second number is one")
+/// The point that both begin with. `kind` is what they are about, `word` what both have to know.
+pub(super) fn start(kind: &str, word: &str) -> Public {
+    (0..).find_map(|i| lift(&Hash::hash(format!("{kind}\n{word}\n{i}").as_bytes()))).expect("every second number is one")
 }
-/// What both know once each has the half of the other. `phone` and `pc`: these halves.
-fn shared(code: &str, both: [u8; 32], phone: &[u8], pc: &[u8]) -> [u8; 32] {
-    HMAC::mac([format!("{KIND}\n{}\n", &code[..2]).as_bytes(), phone, pc].concat(), both)
+/// What both know once each has the half of the other. `phone` and `pc`: these halves. `near`: what everybody may know of the word.
+pub(super) fn shared(kind: &str, near: &str, both: [u8; 32], phone: &[u8], pc: &[u8]) -> [u8; 32] {
+    HMAC::mac([format!("{kind}\n{near}\n").as_bytes(), phone, pc].concat(), both)
 }
 /// The PC's half, and what follows from both. None if what came is no half of anything.
-fn answer(code: &str, from: &Public, theirs: &[u8]) -> Option<([u8; 32], [u8; 32])> {
+pub(super) fn answer(kind: &str, near: &str, from: &Public, theirs: &[u8]) -> Option<([u8; 32], [u8; 32])> {
     let me = Pair::new()?;
     let mine = p256_meet(&me.private, &me.public, from)?;
     let both = p256_meet(&me.private, &me.public, &lift(theirs.try_into().ok()?)?)?;
-    Some((mine, shared(code, both, theirs, &mine)))
+    Some((mine, shared(kind, near, both, theirs, &mine)))
 }
 
 /// Holds the room for a code for as long as the window shows it.
@@ -82,7 +82,7 @@ pub fn show(code: String, moves: u8) {
 fn hold(code: &str) -> bool {
     let r = &app().remote;
     let Some(places) = places().filter(|_| r.up()) else { return false };
-    let (from, (key, slot)) = (start(code), room(code));
+    let (from, (key, slot)) = (start(KIND, code), room(code));
     let (tx, rx) = mpsc::channel();
     let wire = match Wire::open(&places.signal, &format!("/1/{}", post::hub_of(&key)), &key, tx) {
         Ok(w) => w,
@@ -122,7 +122,7 @@ fn hold(code: &str) -> bool {
                     say(who, json!({"no": "wait", "s": w.as_secs() + 1}));
                     continue;
                 }
-                match answer(code, &from, &bytes("a")) {
+                match answer(KIND, &code[..2], &from, &bytes("a")) {
                     Some((mine, key)) => {
                         say(who, json!({"b": base64url(&mine)}));
                         if talks.len() >= TALKS {
@@ -168,7 +168,7 @@ impl Remote {
     fn by_code(&self) -> Option<String> {
         let sure = self.nobody_guessed();
         let (tx, rx) = mpsc::channel();
-        let text = self.for_code(sure, tx)?;
+        let text = self.for_code(super::Kind::Code(sure), tx)?;
         let _ = rx.recv_timeout(Duration::from_secs(4));
         Some(text)
     }
@@ -184,20 +184,20 @@ mod tests {
     /// What the phone does, see web/core/code.js.
     fn phone(code: &str) -> (Pair, [u8; 32]) {
         let me = Pair::new().unwrap();
-        let mine = p256_meet(&me.private, &me.public, &start(code)).unwrap();
+        let mine = p256_meet(&me.private, &me.public, &start(KIND, code)).unwrap();
         (me, mine)
     }
     #[test]
     fn only_the_same_digits_lead_to_the_same_key() {
         let (me, mine) = phone("123456");
         for (code, same) in [("123456", true), ("123457", false), ("923456", false)] {
-            let (theirs, key) = answer(code, &start(code), &mine).unwrap();
+            let (theirs, key) = answer(KIND, &code[..2], &start(KIND, code), &mine).unwrap();
             let both = p256_meet(&me.private, &me.public, &lift(&theirs).unwrap()).unwrap();
-            assert_eq!(shared("123456", both, &mine, &theirs) == key, same, "{code}");
+            assert_eq!(shared(KIND, "12", both, &mine, &theirs) == key, same, "{code}");
         }
         // What is no half of a point is not answered, nor is anything of another length.
-        assert!(answer("123456", &start("123456"), &[255; 32]).is_none() && answer("123456", &start("123456"), &[1; 31]).is_none());
-        assert!(start("000001") != start("000002") && room("123456") == room("129999") && room("123456") != room("133456"));
+        assert!(answer(KIND, "12", &start(KIND, "123456"), &[255; 32]).is_none() && answer(KIND, "12", &start(KIND, "123456"), &[1; 31]).is_none());
+        assert!(start(KIND, "000001") != start(KIND, "000002") && room("123456") == room("129999") && room("123456") != room("133456"));
     }
     #[test]
     fn waiting_gets_longer() {

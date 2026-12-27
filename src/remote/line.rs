@@ -175,8 +175,11 @@ fn knock(at: SocketAddr, hub: &str, slot: &str) -> io::Result<(BufReader<TcpStre
     Ok((r, s))
 }
 fn service(hub: &str, slot: &str, heard: &mpsc::Sender<Tell>) -> Option<Way> {
+    outside(&format!("/1/{hub}/{slot}"), heard)
+}
+fn outside(path: &str, heard: &mpsc::Sender<Tell>) -> Option<Way> {
     let p = places().filter(|_| app().remote.is_on())?;
-    Wire::open(&p.signal, &format!("/1/{hub}/{slot}"), "", heard.clone()).ok().map(Way::Hub)
+    Wire::open(&p.signal, path, "", heard.clone()).ok().map(Way::Hub)
 }
 
 /// A line to another PC, and what is said on it in either direction.
@@ -188,6 +191,12 @@ pub struct Line {
 pub fn open(hub: &str, slot: &str) -> Option<Line> {
     let (tx, rx) = mpsc::channel();
     let way = home(hub, slot, &tx).or_else(|| service(hub, slot, &tx))?;
+    Some(Line { way, tx, rx })
+}
+/// To the PC that has this number. Only the introduction service knows which one that is.
+pub fn dial(number: &str) -> Option<Line> {
+    let (tx, rx) = mpsc::channel();
+    let way = crate::access::is_number(number).then(|| outside(&format!("/2/{number}"), &tx)).flatten()?;
     Some(Line { way, tx, rx })
 }
 /// Whether that PC is in this house and answers. Nobody else is asked for that.

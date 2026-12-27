@@ -38,7 +38,7 @@ What somebody sees of it is the business of the screens: they bring `view` ([lin
 - **`sound.js`** plays what the PC plays. So far only our own windows use it. **`clip.js`** knows what comes out of a clipboard.
 - **`board.js`** keeps the remotes that the PC describes and turns a description into HTML, see [remotes.md](remotes.md). What a button does only the PC knows (`src/boards/`).
 - **`far.js`** is a way to the PC (see `way.js` below) over the internet and in the same house, **`call.js`** one attempt at it: the letters, the connection, the requests in it. **`seal.js`** seals the letters.
-- **`code.js`** gets an invitation out of the six digits. **`known.js`** is the list of PCs that this device knows, and reads invitations. **`retry.js`** says when the next attempt is due.
+- **`code.js`** gets an invitation out of the number and the password of a PC, or out of six digits. **`known.js`** is the list of PCs that this device knows, and reads invitations. **`retry.js`** says when the next attempt is due.
 
 Whatever is different from one kind of device to another is said by the screens when they ask for something, never by the core. `view` for example can say that nobody pays for the pictures (`free`): the window on a PC does, a phone
 does not.
@@ -51,7 +51,7 @@ does not.
   brings another one along as `window.WAY` (`web/core/far.js`). No other file knows how a way works. One flag (`way.home`) says whether it only leads through the home network: the screens need it to say what
   can be done when the PC does not answer, and themes that are not worn are only fetched in advance where that costs nobody anything.
 - **`state.js`** holds the settings of this phone and shows what the core says of the connection.
-- **`off.js`**, with `off.html` and `off.css`, is the screen while there is no connection: what is the matter, what can be done, the PCs this phone knows, the six digits. It stands twice, in the page from the PC and in the little page on the internet (`door/`), which is there
+- **`off.js`**, with `off.html` and `off.css`, is the screen while there is no connection: what is the matter, what can be done, the PCs this phone knows, the number and the password. It stands twice, in the page from the PC and in the little page on the internet (`door/`), which is there
   before any PC has answered. Whoever uses it tells it in `off.at` what can be done from there. What a phone knows of its PCs is kept in `door/` alone.
 - **`scan.js`** reads the QR code of a PC for that screen, with the camera or from a photo, and hands over the invitation in it. It stands in both pages as well. **`qr.js`** is the only part of the pages that others have written: it finds the
   code in a picture. How it was made stands at its top.
@@ -101,7 +101,7 @@ The cookie, the icons and the pictures of the setup are drawn by the scripts in 
 ## On the internet
 
 - **`door/`** is the little page that phones open. It finds the way to the PC and then puts the page from the PC in its own place, so the two may be of different versions.
-- **`signal/`** is the introduction service. It passes on sealed letters and knows nothing else.
+- **`signal/`** is the introduction service. It passes on sealed letters, gives every PC its number, and knows nothing else.
 
 Both addresses stand in `remote.json` and nowhere else. If one of them is missing there, only the address in the home network is left, and nothing on any screen speaks of more.
 

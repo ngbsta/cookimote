@@ -199,6 +199,11 @@ impl App {
         }
         i["me"] = self.device(&s.device).map(|d| json!({"id": d.id, "name": d.name})).into();
         i["files"] = crate::send::list(s).into();
+        let news = self.cfg.get().access.news_for(&s.device);
+        if !news.is_empty() {
+            i["came"] = news.iter().map(|(n, at)| json!({"name": n, "at": at})).collect();
+            self.save();
+        }
         s.out.json(&i);
         true
     }

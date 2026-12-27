@@ -80,13 +80,15 @@ class Two:
         if home: s.net.go('home')
         time.sleep(.5)
         s.A = Pc(s, names[0], 'ck-pc', '192.168.1.10', 2770, on=on, env=env or {}); s.B = Pc(s, names[1], 'ck-phone', '192.168.1.20' if home else '10.0.0.10', 2772, on=on, env=env or {})
-    def pair(s, A=None, B=None):
-        """B types what A shows. In one house that is all of it, otherwise both have to say yes. In the end somebody has read what both windows say."""
-        A, B = A or s.A, B or s.B; a, b = len(A.pcs()), len(B.pcs()); B.types(A.digits()); have = lambda: len(B.pcs()) > b and len(A.pcs()) > a
-        ok = until(lambda: have() or B.g.evaluate("!!adding.question()") and A.st['remote']['ask'], 15); assert ok, (B.says(), A.st['remote'])
-        if not have(): B.g.click('#yes'); A.g.click('#yes')
-        ok = until(lambda: have() and A.head() == B.head() == 'Device added', 10); assert ok, (B.says(), A.st['remote'], A.pcs(), B.pcs(), A.head(), B.head())
+    def pair(s, A=None, B=None, both=True):
+        """B types what A shows, and may come to A then. `both`: and the other way round. In one house that is all of it, otherwise somebody at the PC with the digits has to say yes. In the end somebody has read
+        what both windows say."""
+        A, B = A or s.A, B or s.B; way = lambda: any(d['to'] for d in B.pcs() if d['name'] == A.name) and any(d['by'] for d in A.pcs() if d['name'] == B.name); B.types(A.digits())
+        ok = until(lambda: way() or A.st['remote']['ask'], 15); assert ok, (B.says(), A.st['remote'])
+        if not way(): A.g.click('#yes')
+        ok = until(lambda: way() and A.head() == B.head() == 'Device added', 10); assert ok, (B.says(), A.st['remote'], A.pcs(), B.pcs(), A.head(), B.head())
         A.g.click('#yes'); B.g.click('#yes')
+        if both: time.sleep(.3); s.pair(B, A, False)
     def third(s, name='STUDIO-PC'):
         """One more, in the house of A."""
         s.C = Pc(s, name, 'ck-pc', '192.168.1.10', 2774); return s.C

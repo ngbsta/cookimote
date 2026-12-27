@@ -247,7 +247,9 @@ fn line(mut s: TcpStream, rest: Vec<u8>, q: &Request) -> io::Result<()> {
     }
     // The page finds the line open or closed, as it would at the introduction service itself.
     let to = (q.q("hub"), q.q("slot"));
-    let Some(line) = crate::remote::line::open(to.0, to.1) else {
+    let number = q.q("number");
+    let found = if number.is_empty() { crate::remote::line::open(to.0, to.1) } else { crate::remote::line::dial(number) };
+    let Some(line) = found else {
         return reply(&mut s, 502, "text/plain", b"", "", true);
     };
     ws::accept(&mut s, q)?;
@@ -377,7 +379,7 @@ fn route(s: &mut impl Write, q: &Request) -> io::Result<()> {
         "/far" if own::is_ours(q) => page(s, q, &pages::far()),
         "/unseen" if own::is_ours(q) => page(s, q, &pages::unseen()),
         // Lets a phone that came in by IP find a lasting name, and check that it leads to this same PC.
-        "/id" => reply(s, 200, "application/json", json!({"app": NAME, "id": app().run, "names": app().addresses().iter().filter(|a| a.contains(".local")).collect::<Vec<_>>()}).to_string().as_bytes(), &(q.readable() + "Cache-Control: no-store\r\n"), false),
+        "/id" => reply(s, 200, "application/json", json!({"app": NAME, "id": app().run, "names": app().addresses().iter().filter(|a| a.contains(".local")).collect::<Vec<_>>(), "door": app().remote.door()}).to_string().as_bytes(), &(q.readable() + "Cache-Control: no-store\r\n"), false),
         "/favicon.ico" | "/icon-48.png" => reply(s, 200, "image/png", pages::ICON_48, DAY, false),
         "/icon-512.png" => reply(s, 200, "image/png", pages::TILE_512, DAY, false),
         p if p.starts_with("/apple-touch-icon") => reply(s, 200, "image/png", pages::TILE_180, DAY, false),

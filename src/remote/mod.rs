@@ -2,7 +2,7 @@
 //!
 //! `hub.rs` holds the line to the introduction service, through which letters come. `post.rs` says what stands on them, `hpke.rs` how they are
 //! sealed. Once a letter has proved where it comes from, `peer.rs` opens a direct connection, and from there on it is a phone like any other.
-//! At home it is the same way, only that nothing leaves the house then. `code.rs` lets a phone in that has nothing but the six digits.
+//! At home it is the same way, only that nothing leaves the house then. `password.rs` lets a device in that has the number of this PC and its password, `code.rs` one that has six digits.
 //! This file decides who may: which phones are let in, from where, how they get there and how they lose it. See docs/remote.md.
 mod code;
 mod curve;
@@ -10,6 +10,7 @@ mod hpke;
 mod hub;
 pub mod line;
 mod pairing;
+mod password;
 mod peer;
 mod post;
 mod stun;
@@ -253,6 +254,8 @@ enum Kind {
     Icon(String),
     /// The six digits have brought it. As good as the one in the window, unless somebody has come with wrong ones before: then the window asks in any case.
     Code(bool),
+    /// Whoever got it had the number of this PC and its password. That is enough, from wherever.
+    Password,
 }
 #[derive(Clone, Copy, PartialEq)]
 enum Stage {
@@ -321,6 +324,9 @@ struct State {
     /// Pairings with another PC that our own windows have begun.
     begun: Vec<pairing::Begun>,
     wrong: code::Wrong,
+    tries: password::Tries,
+    /// The introduction service gives out numbers. Until it does there are only the six digits.
+    numbered: bool,
     /// Places that came with the invitation for an icon and have not shown yet that they are one.
     icons: Vec<(String, Move)>,
     /// Connections, by the number under which the introduction service knows the phone.
@@ -644,13 +650,13 @@ impl Remote {
         }
         self.address(&ticket)
     }
-    /// The invitation for whoever has typed the digits. `known` hears when the introduction service knows of it.
-    fn for_code(&self, sure: bool, known: Sender<()>) -> Option<String> {
+    /// The invitation for whoever has typed the digits, or has the password. `known` hears when the introduction service knows of it.
+    fn for_code(&self, kind: Kind, known: Sender<()>) -> Option<String> {
         let t = Ticket::new();
         {
             let (mut s, now) = (self.s.get(), unix_ms());
             s.tidy();
-            s.invites.push(Invite { ticket: t.clone(), kind: Kind::Code(sure), made: now, until: now + CODE, asked: None });
+            s.invites.push(Invite { ticket: t.clone(), kind, made: now, until: now + CODE, asked: None });
         }
         self.tell(Tell::Slots(Some(known)));
         self.address(&t).and_then(|a| a.split_once("#i=").map(|a| a.1.to_string()))
@@ -722,7 +728,7 @@ impl Remote {
             }
             let old = i.asked.take();
             let slot = known.as_ref().map(|k| k.1.clone()).or(old.as_ref().map(|a| a.slot.clone())).unwrap_or_else(|| base64url(&random::<16>()));
-            let enough = known.is_some() || matches!(i.kind, Kind::Phone(_) | Kind::Icon(_)) || old.is_some_and(|a| a.stage == Stage::In);
+            let enough = known.is_some() || matches!(i.kind, Kind::Phone(_) | Kind::Icon(_)) || i.kind == Kind::Password && mate.is_none() || old.is_some_and(|a| a.stage == Stage::In);
             i.asked = Some(Asked { who: who.clone(), v: v.clone(), digits, slot: slot.clone(), stage: Stage::Look });
             (slot, enough)
         };
@@ -747,13 +753,20 @@ impl Remote {
     }
     /// It does not, so the window has to ask.
     pub fn unsure(&self, slot: &str) {
+        // Another PC that came with the password. Nobody here is asked about that.
+        if self.has_password(slot) {
+            self.s.get().peers.iter().filter(|p| p.1.slot == slot).for_each(|p| p.1.tell(peer::Do::Open(String::new())));
+            return;
+        }
         let (who, name) = {
             let mut s = self.s.get();
             let Some(a) = s.invites.iter_mut().filter_map(|i| i.asked.as_mut()).find(|a| a.slot == slot) else { return };
             a.stage = Stage::Ask;
             (a.who.clone(), name_in(&a.v))
         };
-        self.say(&who, json!({"wait": true}));
+        // Whoever knows the password need not wait. With the number it finds the way to ask for that.
+        let number = self.number().filter(|_| !app().cfg.get().access.off);
+        self.say(&who, json!({"wait": true, "number": number}));
         app().windows_changed();
         plat::notify("far-asks", &[&name]);
     }
@@ -937,11 +950,15 @@ impl Remote {
             (a.who.clone(), a.v.clone(), i.kind.clone(), i.ticket.clone(), first)
         };
         let meant = match &kind {
-            Kind::Window | Kind::Code(_) => None,
+            Kind::Window | Kind::Code(_) | Kind::Password => None,
             // It was taken off the list in the meantime: then this is worth nothing either.
             Kind::Phone(d) | Kind::Icon(d) => Some(app().device(d)?.id),
         };
-        let id = self.holder(&who.key).map(|h| h.0).or(meant).unwrap_or_else(|| app().add(&name_in(&v), v["tablet"] == true, here).0);
+        let old = self.holder(&who.key).map(|h| h.0);
+        // It came another way before, and somebody is still asked about that. There is nothing left to ask.
+        self.s.get().invites.retain(|i| i.ticket == ticket || i.asked.as_ref().is_none_or(|a| a.who.key != who.key));
+        let new = old.is_none();
+        let id = old.or(meant).unwrap_or_else(|| app().add(&name_in(&v), v["tablet"] == true, here).0);
         {
             let key = base64url(&who.key);
             let mut c = app().cfg.get();
@@ -973,6 +990,7 @@ impl Remote {
         if first {
             let name = app().device(&id).map(|d| d.name).unwrap_or_default();
             match kind {
+                Kind::Password if new => self.came_with_password(&id, &name),
                 Kind::Window | Kind::Code(_) if here.is_none() => app().event("far-new", &[&name]),
                 // Its key came over the home network, where somebody could have been listening. So it does not happen without a trace.
                 Kind::Phone(_) => app().event("far-wide", &[&name]),

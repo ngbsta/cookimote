@@ -57,6 +57,7 @@ const host = {
 const line = {
   stun: /*STUN*/[],
   open: (hub, slot) => new WebSocket(program.address('/line', { hub, slot })),
+  dial: number => new WebSocket(program.address('/line', { number })),
   missing: () => program.ask({ t: 'missing' }).then(v => v.v),
   asking: async () => false,
 };

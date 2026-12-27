@@ -10,7 +10,7 @@
      rest()           nothing may try to connect by itself now: somebody types, or waits for an answer
      again()          tries to connect now
      to(id)           connects to another PC
-     meet(digits)     promises to connect to the PC that shows these, or fails with { why, s }
+     meet(number, password)  promises to connect to the PC that has this number, or fails with { why, s }. Without a password: the six digits that it shows
      take(invitation) connects to the PC whose QR code says this. Only where a page may use the camera, see scan.js
      beg(tell)        asks the PC to let this phone in again, gives what takes that back. tell.wait(digits), tell.yes(), tell.no(why, ms)
      sized()          it has another size now
@@ -25,7 +25,7 @@ const off = (() => {
     direct: ['directT', '', 'tips again home pcs new'], oldPc: ['oldT', 'oldPc', 'again pcs new'], oldPhone: ['oldT', 'oldPhone', 'again pcs new'], fake: ['fakeT', 'fakeB', 'again pcs new'],
     key: ['keyT', 'keyB', 'new'], ask: ['netAskT', 'netAskB', 'again'], blocked: ['waitT', '', 'again'], box: ['boxT', 'boxB', 'again'],
   }, SLEEPS = { sleep: 'sleepT', shut: 'shutT', again: 'againT' };
-  let is = '', more = {}, was = '', drawn = '', seen = {}, rows = [], slow = 0, busy = 0, empty = 0, bad = false;
+  let is = '', more = {}, was = '', drawn = '', seen = {}, rows = [], slow = 0, busy = 0, door = '', empty = 0, bad = false;
   const me = { at: {}, get why() { return is; }, get more() { return more; } }, note = s => { $('lostw').textContent = s; $('lostw').hidden = !s; };
   /* With the name of the PC. As long as nobody knows that, some texts have another form. */
   const named = k => { const n = me.at.name ? me.at.name() : ''; return !n && t(k + '0') !== k + '0' ? t(k + '0') : t(k, n || 'PC'); };
@@ -42,19 +42,20 @@ const off = (() => {
   function show(why, m = {}) {
     clearTimeout(slow); if (why !== 'pair') scan.close(); if (why !== is) note(''); const sleeps = SLEEPS[why]; is = why; more = m; let [title, text, does] = WHY[sleeps ? 'away' : why] || WHY.away; does = does.split(' ').filter(Boolean); const goesOn = why === 'away' || !!sleeps;
     rows = does.includes('pcs') && me.at.pcs ? me.at.pcs().filter(p => why === 'used' || !p.me) : []; const can = { beg: !!me.at.beg, home: !!(me.at.home && me.at.home()), pcs: rows.length > 0, new: !!me.at.meet, scan: !!me.at.take };
-    if (why === 'used' && !rows.length) text = 'usedNo'; if (why === 'gone' && !can.beg) text = 'goneNo';
+    if (why === 'pair' && !me.at.numbers) text = door ? 'pairBD' : 'pairBL'; if (why === 'pair' && me.at.door) me.at.door().then(d => { if (d !== door && is === 'pair') { door = d; show('pair', more); } }); if (why === 'used' && !rows.length) text = 'usedNo'; if (why === 'gone' && !can.beg) text = 'goneNo';
     $('app').classList.toggle('out', why !== 'wait' || !!me.at.alone); $('lost').dataset.why = why; delete $('lost').dataset.hint;
     const calm = ['wait', 'late', 'asks', 'pair'].includes(why); if ($('lostc').dataset.c !== (calm ? 'ckl' : 'ckm')) $('lostc').innerHTML = cookie($('lostc').dataset.c = calm ? 'ckl' : 'ckm', 98);
-    const say = (id, s) => { if ($(id).textContent !== s) $(id).textContent = s; }; say('lostt', named(title)); say('lostb', (sleeps ? t(sleeps) + '. ' : '') + (m.text || (text ? named(text) : ['wait', 'late'].includes(why) && me.at.name ? me.at.name() : '')));
+    const say = (id, s) => { if ($(id).textContent !== s) $(id).textContent = s; }; say('lostt', named(title)); say('lostb', (sleeps ? t(sleeps) + '. ' : '') + (m.text || (text ? named(text) : ['wait', 'late'].includes(why) && me.at.name ? me.at.name() : '')) + (why === 'asks' && m.number ? ' ' + t('askP') : ''));
     $('lostn').hidden = !m.n; $('lostn').innerHTML = m.n ? `<b aria-hidden="true">${esc(m.n)}</b><span class="hear">${esc([...m.n].join(' '))}</span>` : ''; if (m.note) note(m.note()); else if (goesOn && me.at.steady) note(t('trying'));
     const list = does.map(d => d.split(':')).filter(([d]) => can[d] !== false); if (!list.length && (!calm || why === 'late')) list.push(['again']);
+    if (why === 'pair' && door) list.unshift(['door']);
     const html = list.map(([d, label], i) => {
       const main = d !== 'stop' && i === list.findIndex(x => x[0] !== 'tips') ? ' main' : '';
-      return d === 'tips' ? tip('beside') + tip('else') : d === 'home' ? `<a class="btn" href="${esc(me.at.home())}">${esc(t('homeGo'))}</a>` : d === 'pcs' ? `<h2>${esc(t('pcs'))}</h2>` + rows.map(row).join('')
+      return d === 'door' ? `<a class="btn main" href="${esc(door)}">${esc(t('codeDoor'))}</a>` : d === 'tips' ? tip('beside') + tip('else') : d === 'home' ? `<a class="btn" href="${esc(me.at.home())}">${esc(t('homeGo'))}</a>` : d === 'pcs' ? `<h2>${esc(t('pcs'))}</h2>` + rows.map(row).join('')
         : button(d, { again: label || 'retry', beg: 'beg', new: 'pairT', stop: 'askStop', scan: 'qr' }[d], main || (d === 'new' && i === list.length - 1 ? ' ghost' : ''));
     }).join('') + (why === 'pair' && m.back ? button('back', 'goBack', ' ghost') : '') + (goesOn && me.at.aside ? `<div class="tip"><span>${esc(t(me.at.aside))}</span></div>` : '');
     if (html !== drawn) { drawn = html; $('losto').innerHTML = html; $$('[data-do]', $('losto')).forEach(e => { e.onclick = () => DO[e.dataset.do](e.dataset.n); }); }
-    const field = why === 'pair'; if ($('codef').hidden === field) { $('codef').hidden = !field; $('code').value = ''; fault(''); } if (field && m.fault) fault(t(m.fault));
+    form(why, m);
     if (rows.length) look(); if (why === 'wait') slow = setTimeout(() => me.at.turn('late', m), 4000); if (me.at.sized) me.at.sized();
   }
   const DO = {
@@ -74,20 +75,36 @@ const off = (() => {
   /* ---- the next attempt comes by itself, see core/retry.js. What there is to say about that stands below ---- */
   const later = go => retry.later(is, go, ms => { if (is === 'away' || is in SLEEPS) note(ms ? t('nextTry', t('secs', Math.ceil(ms / 1000))) : t('trying')); });
 
-  /* ---- the six digits. With the last one it tries by itself ---- */
+  /* ---- the number and the password of a PC. One that has no number yet shows six digits instead: they stand alone. A page at home knows its PC already and asks only for those, and with the
+     last one it tries by itself. While a PC asks somebody (`asks`) the password alone will do: its number has come along ---- */
   const fault = (s, calm, quiet) => { const e = $('codee'); bad = false; e.textContent = s; e.classList.toggle('calm', !!calm); if (!quiet) $('losth').textContent = calm ? '' : s; };
-  async function enter(d) {
-    const mine = ++busy, over = () => mine !== busy || is !== 'pair', f = $('code'); f.blur(); f.readOnly = true; fault(t('trying'), true); let e = null;
-    try { await me.at.meet(d); } catch (x) { e = x || {}; }
-    if (mine === busy) f.readOnly = false; if (!e || over()) return;
-    // Nobody is there who shows this code. Most likely it is a slip or too old. If the next one leads nowhere either, the PC cannot be found this way: it has no internet, or an older version.
-    empty = e.why === 'empty' ? empty + 1 : 0; if (e.why !== 'wait') { fault(t({ far: 'codeFar', net: 'netT', hub: 'hubT', busy: 'busyT' }[e.why] || (empty > 1 ? 'codeFar' : 'codeNo'))); bad = true; return; }
-    // Nobody has looked at these digits yet. So once the time is over they are tried by themselves.
-    const end = Date.now() + e.s * 1000, step = first => { if (over() || f.value.replace(/\D/g, '') !== d) return; const s = Math.ceil((end - Date.now()) / 1000); if (s <= 0) return enter(d); fault(t('codeWait', s), false, !first); setTimeout(step, 1000); }; step(true);
+  const typed = () => $('code').value.replace(/\D/g, ''), lock = on => { for (const id of ['code', 'codep']) $(id).readOnly = on; $('codeg').disabled = on; };
+  function form(why, m) {
+    const asks = why === 'asks' && !!m.number && !!me.at.meet, on = (why === 'pair' && !door) || asks, key = on ? why : ''; $('codef').dataset.of = m.number || '';
+    if ($('codef').dataset.on !== key) { $('codef').dataset.on = key; $('code').value = $('codep').value = ''; fault(''); lock(false); }
+    $('codef').hidden = !on; $('code').hidden = asks; $('codep').hidden = $('codeg').hidden = !me.at.numbers; $('codeg').textContent = t('codeGo'); $('codep').placeholder = t('codeP'); $('code').placeholder = me.at.numbers ? t('codeN') : '000 000'; $('code').classList.toggle('n', !!me.at.numbers);
+    if (on && m.fault) fault(t(m.fault));
   }
-  $('code').addEventListener('input', e => { const f = e.target, d = f.value.replace(/\D/g, '').slice(0, 6); f.value = d.length > 3 ? d.slice(0, 3) + ' ' + d.slice(3) : d; fault(''); if (d.length === 6) enter(d); });
+  async function enter(d, word) {
+    const mine = ++busy, was_ = is, over = () => mine !== busy || is !== was_; document.activeElement.blur(); lock(true); fault(t('trying'), true); let e = null;
+    try { await (word ? me.at.meet(d, word) : me.at.meet(d)); } catch (x) { e = x || {}; }
+    if (mine === busy) lock(false); if (!e || over()) return;
+    // Nobody is there who shows this code. Most likely it is a slip or too old. If the next one leads nowhere either, the PC cannot be found this way: it has no internet, or an older version.
+    empty = e.why === 'empty' ? empty + 1 : 0; const known = { far: 'codeFar', net: 'netT', hub: 'hubT', busy: 'busyT' }[e.why];
+    if (e.why === 'wait' || (word && !known && e.s)) return count(e.s, e.why === 'wait', d, word, over);
+    fault(t(known || (word ? 'codeBad' : empty > 1 ? 'codeFar' : 'codeNo'))); bad = !word;
+  }
+  /* For so long nobody may try. If nobody has looked at this one yet, it is tried by itself afterwards. A wrong one stays wrong. */
+  function count(sec, anew, d, word, over) {
+    const end = Date.now() + sec * 1000, same = () => (is === 'asks' || typed() === d) && (!word || $('codep').value === word);
+    $('codeg').disabled = true;
+    const step = first => { const s = Math.ceil((end - Date.now()) / 1000); if (over()) return; if (s <= 0) { lock(false); if (anew && same()) return enter(d, word); return fault(anew ? '' : t('codeBad')); } fault(t(anew ? 'codeWait' : 'codeBadS', s), false, !first); setTimeout(step, 1000); }; step(true);
+  }
+  function go() { const d = is === 'asks' ? $('codef').dataset.of : typed(), w = me.at.numbers ? $('codep').value.trim() : ''; if ($('code').readOnly || $('codeg').disabled) return; if (d.length === 9 && w) enter(d, w); else if (d.length === 6 && !w) enter(d); else (d.length === 9 ? $('codep') : $('code')).focus(); }
+  $('code').addEventListener('input', e => { const f = e.target, d = f.value.replace(/\D/g, '').slice(0, me.at.numbers ? 9 : 6); f.value = d.replace(/(\d{3})(?=\d)/g, '$1 '); if (!$('codeg').disabled) fault(''); if (d.length === 6 && !me.at.numbers) enter(d); });
+  $('codep').addEventListener('input', () => { if (!$('codeg').disabled) fault(''); });
   $('code').addEventListener('focus', e => { if (bad) e.target.value = ''; });      // what was wrong is gone as soon as somebody touches the field
-  $('codef').addEventListener('submit', e => { e.preventDefault(); const d = $('code').value.replace(/\D/g, ''); if (d.length === 6 && !$('code').readOnly) enter(d); });
+  $('codef').addEventListener('submit', e => { e.preventDefault(); go(); });
 
   return Object.assign(me, {
     show, later, note,

@@ -83,9 +83,27 @@ From the secret follow the slot, HMAC-SHA256(secret, "slot")[:16], and the key t
 
 After `#m=` stands the same for another place on the same phone (its home screen, or a new address of the page). It works once and for a day. Nobody is asked again, but the window on the PC tells that it was used.
 
+### The number and the password
+
+They bring the device an invitation that needs no question, good for two minutes.
+
+A PC asks for its number in its `hello` to the introduction service: `{"t":"hello","ver":…,"slots":[…],"number":true,"open":BOOL}`. The answer has it: `{"t":"hello","number":"482913605"}`, always the same one for the same hub. `open:false`: it has one, but takes nobody this way.
+A service that gives out no numbers leaves it out.
+
+Whoever has typed a number opens a line to `/2/NUMBER` at the service. The PC hears him on its own line, as `{"t":"letter","from":"#…","slot":"number","m":…}`. What they say goes as with the [six digits](#the-six-digits), with these differences:
+
+- The starting point comes from SHA-256(`cookimote password 1\nNUMBER\nPASSWORD\nI`), the password without spaces and dashes, in Unicode's form NFC. `K` = HMAC-SHA256(`x`, `cookimote password 1\n\n` | A | B).
+- The service only passes on `a` and `p`, one each, and closes the line after the answer to `p`.
+- `{"no":"code","s":SECONDS}`: number or password is wrong, and for so long nobody may try. `{"no":"wait","s":SECONDS}`: nobody has looked at it yet, because somebody was wrong before.
+- If nobody is there the service answers itself, with a random `b` and then `no`. So `away` never comes here.
+
+While somebody at the PC is asked about a QR code from outside, `{"wait":true,"number":NUMBER}` says that the password will do as well.
+
+At the address at home `GET /id` has the address of the little page as `door` if the PC can be reached by its number.
+
 ### The six digits
 
-They bring the phone an invitation, good for two minutes. For that the PC holds a second line to the introduction service for as long as its window shows a code, in a **room** that follows from the first two digits: its hub key is the text
+A PC without a number shows them, and every PC before 3.3. They bring the phone an invitation, good for two minutes. For that the PC holds a second line to the introduction service for as long as its window shows a code, in a **room** that follows from the first two digits: its hub key is the text
 `cookimote-code-NN`, the slot base64url of the first 16 bytes of SHA-256(`cookimote-code-NN-slot`). What they say to each other there is the JSON below, not sealed, as the content `m` of a `letter`. (Binary values as base64url.)
 
 1. Both make the same starting point of P-256 out of the digits: the one whose first coordinate is SHA-256(`cookimote code 1\nDIGITS\nI`), with the smallest I = 0, 1, 2 … for which there is one; of the two the one whose second coordinate is even.
@@ -142,17 +160,18 @@ three are open. Then the PC sends the first message (below, without `h`, with `"
 ## From one PC to another
 
 A PC that controls another one is to it what a phone from afar is, at home as well: it sends the same letters, has the same three channels and says the same things. It has screens of its own, so `talk` stands in its letters, and besides
-**`"mate":2`**: the number of what only PCs say to each other. Whoever leaves that out is older than 3.3. If the numbers are not the same, the answer is `{"no":"old","who":"phone"|"pc"}` (`phone` is the side that came).
+**`"mate":3`**: the number of what only PCs say to each other. Whoever leaves that out is older than 3.3. If the numbers are not the same, the answer is `{"no":"old","who":"phone"|"pc"}` (`phone` is the side that came).
 
 ### Pairing
 
-Only the six digits bring two PCs together. The PC on which they were typed comes with the invitation as a phone does, with `mate` in its `join`. Once the channels are open, the two become each other's in messages with `"t":"mate"`, on `talk`:
+Only what somebody has typed brings a PC to another one: number and password, or the six digits. It goes one way: the PC on which they were typed can come to the other one afterwards, and that one not to this. It comes with the invitation as a phone does, with `mate` in its `join`. Once the PC
+has let it in, they talk in messages with `"t":"mate"`, on `talk`:
 
-1. The one that typed: `{"name","pc","hub","slot","at":[…],"sure":BOOL}`: its public key, its hub, a new slot for the other one and its addresses at home (`192.168.1.5:80`). `sure` means that both are in one house (they speak over
-   addresses of a network that is trusted), or that somebody there has already said yes.
-2. The other one: `{"name","key","at":[…],"sure":BOOL}`. `key` is the public key of a pair it has made for this. Its hub and its key are those of the invitation, the slot stood in its answer to the `join`.
-3. If one of the two is not sure, both windows ask, with the same four digits. Then both sides say `{"yes":true}`. `{"no":"refused"|"late"}` ends it.
-4. The one that showed the digits: `{"keep":true}`. The other one writes everything down and says `{"kept":true}`; only then the first one does so too, and ends with `{"done":true}`.
+1. The one that typed: `{"name","pc","hub"}`: its public key and its hub, by which it is known again if the other PC types its number one day.
+2. The other one: `{"name","at":[…]}`: its addresses at home (`192.168.1.5:80`). Its hub and its key are those of the invitation, the slot stood in its answer to the `join`.
+3. The other one: `{"keep":true}`. The one that typed writes everything down and says `{"kept":true}`; only then the other one does so too, and ends with `{"done":true}`.
+
+Before `"mate":3` one such conversation made both ways at once. PCs that were paired like that keep both.
 
 If it breaks before `kept` has arrived, the first one does not know whether the other has written it down. It buries that slot, as if it had been on the list, and the other PC hears `gone` when it comes the first time.
 
@@ -160,9 +179,9 @@ If it breaks before `kept` has arrived, the first one does not know whether the 
 
 | Kind | Text |
 | --- | --- |
-| `offer` | as from a phone, and `"mate":2`. `"take":true`: whoever controls that PC now has to go, because somebody wants that |
+| `offer` | as from a phone, and `"mate":3`. `"take":true`: whoever controls that PC now has to go, because somebody wants that |
 | `offer` | `{…,"carry":true}`: only for files, see [below](#files-between-two-pcs). None of the three answers below comes to this |
-| `offer` | `{…,"look":true}`: only the question whether it is there. Answer: `{"here":true,"mate":2}`, or `{"no":"gone"}` |
+| `offer` | `{…,"look":true}`: only the question whether it is there. Answer: `{"here":true,"mate":3}`, or `{"no":"gone"}` |
 | `offer` | `{…,"gone":true}`: we have taken you off our list. No answer; it is off there as well then |
 
 A PC is controlled by one other PC at a time, and not at all while it controls one itself. So there are three more answers: `{"no":"busy","who":NAME}` (another PC has the place), `{"no":"managing"}`, and `{"no":"same"}`: both have called each
@@ -262,6 +281,7 @@ comes back by itself, `""`, once somebody has signed in, `ask`, or not at all, `
 | `{"t":"shut","v":"lock"\|"ask"\|""}` | the lock screen or the question for an administrator's permission is there: nothing gets past it from a phone |
 | `{"t":"noscreen","why":W}` | the screen cannot be captured right now: `lock` and `ask` as in `shut`, `none`: there is no monitor at all, as with the lid closed. Empty: nobody knows |
 | `{"t":"keyboard","v":LAYOUT}` | the layout of the keyboard in the window that is in front: four hex digits as Windows counts them, `041f` is a Turkish Q. Empty if nobody knows. If it is the same at both ends, a key can go as it is; otherwise letters go as text |
+| `{"t":"came","l":[{"name","at"}…]}` | these devices got in with the number and the password. Whoever was away has them in `ok`, as `came` |
 | `{"t":"boards","l":[{"id","text","icon","group"}…]}` | the remotes, in the order of the menu |
 | `{"t":"board","id","to","head","all","on","rows"}` | what stands on the open one right now: the program its buttons go to, or `head` if there is none; `all` of its programs that are open; whether that one is at it; the rows as in [remotes.md](remotes.md#rows). It comes again whenever something about it changes |
 | `{"t":"fits","id","name"}` | this remote fits the program in front. Without `id` none does |

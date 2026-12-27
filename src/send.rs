@@ -276,7 +276,7 @@ fn start(device: &str, files: Vec<PathBuf>, asked: bool) -> Option<Arc<Sending>>
     let here = app().phones().iter().any(|p| p.device == device);
     let to = app().device(device);
     // Another PC may well be there although there is no connection. If it is not, carry.rs says so.
-    if !here && to.as_ref().is_some_and(|d| d.pc.is_none()) {
+    if !here && to.as_ref().is_some_and(|d| !d.pc.as_ref().is_some_and(|m| m.is_open())) {
         s.later();
     }
     tell(device);

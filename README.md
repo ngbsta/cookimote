@@ -104,7 +104,7 @@ On the phone a notice comes up at the top with **Get** and **Later**. It comes w
 
 ## One PC from another
 
-Install Cookimote on both. On one of them press **Add device** in the window and type the code that the other one shows below its QR code. In the same house that is all; otherwise both windows show the same four digits and ask. From then on each of the two can control the other, so pair only your own. The first time needs the internet.
+Install Cookimote on both. On one of them press **Add device** in the window and type the number and the access password of the other one. From then on this PC can control that one, and nobody has to say yes there. It only goes this way: if the other PC is to control this one as well, do the same there. The first time needs the internet.
 
 Press **Connect** in the list. The screen of the other PC opens in a window of its own, with your mouse and your keyboard:
 
@@ -122,12 +122,12 @@ This works at home and from anywhere, as with a phone. At home, two PCs that are
 
 **A paired device can use the PC from anywhere: on your Wi-Fi, on mobile data, in another country.** There is nothing to switch on. If a phone is lost, or somebody should not have access any more, take it off the list: **Remove pairing** under **Devices** in the window on the PC, or in the settings of any other paired phone. It is out at once and gets in from nowhere. On that phone somebody can press **Request access**; then the window asks you, and a no is for good.
 
-The phone and the PC talk directly to each other, encrypted from end to end. At home that stays within your network. There is no server in between that could read along. Two small free services help them find each other, **at home as well**: a page on GitHub, and one on Cloudflare that passes on a few sealed letters. They see your internet addresses and when the two look for each other, but no names, no keys and nothing of what you do. [How it works, and what it protects against](docs/remote.md).
+The phone and the PC talk directly to each other, encrypted from end to end. At home that stays within your network. There is no server in between that could read along. Two small free services help them find each other, **at home as well**: a page on GitHub, and one on Cloudflare that passes on a few sealed letters. They see your internet addresses and when the two look for each other, but no names, no passwords and nothing of what you do. The one on Cloudflare keeps one thing for good: which number of nine digits belongs to which PC, as a number that stands for its key. [How it works, and what it protects against](docs/remote.md).
 
 Good to know:
 
 - **New connection** on the phone reads the QR code in the window by itself: press **Scan the QR code** there. That also pairs an icon that is on the home screen already, where it stands. If the page gets no camera, take a photo of the code instead.
-- Below the QR code the window shows six digits. Type them on the phone under **New connection**, with the same result. The phone has to be in the same network, anywhere else the window asks.
+- Beside the QR code the window shows the number of the PC and its access password. Type both on the phone under **New connection**, from wherever you are: that lets it in without a question. The number never changes. The password is made up at first; change it in the settings of the window, or switch this way off there.
 - Tap **Connected** at the top of the page to disconnect for now, or to go to another PC that this phone knows. It stays paired.
 - Without internet at home the window shows another code, for the address in your own network. That one works at home only. The icon says when the internet is missing and leads there with one tap.
 - A PC that sleeps cannot be reached. Cookimote does not change Windows' power settings.
@@ -151,8 +151,8 @@ A key goes only to the player that the phone shows, never to another program. Ho
 ## If something does not work
 
 - **The phone can't reach the PC:** Is the PC on and awake, and does it have internet? At home without internet both have to be on the same Wi-Fi. Guest networks keep devices apart. If the window shows a firewall warning, press **Fix**. If the phone says "Approve this network on the PC", answer the question in the window.
-- **The camera won't open the QR code:** Open [cookimote.github.io](https://cookimote.github.io) in the phone's browser and type the 6 digits that stand below the code.
-- **The icon says that the pairing was removed, or asks for a code:** Nothing has to be deleted. **Request access** asks the PC, and **New connection** takes the 6 digits.
+- **The camera won't open the QR code:** Open [cookimote.github.io](https://cookimote.github.io) in the phone's browser and type the number and the access password that stand beside the code.
+- **The icon says that the pairing was removed, or asks for a code:** Nothing has to be deleted. **Request access** asks the PC, and **New connection** takes the number and the access password of the PC.
 - **An old shortcut stops working one day:** One from before version 3.2 leads to the address in your network. If your network does not allow `cookimote.local`, it uses the PC's IP address and breaks when that changes. Remove it and add a new one from the QR code.
 - **A film is black on the phone:** Sites like Netflix protect their picture, so it can be black in the live view. It plays normally on the PC and the player buttons keep working.
 - **While the PC is locked or shows a permission prompt**, Windows lets no program see the screen or type. It also blocks clicks from outside in windows opened as administrator, such as Task Manager. The phone says so and offers another window.
@@ -162,12 +162,12 @@ New versions are announced on the [releases page](https://github.com/ngbsta/cook
 
 ## Security
 
-- A device pairs only with the QR code or with a 6-digit code that lives for 3 minutes. Each gets a key of its own that never crosses the network in readable form; both sides prove that they know it.
+- A device pairs only with the QR code or with the number and the access password of the PC. **Whoever knows both can control the PC from anywhere**, so give them to nobody, whatever somebody tells you on the phone. The password never leaves the PC and is never sent, not even in a form in which somebody could find it by trying. When a device came in that way, the PC and all paired phones say so. Each device gets a key of its own that never crosses the network in readable form; both sides prove that they know it.
 - The connection is encrypted from end to end, at home as well. Only by the address in the home network (no internet, icons from before 3.2) it is plain HTTP: whoever is in the same Wi-Fi and records everything can read what you type there. The same goes for files that are too large for a page, see [above](#files-from-the-pc).
 - The PC opens no port to the internet, and its web server accepts only devices in the same network. A stranger gets no answer that would tell him there is a PC.
 - If a version turns out to have a serious hole, the service on Cloudflare can say so. Then nobody gets in from outside any more until you update; at home it keeps working.
 - A file from the PC goes only to the device you choose, and only its name goes with it, not its folder. Its address cannot be guessed, works for this one device and ends when the file is there, when you call it off, or after a day. No phone can look into the folders of the PC.
-- Wrong tries have to wait longer and longer. In the window you can take off one device or all of them.
+- Wrong tries have to wait longer and longer. A wrong password, a number that nobody has and a PC that is off get the same answer. In the window you can take off one device or all of them.
 - A PC that is paired with yours can control it, and it is held to the same rules as a phone. Nothing that comes from it can start a program or open a file on the PC you sit at.
 - Keys are locked with Windows' own protection for your account. There are no statistics, no tracking and no ads.
 

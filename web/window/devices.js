@@ -1,6 +1,6 @@
 /* ---- the devices ----
-   Phones, tablets and PCs in one list: first whoever is connected, then the PCs that are online, then whoever was here last. A PC can be connected to, so its row says more: whether it
-   is online, what is going on between the two, and why it did not work. */
+   Phones, tablets and PCs in one list: first whoever is connected, then the PCs that are online, then whoever was here last. Some PCs can be connected to, others may only come to this one. So the row of a PC says more:
+   which of the two, whether it is online, what is going on between the two, and why it did not work. */
 const devices = (() => {
   const EVERY = 60000;                  // a PC is asked at most once in this time whether it is there
   let menu = '', naming = '';           // whose menu is open, and whose name is being typed
@@ -11,13 +11,15 @@ const devices = (() => {
   /* ---- whether they are there: only while somebody looks ---- */
   async function ask() {
     if (!st || document.hidden || tab !== 'devs') return;
-    const pcs = st.devices.filter(d => d.pc && !(st.desk[d.id] || {}).on && performance.now() - (last[d.id] ?? -EVERY) >= EVERY);
+    const pcs = st.devices.filter(d => d.to && !(st.desk[d.id] || {}).on && performance.now() - (last[d.id] ?? -EVERY) >= EVERY);
     if (!pcs.length) return;
     pcs.forEach(d => { last[d.id] = performance.now(); });
     const have = await keysOf(pcs.map(d => d.id));
     for (const d of pcs) {
       const p = have[d.id];
-      if (p) look(p, () => mates.keep(p)).then(v => said(d.id, v));
+      const when = last[d.id];
+      // Whatever was heard of it meanwhile is newer than this answer.
+      if (p) look(p, () => mates.keep(p)).then(v => { if (last[d.id] === when) said(d.id, v); });
     }
   }
   /* The keys come from the program once, and again when there is a PC that is not among them. */
@@ -49,7 +51,7 @@ const devices = (() => {
     if (on === 'by') return t('dBy');
     if (on === 'of') return listed(t('dOf'), deskOf(d).ms && t('delay', deskOf(d).ms));
     if (busy(d)) return f.why === 'busy' ? t('dBusy', f.who) : t('dManaging');
-    return seen(d);
+    return d.by && !d.to ? t('dMay') : listed(seen(d), d.by && t('dMayToo'));
   }
   /* Whether it is there, as far as somebody has asked. */
   const seen = d => online[d.id] ? t('dOnline') : t(online[d.id] === false ? 'dOff' : 'lastOn', ago(d.seen));
@@ -69,6 +71,7 @@ const devices = (() => {
     if (on === 'of') return b('front', 'session', ' main');
     if (on === 'calls') return b('stop', 'calls', ' main');
     if (busy(d)) return sure.is('take' + d.id) ? b('take', 'takeSure', ' sure') : b('take', 'take');
+    if (!d.to) return '';
     return b('connect', 'connect', online[d.id] ? ' main' : '');
   }
   function menuOf(d) {

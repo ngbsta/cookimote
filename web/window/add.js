@@ -1,5 +1,6 @@
 /* ---- adding a device ----
-   A phone scans the QR code. Another PC shows six digits like the ones here, and whoever types them brings the two together: each is then on the list of the other and can come to it.
+   A phone scans the QR code. Another PC shows six digits like the ones here, and whoever types them can come to that PC from then on. Not the other way round: for that
+   the same has to be done there.
    How that goes is told at the top of src/remote/pairing.rs; this here is the side where the digits are typed.
 
    A code costs the introduction service a line, so there is only one as long as somebody can see it, and nobody keeps it up by leaving the window open: after a quarter of an hour without
@@ -7,7 +8,7 @@
 const adding = (() => {
   const IDLE = 15 * 60000;
   let open = false, touched = performance.now(), asked = 0;
-  let added = '';        // the name of the PC that was added just now
+  let added = null;      // the PC that was added just now: its name, and whether it was the other one that did it
   let deal = null;       // what is going on with another PC, see begin()
   let said = '', wait = 0, waiting = 0;      // what stands below the field, and how long nobody may try
 
@@ -65,7 +66,7 @@ const adding = (() => {
   function say(k, ...a) {
     said = k ? t(k, ...a) : '';
     $('addw').textContent = said;
-    $('addw').className = k === 'pairing' || k === 'pAsk' ? 'calm' : '';
+    $('addw').className = k === 'pairing' ? 'calm' : '';
     fit();
   }
   function lock() {
@@ -106,14 +107,15 @@ const adding = (() => {
     begin(d);
   }
 
-  /* One attempt. `over` is set as soon as nobody wants it any more, whatever still comes in then. */
-  async function begin(six) {
-    const mine = deal = { name: '', ask: false, yes: false, digits: '', call: null, over: false };
+  /* One attempt, with number and password or with six digits. `over` is set as soon as nobody wants it any more, whatever still comes in then. */
+  async function begin(number, password) {
+    const byPassword = password !== undefined;
+    const mine = deal = { name: '', digits: '', call: null, over: false };
     say('pairing');
     render();
     const done = why => { if (deal !== mine) return; end(mine); if (why) fail(why); };
     try {
-      const found = await meet(six);
+      const found = await (byPassword ? meetBy(number, password) : meet(number));
       if (mine.over) return;
       if (found.mate !== MATE) return done(found.mate > MATE ? 'new' : 'old');
       mine.name = found.pc;
@@ -126,48 +128,24 @@ const adding = (() => {
       converse(mine, p, own.card, done);
     } catch (e) {
       if (mine.over) return;
-      if (e.why === 'wait') { end(mine); fail('wait', e.s); } else done(e.why || 'hub');
+      if (e.why === 'wait' || e.why === 'code' && e.s) { end(mine); fail('wait', e.s); } else done(e.why || 'hub');
     }
   }
-  /* The two PCs speak to each other, encrypted from end to end. Nothing is written down before both have said yes. */
+  /* The two PCs speak to each other, encrypted from end to end. Nothing is written down before the other one has let this one in. */
   function converse(mine, p, card, done) {
     let theirs = null, slot = '', at = '', kept = false;
     const says = v => mine.call.send(JSON.stringify({ t: 'mate', ...v }));
-    /* Whoever is not sure that both are in one house has to look at the digits. */
-    function ask(digits) {
-      if (mine.ask || mine.yes) return;
-      Object.assign(mine, { ask: true, digits });
-      render();
-    }
-    mine.answer = yes => {
-      if (!yes) {
-        if (theirs) says({ no: 'refused' });
-        end(mine);
-        return fail('');
-      }
-      mine.ask = false;
-      mine.yes = true;
-      say('pAsk');
-      render();
-      if (theirs) says({ yes: true });
-    };
-    async function up(answer, digits) {
+    async function up(answer) {
       slot = answer.slot;
       at = await mine.call.at();
-      const sure = !!at && (await program.ask({ t: 'mate', do: 'sure', at })).v === true;
-      if (mine.over) return;
-      says({ ...card, sure: sure || mine.yes });
-      if (sure && !mine.ask) mine.yes = true; else if (!mine.yes) ask(digits);
+      if (!mine.over) says(card);
     }
     async function heard(text) {
       const v = JSON.parse(text);
       if (v.t !== 'mate') return;
       if (v.no) return done(v.no);
-      if (v.key) {
-        theirs = v;
-        if (mine.yes) says({ yes: true });
-      }
-      if (v.keep && mine.yes && !kept) {
+      if (v.name) theirs = v;
+      if (v.keep && theirs && !kept) {
         kept = true;
         const id = (await program.ask({ t: 'mate', do: 'keep', card: theirs, slot, n: p.n, at })).v;
         if (id) says({ kept: true });
@@ -183,7 +161,8 @@ const adding = (() => {
       mated(mine.id);
     }
     const on = {
-      wait: digits => ask(digits), up, text: heard, silent: () => done('lost'), frame() {}, hint() {},
+      // Somebody is asked over there, and compares these digits.
+      wait: digits => { mine.digits = digits; render(); }, up, text: heard, silent: () => done('lost'), frame() {}, hint() {},
       // Once the digits stand there, a way had been found.
       over: why => { if (mine.id) finish(); else done(why === 'gone' ? 'old' : why === 'direct' && mine.digits ? 'lost' : why); },
     };
@@ -196,10 +175,10 @@ const adding = (() => {
     if (!mine.id) tell({ t: 'mate', do: 'stop' });
     say('');
   }
-  function mated(id) {
+  function mated(id, by) {
     const d = st.devices.find(x => x.id === id);
-    if (!d) return void setTimeout(() => { if (st.devices.some(x => x.id === id)) mated(id); }, 200);
-    added = d.name;
+    if (!d) return void setTimeout(() => { if (st.devices.some(x => x.id === id)) mated(id, by); }, 200);
+    added = { name: nameOf(d.name), by: !!by };
     open = false;
     devices.said(id, 'here');      // the two have just spoken to each other
     $('kod').value = '';
@@ -211,21 +190,17 @@ const adding = (() => {
   $('addx').onclick = () => adding.cancel();
   $('addb').onclick = () => { open = true; touch(); render(); $('kod').focus({ focusVisible: false }); };
   return {
-    shown, mated,
+    shown, mated, begin,
     busy: () => !!deal || !!said,
     added: () => added,
-    /* What has to be answered on this side: may the other PC come to this one as well? */
-    question() {
-      if (!deal || !deal.digits) return null;
-      if (deal.yes) return waits(deal.name, deal.digits, adding.cancel);
-      return { head: t('pairT', deal.name), sub: t('pairB', deal.name), n: deal.digits, yes: t('agree'), no: t('refuse'), go: v => deal.answer(v) };
-    },
+    /* Somebody at the other PC still has to say yes. The digits stay for him to compare. */
+    question: () => deal && deal.digits ? waits(deal.name, deal.digits, adding.cancel) : null,
     cancel() {
       if (deal) { end(deal); $('kod').value = ''; render(); $('kod').focus(); return; }
       if (open) { open = false; say(''); render(); }
     },
     /* Somebody has connected, or has read what it says. */
-    done() { open = false; added = ''; if (st) render_(); },
+    done() { open = false; added = null; if (st) render_(); },
     render(q) {
       const on = shown() && !q;
       $('add').hidden = !on;
