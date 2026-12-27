@@ -27,6 +27,12 @@ const program = (() => {
       socket.onclose = () => { waiting.length = 0; lost(ever); };
     },
     tell(o) { if (socket && socket.readyState === 1) socket.send(JSON.stringify(o)); },
+    /* What only our own windows may ask for, see src/local/own.rs. */
+    async fetch(path, more, how) {
+      const r = await fetch(`${path}?${new URLSearchParams({ t: word, ...more })}`, how);
+      if (!r.ok) throw { why: (await r.json().catch(() => ({}))).why || r.status };
+      return r;
+    },
     /* Tells it something and promises the next message of that kind. */
     ask(o, kind = o.t) {
       return new Promise(ok => { waiting.push({ kind, ok }); this.tell(o); });

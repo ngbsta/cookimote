@@ -221,6 +221,7 @@ The first letter says what it is; numbers are written as decimals.
 | --- | --- |
 | `{"t":"view","on":true,"v":N,"r":[x0,y0,x1,y1],"w":W,"h":H,"q":0\|1\|2,"free":BOOL}` | [the live screen](#the-live-screen); `"on":false` ends it |
 | `{"t":"keyboard"}` | which layout does your keyboard have? Answered by `keyboard`, now and whenever it changes |
+| `{"t":"mark","n":N}` | remember this moment as `N`, a number that only goes up: later on somebody asks whether anything has been copied since (`GET /clip?since=N`). The last eight are kept |
 | `{"t":"leave"}` | goodbye. Without it the PC only notices after a while that nobody is there any more |
 | `{"t":"mon","i":N}` | the monitor that touches, pictures and `a` belong to |
 | `{"t":"open","i":N}`, `{"t":"link","u":URL}` | open a favourite, open an address (http and https only) |
@@ -325,7 +326,8 @@ packet as it is, 1024 in one of AAC. One that gets lost is not sent again.
 | --- | --- |
 | `POST /up?n=NAME` | a file; answered by `{"name":NAME IT GOT}`. 507: the disk is full. 411: it did not say how large it is. |
 | `GET /clip` | the clipboard of the PC. The first byte says what follows: `t` text (UTF-8), `i` a PNG picture, `n` nothing, `f` files, and the `id` under which they come as [files from the PC](#files-from-the-pc), `b` it is too large (more than 1 MB of text or 20 MB of picture; its size follows as text), `s` it is marked as a secret: `GET /clip?sure=1` gives it all the same |
-| `POST /clip?k=t` or `k=i` | puts text or a PNG picture there |
+| `GET /clip?since=N` | whether anything has been copied on the PC since the moment `N`, see `mark`: `y` or `n`. With `&wait=1` it waits for that, up to three seconds: a program that has just been told to copy something needs a moment |
+| `POST /clip?k=t` or `k=i` | puts text or a PNG picture there. With `&secret=1` it is marked as a secret there as well |
 | `GET /art?v=PATH` | the picture that `now.art` names |
 | `GET /get?…`, `GET /thumb?…` | [files from the PC](#files-from-the-pc) |
 | `GET /theme/…` | files of the themes |

@@ -8,6 +8,7 @@ use crate::touch::touch;
 use crate::util::{clip, cover, hex, random, same, Lock};
 use crate::{keys, log, plat, power, send, stream};
 use serde_json::{json, Value};
+use std::collections::VecDeque;
 use std::io;
 use std::net::IpAddr;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicU8, AtomicUsize, Ordering};
@@ -45,6 +46,8 @@ pub struct Session {
     pub view: stream::View,
     /// Whether it hears of every change of the keyboard's layout.
     tells: AtomicBool,
+    /// Moments that it wants to come back to, by numbers of its own, and how often the clipboard had changed by then.
+    marks: Mutex<VecDeque<(u64, u32)>>,
     /// It has said goodbye.
     leaves: AtomicBool,
 }
@@ -173,7 +176,7 @@ impl Session {
         self.out.close();
     }
     pub fn new(out: Arc<dyn Out>, device: &str, token: String, cover: String) -> Arc<Session> {
-        Arc::new(Session { id: app().id(), out, device: device.into(), token, cover, road: AtomicU8::new(0), icon: Mutex::default(), at: Mutex::default(), used: AtomicU64::new(0), ms: AtomicU32::new(0), mon: AtomicUsize::new(0), held: Mutex::default(), keys: Mutex::default(), locks: Mutex::default(), barred: Mutex::default(), since: Instant::now(), pc: app().device(device).is_some_and(|d| d.pc.is_some()), shut: Mutex::default(), view: Default::default(), tells: AtomicBool::new(false), leaves: AtomicBool::new(false) })
+        Arc::new(Session { id: app().id(), out, device: device.into(), token, cover, road: AtomicU8::new(0), icon: Mutex::default(), at: Mutex::default(), used: AtomicU64::new(0), ms: AtomicU32::new(0), mon: AtomicUsize::new(0), held: Mutex::default(), keys: Mutex::default(), locks: Mutex::default(), barred: Mutex::default(), since: Instant::now(), pc: app().device(device).is_some_and(|d| d.pc.is_some()), shut: Mutex::default(), view: Default::default(), tells: AtomicBool::new(false), marks: Mutex::default(), leaves: AtomicBool::new(false) })
     }
     /// Whether it is another PC.
     pub fn is_pc(&self) -> bool {
@@ -273,6 +276,17 @@ impl Session {
         if down {
             self.barred(Aim::Keys);
         }
+    }
+    /// How it is with the clipboard right now, to say later whether something has been copied since.
+    fn mark(&self, n: u64) {
+        let mut l = self.marks.get();
+        l.push_back((n, plat::clip_number()));
+        if l.len() > 8 {
+            l.pop_front();
+        }
+    }
+    pub fn marked(&self, n: u64) -> Option<u32> {
+        self.marks.get().iter().find(|m| m.0 == n).map(|m| m.1)
     }
     /// Which layout the keyboard has in the window that is in front, now and whenever that changes. Whoever has a real keyboard wants to know what its keys write here.
     fn tell_keyboard(&self) {
@@ -504,6 +518,7 @@ impl Session {
             }
             "view" => stream::configure(self, v),
             "keyboard" => self.tell_keyboard(),
+            "mark" => self.mark(v["n"].as_u64().unwrap_or(0)),
             "leave" => self.leaves.store(true, Ordering::Relaxed),
             "open" => {
                 let f = app().cfg.get().favs.get(v["i"].as_u64().unwrap_or(99) as usize).cloned();

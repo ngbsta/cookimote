@@ -124,8 +124,8 @@ pub fn pc() -> Arc<Page> {
 pub fn far() -> Arc<Page> {
     kept("remote", |t| {
         let css = [web!("base.css"), web!("own/own.css"), web!("remote/remote.css"), web!("theme.css")];
-        let line = vec![web!("core/far.js"), web!("core/retry.js"), web!("core/link.js"), web!("core/mirror.js"), web!("core/sound.js")];
-        let screens = vec![web!("remote/stage.js"), web!("remote/pointer.js"), web!("remote/mouse.js"), web!("remote/keys.js"), web!("remote/bar.js"), web!("remote/says.js")];
+        let line = vec![web!("core/far.js"), web!("core/retry.js"), web!("core/link.js"), web!("core/mirror.js"), web!("core/sound.js"), web!("core/clip.js"), web!("own/clip.js")];
+        let screens = vec![web!("remote/order.js"), web!("remote/stage.js"), web!("remote/pointer.js"), web!("remote/mouse.js"), web!("remote/clips.js"), web!("remote/keys.js"), web!("remote/bar.js"), web!("remote/says.js")];
         let js = [vec![web!("shared.js"), web!("words.js"), web!("store.js"), web!("theme.js")], core(), line, screens].concat();
         own(web!("remote/remote.html"), &css, &js, web!("remote/remote.js"), "remote", t)
     })

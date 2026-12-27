@@ -17,17 +17,17 @@ const keys = (() => {
   /* ---- what goes over ---- */
   function key(code, on, meaning) {
     if (on) down.add(code); else if (!down.delete(code)) return;
-    send(`K${code},${on ? 1 : 0}${on && meaning ? ',' + meaning : ''}`);
+    order.put(`K${code},${on ? 1 : 0}${on && meaning ? ',' + meaning : ''}`);
   }
   const tap = (code, meaning) => { key(code, true, meaning); key(code, false); };
   function text(s) {
     before();
-    if (s) send('t' + s);
+    if (s) order.put('t' + s);
   }
   /* With the locks as they are here a key writes the same there, whatever was the case over there before. */
   function lock(e) {
     const is = LOCKS.map(k => e.getModifierState(k) ? 1 : 0).join('');
-    if (is !== locks) { locks = is; send('L' + is); }
+    if (is !== locks) { locks = is; order.put('L' + is); }
   }
   /* Windows makes AltGr out of two keys: a Ctrl that nobody has pressed, and right behind it the right Alt. So a Ctrl waits until it is clear what it is, but nothing overtakes it. */
   function before() {
@@ -55,6 +55,14 @@ const keys = (() => {
     if (e.code === 'AltRight' && e.key === 'AltGraph') return;
     key(e.code, true, e.keyCode);
   }
+  /* Ctrl with V, C or X is about the clipboards as well. What it means over there is decided by the letter, not by the place of the key. */
+  const CLIPS = { 86: 'paste', 67: 'copy', 88: 'copy' };
+  function shortcut(e) {
+    const what = e.ctrlKey && !e.altKey && !e.metaKey && CLIPS[e.keyCode];
+    if (!what || e.repeat) return;
+    before();
+    clips[what]();
+  }
   /* What the browser has to put together itself: it ends up in the field. */
   function forField(e) {
     if (e.isComposing || e.keyCode === 229 || !e.code) return true;      // an input method, or somebody who types without a keyboard, such as a phone that controls this PC
@@ -70,8 +78,11 @@ const keys = (() => {
     e.preventDefault();
     dead = false;
     if (LOCKS.includes(e.code)) return lock(e);
+    if (order.waits && e.code === 'Escape') return clips.stop();
+    if (order.waits && e.repeat) return;
     if (e.code === 'Escape' && !e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey) return hold(e);
     if (!whole && (/^Meta/.test(e.code) || e.metaKey)) return;           // Windows itself has already taken it
+    shortcut(e);
     pressed(e);
   }, true);
   addEventListener('keyup', e => {
@@ -110,7 +121,7 @@ const keys = (() => {
     esc = ctrl = 0;
     dead = false;
     field.value = '';
-    if (down.size) { down.clear(); send('K'); }
+    if (down.size) { down.clear(); order.put('K'); }
     mouse.free();
   }
   const at = () => document.activeElement === field;
@@ -122,7 +133,7 @@ const keys = (() => {
     get here() { return at() && document.hasFocus(); },
     mine(v) { mine = v; },
     /* There is a new connection: nothing is held over there, and nothing is known of its keyboard. */
-    begin() { down.clear(); locks = theirs = ''; ask({ t: 'keyboard' }); },
+    begin() { down.clear(); locks = theirs = ''; order.begin(); clips.begin(); ask({ t: 'keyboard' }); },
     whole(v) { whole = v; },
     /* A few keys at once, for those that never come here. */
     chord(...codes) {

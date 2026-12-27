@@ -66,19 +66,21 @@ The page is put together into one file by `src/pages.rs`. It needs nothing else,
 
 The program shows its windows as pages, too. They lie in three folders, and only this program can open them: the address is on this PC alone (127.0.0.1), and a word in it is new with every start.
 
-- **`web/own/`** is what they have in common: `program.js` speaks to the program and brings `host`, `line` and the paired PCs (`mates`).
+- **`web/own/`** is what they have in common: `program.js` speaks to the program and brings `host`, `line` and the paired PCs (`mates`). `clip.js` is the clipboard of this PC.
 - **`web/window/`** is the main window: the devices (`devices.js`), adding one (`add.js`), files (`files.js`), settings (`settings.js`), and what is asked and answered at the top (`window.js`). It uses the core for the six digits and to see
   whether a PC is there.
 - **`web/remote/`** is the window with the screen of another PC, one for each. Its screens are built on the core as those of a phone are:
   - `stage.js` puts the picture there: as large as the window allows, asked for with as many points as the window has, and which monitor.
-  - `pointer.js` draws the pointer of the other PC, `mouse.js` says what the mouse does, `keys.js` what the keyboard does. They only ever send; what they did is seen in the picture.
+  - `pointer.js` draws the pointer of the other PC, `mouse.js` says what the mouse does, `keys.js` what the keyboard does. They only ever send; what they did is seen in the picture. `order.js` sees to it that nothing gets
+    ahead when something else has to be over there first, and `clips.js` is what has to: the clipboard.
   - `says.js` is the one word in the middle when there is no picture, and `bar.js` the bar at the top.
   - `remote.js` puts them together and speaks to the program: what is remembered, what is in the list, when the window appears and goes.
 
 ## On the PC
 
 - **`link.rs`** says what a way to a phone is: something to speak into (`Out`), something to listen to (`In`), and which road it is.
-- **`local/`** is the web server for the home network: WebSocket, HTTP, the greeting with keys (`greet.rs`), the name in the network (`mdns.rs`). It answers private addresses only.
+- **`local/`** is the web server for the home network: WebSocket, HTTP, the greeting with keys (`greet.rs`), the name in the network (`mdns.rs`). It answers private addresses only. What only our own windows may ask for
+  stands in `own.rs`.
 - **`remote/`** is the way by the page on the internet, at home and away, see [remote.md](remote.md). Between two PCs it is the only one: `pairing.rs` is how they become each other's, and `line.rs` carries the letters of our own windows, at home
   straight to the other PC.
 - **`session.rs`** is one connected phone. The same code turns its messages into actions, whichever way they came. **`asks.rs`** does the same for requests: files, clipboard, pictures.

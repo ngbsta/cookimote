@@ -330,7 +330,7 @@ pub fn open(target: &str) -> bool {
 }
 
 pub fn copy(s: &str) -> bool {
-    super::clip::write(&crate::clip::Content::Text(s.into()))
+    super::clip::write(&crate::clip::Content::Text(s.into()), false)
 }
 
 // ---- power ----

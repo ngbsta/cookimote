@@ -2,7 +2,7 @@
    One reason in the middle of the window, and at most one button. A connection that breaks is looked for anew by itself, and for a while there is nothing else to say about it. The last
    picture stays meanwhile, only paler. */
 const says = (() => {
-  const LONG = 15000;
+  const LONG = 15000, QUICK = 500;
   /* The other PC has said why it goes. It comes back by itself. */
   const LEAVES = { sleep: 'sleepT', shut: 'shutT', again: 'againT' };
   /* It is over, and somebody has to want to come back, if that is possible at all. */
@@ -16,11 +16,11 @@ const says = (() => {
 
   let phase = 'wait', why = '', who = '', since = 0, limit = 0;      // how the connection is, and since when there is none
   let left = '', shut = '', blind = '', shown = '', noted = 0;
-  let name = '';
+  let name = '', asked = null;                // what the other PC is called, and who waits for an answer to the question
 
   /* Title, text and button, and whether it goes on by itself. Nothing at all while everything is as it should be. */
   function word() {
-    if (phase === 'on') return shut || blind ? DARK[shut || blind] : null;
+    if (phase === 'on') return shut || blind ? DARK[shut || blind] : asked && ['secT', 'secOut', 'secY'];
     if (phase === 'off' && OVER[why]) return OVER[why];
     if (phase === 'off' && BUSY[why] && (who || why === 'managing')) return [BUSY[why], '', 'retry'];
     if (left) return [left, 'comesB', '', true];
@@ -29,7 +29,8 @@ const says = (() => {
   }
   function render() {
     const w = word();
-    $('far').classList.toggle('dim', !!w);
+    if (asked && (!w || w[0] !== 'secT')) answer(false);
+    $('far').classList.toggle('dim', !!w && !asked);
     $('word').hidden = !w;
     bar.render();
     const is = w ? [LANG, SKIN, name, who, ...w].join('|') : '';
@@ -43,15 +44,29 @@ const says = (() => {
     $('wordb').hidden = !text;
     $('worda').textContent = button && t(button);
     $('worda').hidden = !button;
+    $('wordn').hidden = !asked;
     if (button) $('worda').focus();
   }
-  $('worda').onclick = () => { since = performance.now(); rejoin(); };
+  $('worda').onclick = () => {
+    if (asked) return answer(true);
+    since = performance.now();
+    rejoin();
+  };
+  $('wordn').onclick = () => answer(false);
+  $('word').onkeydown = e => { if (e.key === 'Escape') answer(false); };
+  function answer(v) {
+    const tell = asked;
+    if (!tell) return;
+    asked = null;
+    render();
+    tell(v);
+  }
   return {
     render,
     /* What the other PC is called on this one. */
     about(n) { name = n; render(); },
     /* Whether anything that is done here gets somewhere. */
-    open: () => phase === 'on' && !shut && !blind,
+    open: () => phase === 'on' && !shut && !blind && !asked,
     state(p, reason, more) {
       if (phase === 'on' && p !== 'on') since = performance.now();
       [phase, why, who] = [p, reason, more && more.who || ''];
@@ -65,12 +80,27 @@ const says = (() => {
     shut(v) { shut = v; if (v) keys.free(); render(); },
     /* There is no picture: "none" if there is no screen at all. It ends with the next picture. */
     blind(v) { if (blind === v) return; blind = v; if (v) keys.free(); render(); },
-    /* A word that leaves the picture where it is. */
-    note(k) {
+    /* Whether what a password manager has marked as secret may go over. Promises the answer. Whoever is typing has not read the question yet, so for a moment there is no answer to it. */
+    ask() {
+      answer(false);
+      return new Promise(ok => {
+        asked = ok;
+        render();
+        const l = [$('worda'), $('wordn')];
+        l.forEach(b => { b.disabled = true; });
+        setTimeout(() => { l.forEach(b => { b.disabled = false; }); if (asked === ok) l[0].focus(); }, QUICK);
+      });
+    },
+    /* A word that leaves the picture where it is, with a button if there is something to be done about it: { k, go }. Without a word the last one goes. */
+    note(k, a = [], button = null) {
       clearTimeout(noted);
-      $('note').textContent = t(k);
-      $('note').hidden = false;
-      noted = setTimeout(() => { $('note').hidden = true; }, 8000);
+      const hide = () => { $('note').hidden = true; };
+      $('notet').textContent = k && t(k, ...a);
+      $('notea').textContent = button && t(button.k);
+      $('notea').hidden = !button;
+      $('notea').onclick = () => { hide(); keys.focus(); button.go(); };
+      $('note').hidden = !k;
+      noted = setTimeout(hide, button ? 14000 : 8000);
     },
   };
 })();

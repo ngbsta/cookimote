@@ -10,7 +10,7 @@ use windows::Win32::Graphics::Imaging::{
     CLSID_WICImagingFactory, GUID_ContainerFormatPng, GUID_WICPixelFormat32bppBGRA, IWICImagingFactory, WICBitmapEncoderNoCache, WICBitmapIgnoreAlpha, WICConvertBitmapSource, WICDecodeMetadataCacheOnDemand,
 };
 use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED, STREAM_SEEK_SET};
-use windows::Win32::System::DataExchange::{CloseClipboard, EmptyClipboard, GetClipboardData, IsClipboardFormatAvailable, OpenClipboard, RegisterClipboardFormatW, SetClipboardData};
+use windows::Win32::System::DataExchange::{CloseClipboard, EmptyClipboard, GetClipboardData, GetClipboardSequenceNumber, IsClipboardFormatAvailable, OpenClipboard, RegisterClipboardFormatW, SetClipboardData};
 use windows::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalSize, GlobalUnlock, GMEM_MOVEABLE};
 use windows::Win32::UI::Shell::{SHCreateMemStream, HDROP};
 
@@ -22,7 +22,7 @@ const DIB_V5: u32 = 17;
 /// What programs mark things with that nobody else should look at or keep. Windows' own history respects the last three.
 const LEAVE_ALONE: [PCWSTR; 2] = [w!("Clipboard Viewer Ignore"), w!("ExcludeClipboardContentFromMonitorProcessing")];
 const NOT_KEPT: [PCWSTR; 2] = [w!("CanIncludeInClipboardHistory"), w!("CanUploadToCloudClipboard")];
-/// Set by us: what a phone put there may go to a phone again without a question.
+/// Set by us: what came from another device may go to one again without a question.
 const OURS: PCWSTR = w!("Cookimote");
 
 /// One at a time: a thread that finds it closed by another one of ours would read nothing.
@@ -192,7 +192,12 @@ fn decode(png: &[u8]) -> windows::core::Result<Vec<u8>> {
     }
 }
 
-pub fn write(what: &Content) -> bool {
+/// Goes up with everything that is copied, whoever does it.
+pub fn number() -> u32 {
+    unsafe { GetClipboardSequenceNumber() }
+}
+
+pub fn write(what: &Content, secret: bool) -> bool {
     let mut l: Vec<(u32, Vec<u8>)> = match what {
         Content::Text(t) => vec![(TEXT_W, t.replace("\r\n", "\n").replace('\n', "\r\n").encode_utf16().chain([0]).flat_map(u16::to_le_bytes).collect())],
         Content::Picture(p) => match decode(p) {
@@ -201,7 +206,11 @@ pub fn write(what: &Content) -> bool {
         },
         _ => return false,
     };
-    l.push((named(OURS), vec![1]));
+    if secret {
+        l.extend(LEAVE_ALONE.iter().map(|n| (named(*n), vec![1])));
+    } else {
+        l.push((named(OURS), vec![1]));
+    }
     // It is meant to be pasted, not to be kept: Windows leaves it out of its history and does not send it to other PCs.
     l.extend(NOT_KEPT.iter().map(|n| (named(*n), vec![0; 4])));
     let _turn = TURN.lock().unwrap_or_else(|e| e.into_inner());

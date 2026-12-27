@@ -1,13 +1,14 @@
 //! A pretend PC for the tests on Linux: records everything the phone does and lets a test choose what is "playing".
+mod clip;
 mod crypt;
 mod hear;
 mod wire;
+pub use clip::{number as clip_number, read as clip_read, write as clip_write};
 pub use crypt::{lock, meet as p256_meet, pair as p256_pair, unlock};
 pub use hear::{Ear, Packer};
 pub use wire::Wire;
 
 use crate::app::app;
-use crate::clip::Content;
 use crate::media::{Cmd, Pick, Program, Seen, Show, Tracks, Volume};
 use crate::local::Request;
 use crate::touch::Contact;
@@ -59,8 +60,7 @@ struct Pc {
     nets: Vec<(String, String)>,
     /// The network card every phone seems to have.
     card: Option<String>,
-    /// The clipboard: "text", "png" or "files" (one in a line), and whether it is marked as secret.
-    clip: (&'static str, Vec<u8>, bool),
+    clip: clip::Clip,
     /// Files that another program holds on to, those of which only the name is here, and those that will be chosen in the window for it.
     locked: Vec<String>,
     cloud: Vec<String>,
@@ -194,26 +194,6 @@ pub fn set_autostart(on: bool) -> bool {
     PC.get().auto = on;
     true
 }
-pub fn clip_read() -> (Content, bool) {
-    let p = PC.get();
-    let what = match p.clip.0 {
-        "text" => Content::Text(String::from_utf8_lossy(&p.clip.1).into()),
-        "png" => Content::Picture(p.clip.1.clone()),
-        "files" => Content::Files(String::from_utf8_lossy(&p.clip.1).lines().map(PathBuf::from).collect()),
-        _ => Content::Nothing,
-    };
-    (what, p.clip.2)
-}
-pub fn clip_write(what: &Content) -> bool {
-    let mut p = PC.get();
-    p.clip = match what {
-        Content::Text(t) => ("text", t.clone().into_bytes(), false),
-        Content::Picture(b) if b.starts_with(b"\x89PNG") => ("png", b.clone(), false),
-        _ => return false,
-    };
-    p.note(json!("clip"));
-    true
-}
 pub fn notify(id: &str, args: &[&str]) {
     let says = crate::lang::tray(app().lang(), id, args);
     PC.get().note(json!({"notify": id, "says": says}));
@@ -277,6 +257,11 @@ pub fn press(k: crate::keys::Key, down: bool) {
         p.put(if large { c.to_ascii_uppercase() } else { c });
     }
     p.note(json!({"press": k.place, "means": k.means, "down": down}));
+    let ctrl = is(&p, &[0x1d, 0xe01d]);
+    drop(p);
+    if down && ctrl {
+        clip::pressed(k);
+    }
 }
 pub fn locks(caps: bool, num: bool) {
     let mut p = PC.get();
@@ -653,17 +638,11 @@ pub fn test(path: &str, q: &Request) -> String {
                 "tired" => p.tired = x.as_bool().unwrap_or(false),
                 "card" => p.card = x.as_str().map(str::to_string),
                 "clip" => {
-                    let secret = x["secret"].as_bool().unwrap_or(false);
-                    p.clip = if let Some(t) = x["text"].as_str() {
-                        ("text", t.repeat(x["times"].as_u64().unwrap_or(1) as usize).into_bytes(), secret)
-                    } else if let Some(f) = x["png"].as_str() {
-                        ("png", std::fs::read(f).unwrap_or_default(), secret)
-                    } else if let Some(l) = x["files"].as_array() {
-                        ("files", l.iter().filter_map(Value::as_str).collect::<Vec<_>>().join("\n").into_bytes(), secret)
-                    } else {
-                        ("", Vec::new(), secret)
-                    };
+                    drop(p);
+                    clip::set(clip::made_of(x));
+                    p = PC.get();
                 }
+                "copy" => clip::choose(x),
                 "mons" => p.mons = x.as_array().into_iter().flatten().enumerate().map(|(i, m)| Monitor { x: m[0].as_i64().unwrap_or(0) as i32, y: m[1].as_i64().unwrap_or(0) as i32, w: m[2].as_i64().unwrap_or(1920) as i32, h: m[3].as_i64().unwrap_or(1080) as i32, name: m[4].as_str().unwrap_or("").into(), main: i == 0 }).collect(),
                 "locked" | "cloud" | "picks" => {
                     let l = x.as_array().into_iter().flatten().filter_map(|f| Some(f.as_str()?.to_string())).collect();
@@ -699,7 +678,7 @@ pub fn test(path: &str, q: &Request) -> String {
         if turned { app().monitors_changed() } else { app().windows_changed() }
     }
     let p = PC.get();
-    json!({"log": p.log, "text": p.text, "rest": p.rest, "x": p.x, "y": p.y, "held": p.held.iter().collect::<String>(), "down": p.down, "places": p.places, "fingers": p.fingers, "vol": [p.vol.0, p.vol.1], "apps": p.apps, "wins": p.wins, "shows": p.shows, "tip": p.tip, "clip": [p.clip.0, if p.clip.0 == "png" { json!(p.clip.1.len()) } else { json!(String::from_utf8_lossy(&p.clip.1)) }], "phones": app().sessions.get().len()}).to_string()
+    json!({"log": p.log, "text": p.text, "rest": p.rest, "x": p.x, "y": p.y, "held": p.held.iter().collect::<String>(), "down": p.down, "places": p.places, "fingers": p.fingers, "vol": [p.vol.0, p.vol.1], "apps": p.apps, "wins": p.wins, "shows": p.shows, "tip": p.tip, "clip": [p.clip.0, if p.clip.0 == "png" { json!(p.clip.1.len()) } else { json!(String::from_utf8_lossy(&p.clip.1)) }], "secret": p.clip.2, "phones": app().sessions.get().len()}).to_string()
 }
 
 // ---- the pretend screen ----

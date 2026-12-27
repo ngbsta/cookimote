@@ -56,7 +56,7 @@ pub fn answer(a: Ask) -> Option<Answer> {
     Some(match (a.post, a.path) {
         (true, "/up") => known(a, files::receive),
         (true, "/clip") => known(a, clip::receive),
-        (false, "/clip") => known(a, |s, a| Answer { code: 200, kind: "application/octet-stream", body: clip::answer(s, a.q("sure") == "1"), keep: Keep::Never }),
+        (false, "/clip") => known(a, clip::give),
         (false, "/get") => known(a, send::piece),
         (false, "/thumb") => known(a, send::thumb),
         (false, "/art") => {

@@ -23,7 +23,7 @@ mod wire;
 
 pub use crate::geom::{Monitor, News, Pointer};
 pub use capture::{cursor_image, pointer, shut, why_dark, Capture};
-pub use clip::{read as clip_read, write as clip_write};
+pub use clip::{number as clip_number, read as clip_read, write as clip_write};
 pub use crypt::{lock, meet as p256_meet, pair as p256_pair, unlock};
 pub use hear::{Ear, Packer};
 pub use far::{close_far, open_far, show_far, size_far, small_far};
