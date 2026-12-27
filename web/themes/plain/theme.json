@@ -3,6 +3,7 @@
   "place": 4,
   "bar": "#383838",
   "frame": ["#262626", "#414141", "#f3f3f3"],
+  "sign": false,
   "layout": true,
   "words": {
     "send": {"cs": "Odeslat", "de": "Senden", "en": "Send", "es": "Enviar", "fr": "Envoyer", "pl": "Wyślij", "sk": "Odoslať", "tr": "Gönder"},

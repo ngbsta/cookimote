@@ -11,6 +11,7 @@ Whatever a folder does not have is taken from the page as it is without a theme,
 | `phone.js`, `window.js` | the scene, see below |
 | `pics/*.webp` | pictures: `url(pics/name.webp)` in styles, `picture('name')` in code |
 | `fonts/*.woff2`, `fonts/*.txt` | letters and their licences |
+| `fonts/sign.ttf` | the same letters for the small sign on a PC that another one controls, which no browser draws (`design/make_letters.py`) |
 
 `theme.json`:
 
@@ -19,6 +20,7 @@ Whatever a folder does not have is taken from the page as it is without a theme,
 - `bar`: the colour around the page in a browser.
 - `frame`: the title bar of the window on the PC, the line around it, and the letters in it.
 - `letters`: name of a font → file under `fonts`.
+- `sign`: the letters of `fonts/sign.ttf`: the name they have in the file, how large they are, and `whole` if they are made of pixels: then their size is always a multiple of it. `false`: those of the PC.
 - `words`: what only this theme says, `{"name": {"en": "%1 baked", …}}`. In code: `say('name', …)`.
 - `phone`, `window`: the files for a page and their order, if there are more than the usual ones.
 - `layout`: `true` if the theme brings a layout of its own for the phone, see below.
