@@ -43,7 +43,10 @@ function fit() {
     }
     return false;
   };
+  // With animations switched off every change takes a hundredth of a second (base.css), and what is measured before that is the old size.
+  top.classList.add('fits');
   fits(false, 88) || fits(true, 70);
+  top.classList.remove('fits');
 }
 addEventListener('resize', fit);
 function renderTop(q) {
@@ -224,6 +227,8 @@ $('stars').innerHTML = '<svg>' + [[2.6, 24, 1.2], [18, 6, 1], [31, 12, 1.4], [47
 const themeFile = p => Promise.resolve(p + '?v=%BUILD%');
 draw();
 change(THEMES.map(k => k.id).find(k => page.classList.contains(k)));
-fontsReady(() => { fitted = ''; skinSay('size'); if (st) render(); });
+fontsReady(() => { skinSay('size'); if (st) render(); });
+/* What was measured in borrowed letters is measured again in its own. */
+document.fonts.addEventListener('loadingdone', () => { fitted = ''; if (st) fit(); });
 page.dataset.live = 1;
 connect();

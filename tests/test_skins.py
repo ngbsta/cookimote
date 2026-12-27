@@ -150,7 +150,7 @@ def alike(pw,c):
                 [p.c.close() for p in l.values()]
             c(f'{how}: a page that changed its theme looks as if it had been opened in it, {len(PLACES)} times {len(SKINS)*(len(SKINS)-1)}',not bad,bad)
         def pic(g):
-            g.evaluate("$('log').textContent='';document.querySelector('#qr path').style.opacity=0")      # the code is another one every three minutes
+            g.evaluate("$('log').textContent='';document.querySelector('#qr path').style.opacity=0;$('dig6').style.opacity=0")      # both codes are others every three minutes
             return np.asarray(Image.open(io.BytesIO(g.screenshot())).convert('RGB'),int)
         s.set(now=None); bad=[]; want={}; still=lambda: (lambda g:(g.emulate_media(reduced_motion='reduce'),g)[1])(window(b,s))
         for state in ('waiting','connected'):

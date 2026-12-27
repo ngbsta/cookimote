@@ -46,6 +46,7 @@
 #addw.calm{color:var(--milk)}
 /* too little room for all of it: the QR code speaks for itself */
 #top.tight .how:first-of-type{display:none}
+#top.fits #say,#top.fits #say *{transition:none!important}
 #top.tight #say h1{font-size:calc(var(--h)*.76*var(--k))}
 #top.tight :is(#acts,#answer){margin-top:calc(13px*var(--k))}
 
@@ -59,7 +60,7 @@
 #qr>div{position:relative;padding:11px;border-radius:20px;background:var(--milk)}
 #qr>div>svg:first-child{width:var(--qr,172px);height:var(--qr,172px)}
 #qr .ck{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
-#dig6{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:0 9px;min-height:33px;color:var(--moon);font-size:14.5px;white-space:nowrap}
+#dig6{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:0 9px;min-height:35px;color:var(--moon);font-size:14.5px;white-space:nowrap}
 #dig6 b{color:var(--milk);font-size:25px;font-weight:700;letter-spacing:2px;-webkit-user-select:text;user-select:text}
 #dig6 .lk{align-self:center}
 #dig{font-size:60px;font-weight:700;letter-spacing:9px;margin-right:-9px;-webkit-user-select:text;user-select:text}
