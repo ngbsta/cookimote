@@ -194,10 +194,11 @@ pub fn open(hub: &str, slot: &str) -> Option<Line> {
 pub fn relay(s: TcpStream, rest: Vec<u8>, to: (&str, &str), line: Line) -> io::Result<()> {
     s.set_read_timeout(None)?;
     let page = Outbox::start(s.try_clone()?)?;
+    // It ends when everything has gone out. The last word is often the only one: that nobody is there.
     struct Leave(Arc<Outbox>);
     impl Drop for Leave {
         fn drop(&mut self) {
-            self.0.kill();
+            self.0.close();
         }
     }
     let _leave = Leave(page.clone());
@@ -212,7 +213,6 @@ pub fn relay(s: TcpStream, rest: Vec<u8>, to: (&str, &str), line: Line) -> io::R
         let _ = says.send(Tell::Off);
     })?;
     carry(to, line, |t| page.text(t));
-    page.close();
     Ok(())
 }
 /// Carries letters there and back until one of the two has enough. What comes back is said in the words of the service.

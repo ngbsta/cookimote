@@ -65,7 +65,7 @@ def digits(pw):
     w = Two(pw); A, B = w.A, w.B; d = A.digits(); wrong = d[:2] + f'{(int(d[2:]) + 1) % 10000:04}'
     B.types(wrong); c('a wrong code: it says so, and to look at the new one', until(lambda: B.says() == word(B, 'pWrong'), 8), B.says()); c('  … the field is empty and has the cursor', B.g.input_value('#kod') == '' and B.g.evaluate("document.activeElement.id") == 'kod'); c('  … the other window shows new digits', until(lambda: A.st['code'] and A.st['code']['d'] != d, 8), A.st['code'])
     c('typing anew takes the words away', (B.types('1'), B.says() == '')[1]); d = A.digits(); B.types(d); c('after a wrong one it asks, also in one house', until(lambda: asks(A) and asks(B), 10), (B.says(), asks(A), asks(B))); B.g.click('#yes'); A.g.click('#yes'); c('  … and then it works', until(lambda: A.pcs() and B.pcs(), 8), B.says()); A.g.click('#yes'); B.g.click('#yes')
-    none = next(f'{i:02}0000' for i in range(10, 99) if A.st['code'] is None or not A.st['code']['d'].startswith(f'{i:02}')); B.types(none); c('nobody shows these digits: it says where to look', until(lambda: B.says() == word(B, 'pEmpty'), 12), B.says())
+    none = next(f'{i}0000' for i in range(10, 99) if not any((p.st['code'] or {'d': ''})['d'].startswith(str(i)) for p in (A, B))); B.types(none); c('nobody shows these digits: it says where to look', until(lambda: B.says() == word(B, 'pEmpty'), 12), B.says())
     for i in range(4):
         d = A.digits(); B.types(d[:2] + f'{(int(d[2:]) + 7) % 10000:04}'); until(lambda: B.says() not in ('', word(B, 'pairing')), 10)
         if 'Too many' in B.says(): break
