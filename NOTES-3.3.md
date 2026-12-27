@@ -285,3 +285,8 @@ No speed for YouTube: its keys only go in steps, and nobody could say which spee
 
 **Next** (effort: high): the remote for files with "Shared folders" in the window, then the gamepad after the FIRST design. Then (low) the other buttons of the ready remotes, the texts of the phone, 16 languages.
 **For step 9**: `tests/phones/old.py` and `android.py` were changed for the menu and have to run (`check-phones`); Brave's typing bar; the Swift tests `testNew` ("the keyboard comes up") and the clipboard of `testRemote` on iOS 27.
+
+**Tests after this part** (27 December, 20:15): `test_skins`, `test_files` 179, `test_devices` 110, `test_remote` (all parts), `test_offline` 124, `test_nets`, `test_fuzz`, `test_sound`, `test_player`, `test_security`, `test_settings`, `test_language` 174, `test_menu` 118, `test_computer` 78
+are good. `test_layout` only for the iPhone SE and 13 mini in four themes; the other sizes in step 9. WebKit cannot be installed here, `check-pages` has it.
+**To look at first**: `check-window` 52155389673, `check-pages` 52155395398, `check-phones` 52155397554. They were still running or waiting.
+On a real Windows programs, tasks, own remotes and a script as a favourite worked (`check-window` 52145512199).
