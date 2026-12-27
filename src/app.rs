@@ -43,6 +43,10 @@ pub struct App {
     pub remote: crate::remote::Remote,
     pub nets: crate::nets::Nets,
     pub sends: crate::send::Sends,
+    /// Which PC controls which.
+    pub desk: crate::desk::Desk,
+    /// Our windows with the screen of another PC: which one it is, and the way to the page in it.
+    pub fars: Mutex<Vec<(String, Arc<Outbox>)>>,
     next_id: AtomicU64,
     /// Where an older version kept its settings.
     old: Option<PathBuf>,
@@ -55,6 +59,10 @@ pub struct Code {
     pub digits: String,
     pub until: Instant,
     pub tries: u8,
+    /// The window that shows it. When that is gone, so is the code.
+    window: usize,
+    /// Whether it waits at the introduction service too. At home it also works without.
+    held: bool,
 }
 
 static APP: OnceLock<App> = OnceLock::new();
@@ -96,6 +104,8 @@ pub fn init(dir: PathBuf, old: Option<PathBuf>) -> &'static App {
         remote: Default::default(),
         nets: Default::default(),
         sends: Default::default(),
+        desk: Default::default(),
+        fars: Mutex::default(),
         next_id: AtomicU64::new(1),
     };
     let _ = APP.set(a);
@@ -208,6 +218,16 @@ impl App {
         let names: Vec<String> = self.phones().iter().map(|s| s.name()).collect();
         crate::plat::status_changed(names.join(", "));
     }
+    /// Something for the window alone, which is not part of how things are.
+    pub fn windows_say(&self, v: &Value) {
+        self.windows_text(&v.to_string());
+    }
+    /// The page in the window with that PC's screen hears that it is over, and why.
+    pub fn end_window(&self, id: &str, why: &str, who: &str) {
+        let t = json!({"t": "end", "why": why, "who": who});
+        self.fars.get().iter().filter(|f| f.0 == id).for_each(|f| f.1.json(&t));
+        self.desk.done(id);
+    }
     /// Something small for the window that comes often.
     pub fn windows_text(&self, t: &str) {
         self.windows.get().iter().for_each(|o| o.text(t));
@@ -245,20 +265,40 @@ impl App {
             "lang": self.cfg.get().lang, "skin": self.skin(), "wide": self.remote.up(),
         })
     }
-    pub fn new_code(&self) {
-        self.code_until(Instant::now() + std::time::Duration::from_secs(180), 0);
+    pub fn new_code(&self, window: usize) {
+        self.code_until(Instant::now() + std::time::Duration::from_secs(180), window, 0);
     }
-    fn code_until(&self, until: Instant, moves: u8) {
+    fn code_until(&self, until: Instant, window: usize, moves: u8) {
         let digits = format!("{:06}", u32::from_le_bytes(random::<4>()) % 1_000_000);
-        *self.code.get() = Some(Code { digits: digits.clone(), until, tries: 5 });
+        *self.code.get() = Some(Code { digits: digits.clone(), until, tries: 5, window, held: false });
         crate::remote::show_code(digits, moves);
     }
     /// Another one in the place of this one, for the rest of its time.
     pub fn other_code(&self, old: &str, moves: u8) {
-        let until = self.code.get().as_ref().filter(|c| c.digits == old && c.until > Instant::now()).map(|c| c.until);
-        if let Some(until) = until {
-            self.code_until(until, moves);
+        let now = self.code.get().as_ref().filter(|c| c.digits == old && c.until > Instant::now()).map(|c| (c.until, c.window));
+        if let Some((until, window)) = now {
+            self.code_until(until, window, moves);
             self.windows_changed();
+        }
+    }
+    /// Nobody can see it any more in this window.
+    pub fn drop_code(&self, window: usize) {
+        let gone = self.code.get().take_if(|c| c.window == window).is_some();
+        if gone {
+            self.windows_changed();
+        }
+    }
+    /// Whether this one waits at the introduction service now.
+    pub fn code_held(&self, d: &str, held: bool) {
+        if let Some(c) = self.code.get().as_mut().filter(|c| c.digits == d) {
+            c.held = held;
+        }
+    }
+    /// The introduction service can be reached (again). A code that is on the screen already has to wait there as well.
+    pub fn code_again(&self) {
+        let d = self.code.get().as_ref().filter(|c| !c.held && c.until > Instant::now()).map(|c| c.digits.clone());
+        if let Some(d) = d {
+            crate::remote::show_code(d, 0);
         }
     }
     /// Whether this is the one that the window shows.

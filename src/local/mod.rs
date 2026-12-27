@@ -206,10 +206,15 @@ fn serve(mut s: TcpStream, ip: IpAddr) -> io::Result<()> {
                 if q.path == "/pcws" && !(ip.is_loopback() && same(q.q("t"), &app().pc_token)) {
                     return reply(&mut s, 403, "text/plain", b"", "", true);
                 }
-                write!(s, "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {}\r\n\r\n", ws::accept_key(q.h("sec-websocket-key")))?;
-                s.set_write_timeout(None)?;
-                return if q.path == "/ws" { greet::run(s, buf, ip, q.h("user-agent")) } else { pcui::run(s, buf) };
+                ws::accept(&mut s, &q)?;
+                return match q.path.as_str() {
+                    "/ws" => greet::run(s, buf, ip, q.h("user-agent")),
+                    _ if !q.q("far").is_empty() => pcui::run_far(s, buf, q.q("far")),
+                    _ => pcui::run(s, buf),
+                };
             }
+            ("GET", "/line") if q.ip.is_loopback() && !q.h("sec-websocket-key").is_empty() => return line(s, buf, &q),
+            ("GET", _) if crate::remote::line::is_letter(&q) => return crate::remote::line::take_in(s, buf, &q),
             ("POST", _) => return take(s, buf, &q),
             ("GET" | "HEAD", p) if p.starts_with("/get/") => return give::give(&mut s, &q),
             ("GET", _) => route(&mut s, &q)?,
@@ -229,6 +234,20 @@ fn serve(mut s: TcpStream, ip: IpAddr) -> io::Result<()> {
             return Ok(());
         }
     }
+}
+
+/// One of our own windows writes to another PC. Like /pcws this is only for them, and nobody comes here from the network.
+fn line(mut s: TcpStream, rest: Vec<u8>, q: &Request) -> io::Result<()> {
+    if !origin_ok(q.h("origin")) || !same(q.q("t"), &app().pc_token) {
+        return reply(&mut s, 403, "text/plain", b"", "", true);
+    }
+    // The page finds the line open or closed, as it would at the introduction service itself.
+    let to = (q.q("hub"), q.q("slot"));
+    let Some(line) = crate::remote::line::open(to.0, to.1) else {
+        return reply(&mut s, 502, "text/plain", b"", "", true);
+    };
+    ws::accept(&mut s, q)?;
+    crate::remote::line::relay(s, rest, to, line)
 }
 
 /// What follows the head of a request, as far as it belongs to it.

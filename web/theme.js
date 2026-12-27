@@ -65,7 +65,7 @@ function through(v) {
 }
 /* Every theme has letters of its own. They are in the page, but not ready before something is written in them, and until then the page stands in borrowed ones,
    wider or narrower. So those that will be needed are made ready beforehand, one after the other, and whoever has measured the page measures again when some arrive. */
-function letters(again) {
+function fontsReady(again) {
   const next = () => { const l = [...document.fonts].filter(f => f.status === 'unloaded'), f = l.find(f => /Gabarito/.test(f.family)) || l[0]; if (f) f.load().catch(() => {}).then(() => setTimeout(next, 60)); };
   document.fonts.addEventListener('loadingdone', () => { if (SKINS[SKIN]) again(); }); setTimeout(next, SKINS[SKIN] ? 0 : 900);
 }

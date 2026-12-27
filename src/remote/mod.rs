@@ -8,6 +8,8 @@ mod code;
 mod curve;
 mod hpke;
 mod hub;
+pub mod line;
+mod pairing;
 mod peer;
 mod post;
 mod stun;
@@ -16,11 +18,14 @@ use crate::app::{app, VERSION};
 use crate::devices::{Device, Secret};
 use crate::link::{self, too_old, Out, Road};
 use crate::log;
+use crate::mates::TALK;
 use crate::plat;
 use crate::session::Session;
 use crate::util::{base64url, clip, hex, random, unbase64url, unhex, unix_ms, Lock};
 pub use code::show as show_code;
-use hpke::{Pair, Public};
+use hpke::Public;
+pub use hpke::{jwk, Pair};
+pub use pairing::{home_of, own_places};
 use post::{Place, Ticket};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -158,6 +163,10 @@ impl Settings {
         let (private, public) = b.split_first_chunk::<32>()?;
         Some(Pair { private: *private, public: public.try_into().ok()? })
     }
+    /// The public key by which everybody else knows this PC. Empty if it has none.
+    pub fn own_key(&self) -> String {
+        self.pair().map(|p| base64url(&p.public)).unwrap_or_default()
+    }
     fn hub(&self) -> Option<String> {
         self.hub.as_ref().map(|h| h.get().to_string()).filter(|h| h.len() > 20)
     }
@@ -251,7 +260,15 @@ enum Stage {
     Look,
     /// The window asks.
     Ask,
+    /// Somebody here has said yes, and at the other PC nobody has yet.
+    Wait,
     In,
+}
+impl Stage {
+    /// The digits are on the screen.
+    fn open(self) -> bool {
+        matches!(self, Stage::Ask | Stage::Wait)
+    }
 }
 /// Somebody came with it.
 struct Asked {
@@ -301,6 +318,8 @@ struct State {
     /// Those that were used or too old. Whoever comes with one of them hears so.
     worn: Vec<Ticket>,
     begs: Vec<Beg>,
+    /// Pairings with another PC that our own windows have begun.
+    begun: Vec<pairing::Begun>,
     wrong: code::Wrong,
     /// Places that came with the invitation for an icon and have not shown yet that they are one.
     icons: Vec<(String, Move)>,
@@ -312,7 +331,7 @@ struct State {
 impl State {
     fn tidy(&mut self) {
         let now = unix_ms();
-        let old: Vec<Ticket> = self.invites.extract_if(.., |i| i.until <= now && i.asked.as_ref().is_none_or(|a| a.stage != Stage::Ask)).map(|i| i.ticket).collect();
+        let old: Vec<Ticket> = self.invites.extract_if(.., |i| i.until <= now && i.asked.as_ref().is_none_or(|a| !a.stage.open())).map(|i| i.ticket).collect();
         self.wear(old);
     }
     fn wear(&mut self, l: Vec<Ticket>) {
@@ -325,6 +344,7 @@ impl State {
 pub struct Remote {
     s: Mutex<State>,
     change: Condvar,
+    lines: line::Lines,
 }
 
 /// Whether a phone may (still) come this way. Asked at the last moment, when nothing can be taken back any more without cutting it off.
@@ -400,6 +420,9 @@ impl Remote {
         if up {
             servers();
         }
+        if up && changed {
+            app().code_again();
+        }
         if changed {
             app().windows_changed();
             app().phones_json(&json!({"t": "wide", "v": up}));
@@ -432,7 +455,9 @@ impl Remote {
         let (Some(pair), Some(hub), Value::Object(mut o)) = (pair, hub, v) else { return };
         o.insert("v".into(), json!(post::SPOKEN));
         if let Some(m) = (Place { hub: &hub, slot: &to.slot }).write(&pair, &to.key, to.n, &Value::Object(o)) {
-            self.tell(Tell::Say(json!({"t": "letter", "to": to.from, "m": m}).to_string()));
+            if !self.lines.answer(&to.from, &m) {
+                self.tell(Tell::Say(json!({"t": "letter", "to": to.from, "m": m}).to_string()));
+            }
         }
     }
 
@@ -460,7 +485,7 @@ impl Remote {
                 if v["beg"] == true {
                     self.say(&c, json!({"yes": true}));
                 } else if c.n > far.last {
-                    self.offer(c, slot, &device, &v, json!({}), false);
+                    self.known(c, slot, &device, &v);
                 }
             } else if let Some(v) = place.read("more", &me, &key, None, &letter) {
                 self.more(from, &v);
@@ -500,10 +525,47 @@ impl Remote {
             }
         }
     }
+    /// A letter from somebody who is on the list.
+    fn known(&self, who: Caller, slot: &str, device: &str, v: &Value) {
+        if v["gone"] == true || v["look"] == true {
+            if let Some(f) = app().cfg.get().devices.iter_mut().flat_map(|d| &mut d.far).find(|f| f.slot == slot) {
+                f.last = who.n;
+            }
+            // The other PC has taken this one off its list, so it is off here as well.
+            if v["gone"] == true {
+                return app().lost(device);
+            }
+            // Or it only wants to know whether it still stands here. Then it is there itself, and our window need not ask.
+            self.say(&who, json!({"here": true, "mate": TALK}));
+            return app().windows_say(&json!({"t": "here", "id": device}));
+        }
+        if let Some(d) = app().device(device).filter(|d| d.pc.is_some()) {
+            if let Err(no) = self.let_control(&d, v) {
+                return self.say(&who, no);
+            }
+        }
+        self.offer(who, slot, device, v, json!({}), false);
+    }
+    /// Whether that PC may control this one right now. Whoever has to go for that goes.
+    fn let_control(&self, d: &Device, v: &Value) -> Result<(), Value> {
+        match v["mate"].as_u64() {
+            Some(TALK) => {}
+            n => return Err(json!({"no": "old", "who": if n.unwrap_or(0) < TALK { "phone" } else { "pc" }})),
+        }
+        let first = self.hub_name() < d.pc.as_ref().map(|m| m.hub.clone());
+        let ends = app().desk.enter(&d.id, v["take"] == true, first).map_err(|n| n.says())?;
+        if let Some(s) = ends.session.and_then(|s| app().phones().into_iter().find(|p| p.id == s)) {
+            s.dismiss_for("taken", &d.name);
+        }
+        ends.windows.iter().for_each(|w| app().end_window(w, "taken", &d.name));
+        app().windows_changed();
+        Ok(())
+    }
     fn more(&self, from: &str, v: &Value) {
         let l: Vec<String> = v["also"].as_array().into_iter().flatten().filter_map(|c| c.as_str().map(String::from)).take(20).collect();
         if let Some((_, p)) = self.s.get().peers.iter().find(|p| p.0 == from) {
-            p.tell(peer::Do::Also(l));
+            // Nobody waits there any more for what the window is asking here.
+            if v["stop"] == true { p.line.kill() } else { p.tell(peer::Do::Also(l)) }
         }
     }
     /// Begins a direct connection for the place on a phone that has this slot. `also` goes into the answer. `look`: first it has to be seen whether it is in this house.
@@ -533,7 +595,7 @@ impl Remote {
             }
             app().remote.say(&who, v);
         });
-        let job = peer::Job { sdp: v["sdp"].as_str().unwrap_or_default().into(), device: device.into(), slot: slot.into(), look, reply };
+        let job = peer::Job { sdp: v["sdp"].as_str().unwrap_or_default().into(), device: device.into(), slot: slot.into(), look, pairs: look && v["mate"].is_u64(), reply };
         {
             let mut s = self.s.get();
             s.peers.retain(|p| !p.1.line.dead());
@@ -626,6 +688,16 @@ impl Remote {
     }
     /// Somebody came with an invitation. If that is not enough by itself, the connection begins all the same, but only as far as it takes to see where the phone is.
     fn join(&self, who: Caller, v: Value, digits: String) {
+        // Another PC. It has to have typed the digits, and speak as this one does.
+        let mate = v["mate"].as_u64();
+        if let Some(n) = mate {
+            if n != TALK {
+                return self.say(&who, json!({"no": "old", "who": if n < TALK { "phone" } else { "pc" }}));
+            }
+            if !self.s.get().invites.iter().any(|i| i.ticket.slot() == who.slot && pairing::may_begin(&i.kind)) {
+                return self.say(&who, json!({"no": "used"}));
+            }
+        }
         // It has a place here already, and only scanned the code once more.
         let known = self.holder(&who.key);
         let seen = known.as_ref().map_or(0, |k| k.2);
@@ -648,7 +720,7 @@ impl Remote {
             i.asked = Some(Asked { who: who.clone(), v: v.clone(), digits, slot: slot.clone(), stage: Stage::Look });
             (slot, enough)
         };
-        let also = json!({"slot": slot, "new": true});
+        let also = json!({"slot": slot, "new": true, "mate": mate.map(|_| TALK)});
         if enough {
             if let Some(device) = self.admit(&slot, None) {
                 self.offer(who, &slot, &device, &v, also, false);
@@ -664,7 +736,8 @@ impl Remote {
     /// A connection that is being looked at, by its slot, shows that the phone is in this house. Gives the device it is.
     pub fn proven(&self, slot: &str, at: IpAddr) -> Option<String> {
         let guessed = self.s.get().invites.iter().any(|i| i.kind == Kind::Code(false) && i.asked.as_ref().is_some_and(|a| a.slot == slot));
-        if guessed { None } else { self.admit(slot, Some(at)) }
+        // Two PCs have something to say to each other first, see pairing.rs. No device is on the list for that.
+        if guessed { None } else if self.is_mate(slot) { Some(String::new()) } else { self.admit(slot, Some(at)) }
     }
     /// It does not, so the window has to ask.
     pub fn unsure(&self, slot: &str) {
@@ -682,7 +755,7 @@ impl Remote {
     pub fn left(&self, slot: &str) {
         let asked = {
             let mut s = self.s.get();
-            let Some(a) = s.invites.iter_mut().filter_map(|i| i.asked.as_mut()).find(|a| a.slot == slot && a.stage == Stage::Ask) else { return };
+            let Some(a) = s.invites.iter_mut().filter_map(|i| i.asked.as_mut()).find(|a| a.slot == slot && a.stage.open()) else { return };
             a.stage = Stage::Look;
             true
         };
@@ -713,13 +786,23 @@ impl Remote {
     pub fn allow(&self, yes: bool, digits: Option<&str>) {
         let (who, slot, ticket) = {
             let s = self.s.get();
-            let Some((i, a)) = s.invites.iter().find_map(|i| i.asked.as_ref().filter(|a| a.stage == Stage::Ask && digits.is_none_or(|d| d == a.digits)).map(|a| (i, a))) else {
+            let Some((i, a)) = s.invites.iter().find_map(|i| i.asked.as_ref().filter(|a| (a.stage == Stage::Ask || a.stage == Stage::Wait && !yes) && digits.is_none_or(|d| d == a.digits)).map(|a| (i, a))) else {
                 drop(s);
                 return self.back(yes, digits);
             };
             (a.who.clone(), a.slot.clone(), i.ticket.clone())
         };
-        let device = if yes { self.admit(&slot, None) } else { None };
+        let device = match yes {
+            true if self.is_mate(&slot) => {
+                if let Some(a) = self.s.get().invites.iter_mut().filter_map(|i| i.asked.as_mut()).find(|a| a.slot == slot) {
+                    a.stage = Stage::Wait;
+                }
+                app().windows_changed();
+                Some(String::new())
+            }
+            true => self.admit(&slot, None),
+            false => None,
+        };
         let mut s = self.s.get();
         if let Some(d) = device {
             if let Some(p) = s.peers.iter().find(|p| p.1.slot == slot) {
@@ -733,7 +816,8 @@ impl Remote {
         drop(s);
         log::line("remote", "somebody at the PC did not let a phone in");
         self.say(&who, json!({"no": "refused"}));
-        self.s.get().peers.iter().filter(|p| p.1.slot == slot).for_each(|p| p.1.line.kill());
+        // Two PCs that speak to each other already say it there.
+        self.s.get().peers.iter().filter(|p| p.1.slot == slot && !p.1.is_talking()).for_each(|p| p.1.line.kill());
         self.slots_changed();
     }
 
@@ -988,7 +1072,7 @@ impl Remote {
         let old = app().cfg.get().remote.unsafe_version == VERSION;
         let soon = self.soon();
         let s = self.s.get();
-        let ask = s.invites.iter().filter_map(|i| i.asked.as_ref()).find(|a| a.stage == Stage::Ask).map(|a| json!({"name": name_in(&a.v), "tablet": a.v["tablet"] == true, "n": a.digits}))
+        let ask = s.invites.iter().filter_map(|i| i.asked.as_ref()).find(|a| a.stage.open()).map(|a| json!({"name": name_in(&a.v), "tablet": a.v["tablet"] == true, "pc": a.v["mate"].is_u64(), "waits": a.stage == Stage::Wait, "n": a.digits}))
             .or_else(|| s.begs.first().map(|b| json!({"name": b.name, "tablet": b.tablet, "n": b.digits, "back": true})));
         json!({"up": s.up, "soon": soon, "old": old, "ask": ask})
     }

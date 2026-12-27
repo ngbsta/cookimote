@@ -44,11 +44,87 @@ pub fn state() -> Value {
     let code = a.code.get().as_ref().filter(|c| c.until > Instant::now() && c.tries > 0).map(|c| json!({"d": c.digits, "left": c.until.duration_since(Instant::now()).as_secs()}));
     json!({
         "t": "state", "lang": a.lang(), "skin": a.skin(), "seq": seq, "log": log,
-        "phones": a.phones().iter().map(|s| json!({"id": s.device, "name": s.name(), "road": s.road().name(), "ms": s.ms.load(Ordering::Relaxed), "live": s.view.live()})).collect::<Vec<_>>(), "devices": a.device_list(), "late": a.late_ones(),
+        "phones": a.phones().iter().map(|s| json!({"id": s.device, "pc": s.is_pc(), "name": s.name(), "road": s.road().name(), "ms": s.ms.load(Ordering::Relaxed), "live": s.view.live()})).collect::<Vec<_>>(), "devices": a.device_list(), "late": a.late_ones(),
         "paired": a.cfg.get().paired, "host": *a.host.get(), "ports": *a.ports.get(), "addr": a.addresses(), "qr": if l.is_empty() { Value::Null } else { qr(&l) }, "local": local, "code": code, "power": a.power.json(),
         "auto": plat::autostart(), "wall": plat::firewall(), "remote": a.remote.state(), "net": a.nets.state(),
-        "sends": crate::send::window(), "ask": crate::send::question(), "row": plat::row(), "tip": plat::row_tip(),
+        "desk": a.cfg.get().devices.iter().filter(|d| d.pc.is_some()).map(|d| (d.id.clone(), a.desk.says(&d.id))).collect::<serde_json::Map<_, _>>(),
+        "sends": crate::send::window(), "came": crate::files::list(), "ask": crate::send::question(), "row": plat::row(), "tip": plat::row_tip(),
     })
+}
+
+/// The number of a window, as long as it is open.
+fn number(o: &Arc<Outbox>) -> usize {
+    Arc::as_ptr(o) as usize
+}
+
+/// The page in a window with the screen of another PC. It has a socket of its own and hears of nothing but that PC.
+pub fn run_far(s: TcpStream, rest: Vec<u8>, id: &str) -> io::Result<()> {
+    s.set_read_timeout(None)?;
+    let out = Outbox::start(s.try_clone()?)?;
+    app().fars.get().push((id.into(), out.clone()));
+    struct Leave(String, Arc<Outbox>);
+    impl Drop for Leave {
+        fn drop(&mut self) {
+            app().fars.get().retain(|f| !Arc::ptr_eq(&f.1, &self.1));
+            app().desk.done(&self.0);
+            self.1.kill();
+            app().windows_changed();
+        }
+    }
+    let _leave = Leave(id.into(), out.clone());
+    let mut r = Reader::new(s, out.clone(), rest);
+    let a = app();
+    out.json(&json!({"t": "pc", "p": a.device(id).map(|d| crate::mates::for_page(&d)), "me": plat::pc_name(), "at": crate::remote::own_places(), "lang": a.lang(), "skin": a.skin()}));
+    while let Some(m) = r.next()? {
+        let Msg::Text(t) = m else { continue };
+        let v: Value = serde_json::from_str(&t).unwrap_or_default();
+        match v["t"].as_str().unwrap_or("") {
+            // How its connection is.
+            "stands" => {
+                a.desk.stands(id, v["live"] == true, v["ms"].as_u64().unwrap_or(0));
+                if v["show"] == true {
+                    plat::show_far(id);
+                }
+                a.windows_changed();
+            }
+            // It did not get there, and nobody has seen the window yet: the list says why.
+            "failed" => {
+                a.windows_say(&json!({"t": "failed", "id": id, "why": v["why"], "who": v["who"], "s": v["s"]}));
+                plat::close_far(id);
+            }
+            _ => about(id, &v, &out),
+        }
+    }
+    Ok(())
+}
+/// What a page has to say about a paired PC, whichever window it is in.
+fn about(id: &str, v: &Value, out: &Outbox) {
+    let a = app();
+    match v["t"].as_str().unwrap_or("") {
+        "keep" => a.mate(id, |d| {
+            if let Some(m) = &mut d.pc {
+                m.last = m.last.max(v["n"].as_u64().unwrap_or(0));
+            }
+        }),
+        // It was there just now, and where.
+        "been" => {
+            let home = crate::remote::home_of(v["at"].as_str().and_then(|a| a.parse().ok()), &v["addr"]);
+            a.mate(id, |d| {
+                d.seen = crate::util::unix_ms();
+                if let Some(m) = d.pc.as_mut().filter(|_| !home.at.is_empty()) {
+                    m.home = home;
+                }
+            });
+        }
+        "look" => a.mate(id, |d| {
+            if let Some(m) = &mut d.pc {
+                m.window = v["v"].clone();
+            }
+        }),
+        "lost" => a.lost(id),
+        "missing" => out.json(&json!({"t": "missing", "v": a.remote.missing()})),
+        _ => {}
+    }
 }
 
 pub fn run(s: TcpStream, rest: Vec<u8>) -> io::Result<()> {
@@ -59,6 +135,8 @@ pub fn run(s: TcpStream, rest: Vec<u8>) -> io::Result<()> {
     impl Drop for Leave {
         fn drop(&mut self) {
             app().windows.get().retain(|x| !Arc::ptr_eq(x, &self.0));
+            app().remote.give_up(number(&self.0));
+            app().drop_code(number(&self.0));
             self.0.kill();
         }
     }
@@ -73,8 +151,9 @@ pub fn run(s: TcpStream, rest: Vec<u8>) -> io::Result<()> {
     Ok(())
 }
 
-fn command(v: &Value, out: &Outbox) {
+fn command(v: &Value, out: &Arc<Outbox>) {
     let a = app();
+    let text = |k: &str| v[k].as_str().unwrap_or_default();
     match v["t"].as_str().unwrap_or("") {
         "lang" => return a.speak(v["v"].as_str().unwrap_or_default()),
         "skin" => return a.wear(v["v"].as_str().unwrap_or_default()),
@@ -92,16 +171,48 @@ fn command(v: &Value, out: &Outbox) {
                 return;
             }
         }
-        "copy" => {
-            let l = link(true).0;
-            out.json(&json!({"t": "copied", "ok": plat::copy(&l)}));
-            return;
-        }
         "code" => {
-            a.new_code();
+            a.new_code(number(out));
         }
+        "nocode" => return a.drop_code(number(out)),
         "net" => return a.nets.answer(v["v"] == true),
         "allow" => return a.remote.allow(v["v"] == true, v["n"].as_str()),
+        // ---- other PCs ----
+        // Two of them become each other's: our card, whether the other one is in this house, and what came of it. See remote/pairing.rs.
+        "mate" => {
+            let at = v["at"].as_str().and_then(|a| a.parse().ok());
+            let said = match text("do") {
+                "begin" => json!(a.remote.begin(number(out), text("hub"), text("pc"))),
+                "sure" => json!(at.is_some_and(|x| a.nets.router_of(x).is_some())),
+                "keep" => json!(a.remote.keep(number(out), &v["card"], text("slot"), v["n"].as_u64().unwrap_or(0), at)),
+                _ => return a.remote.give_up(number(out)),
+            };
+            out.json(&json!({"t": "mate", "v": said}));
+            if text("do") != "keep" {
+                return;
+            }
+        }
+        // What is needed to ask them whether they are there.
+        "pcs" => {
+            let l: Vec<Value> = a.cfg.get().devices.iter().filter(|d| d.pc.is_some()).map(crate::mates::for_page).collect();
+            return out.json(&json!({"t": "pcs", "l": l}));
+        }
+        "keep" | "lost" | "missing" => return about(text("id"), v, out),
+        "connect" => match a.desk.call(text("id")) {
+            Ok(()) => plat::open_far(text("id"), v["take"] == true),
+            Err(no) => {
+                let mut no = no.says();
+                (no["t"], no["id"], no["why"]) = (json!("failed"), v["id"].clone(), json!("here"));
+                return out.json(&no);
+            }
+        },
+        "front" => return plat::show_far(text("id")),
+        "stop" => {
+            a.desk.done(text("id"));
+            plat::close_far(text("id"));
+        }
+        // It may come back whenever somebody there wants it to, but not by itself.
+        "cut" => a.phones().iter().filter(|s| s.device == text("id")).for_each(|s| s.dismiss("cut")),
         // The address is ours: whoever says that this version is no longer safe does not get to say where the next one is.
         "get" => {
             plat::open(crate::app::RELEASES);
@@ -118,6 +229,8 @@ fn command(v: &Value, out: &Outbox) {
         "pick" => return plat::pick_files(),
         "to" => return crate::send::choose(v["id"].as_str()),
         "unsend" => return crate::send::cancel(v["id"].as_str().unwrap_or_default()),
+        "again" => crate::send::again(text("id")),
+        "show" => return crate::files::show(text("id")),
         "row" => {
             let on = v["v"] == true;
             if plat::set_row(on, a.lang()) {

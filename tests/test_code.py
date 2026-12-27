@@ -14,19 +14,21 @@ def main():
     c=Check()
     # Lines are long here and often end in a remark. A statement that slips behind one is lost without a sign.
     lost=[f'{f}:{n}: {m[1].strip()[-70:]}' for f in files('.js','.mjs','.rs','.html') for n,l in enumerate(read(f).split('\n'),1) if (m:=re.search(r'(?<![:"\'\w/\\])//(?![/!])(.*(?:;|\)\s*\}|\w+\.\w+ (?:=|\+=|-=) .*))\s*$',l))]; c('no statement has slipped into a remark',not lost,lost)
-    way=read('web/way.js'); head=way[:way.index('*/')]; js={f:bare(read(f)) for f in files('.js') if f.startswith('web/')}; screens={f:s for f,s in js.items() if f not in('web/way.js','web/window/window.js') and not f.startswith('web/core/')}
+    way=read('web/way.js'); head=way[:way.index('*/')]; js={f:bare(read(f)) for f in files('.js') if f.startswith('web/')}; screens={f:s for f,s in js.items() if f!='web/way.js' and not f.startswith(('web/core/','web/own/'))}
     # All files of the page share one scope. A function that is there twice would quietly take the place of the first.
-    page=re.findall(r'web!\("([\w/-]+\.js)"\)',read('src/pages.rs').split('fn phone_in')[1].split('\n}')[0]); names={}
-    for f in page:
-        for n in re.findall(r'(?m)^(?:async )?(?:function\*?|const|let) (\w+)',read('web/'+f)): names.setdefault(n,[]).append(f)
-    c('no name is used twice on the page',len(names)>150 and not (l:={n:f for n,f in names.items() if len(f)>1}),l)
-    c('  … and none that a theme has for something else, see web/themes/README.md',not (l:={n:names[n] for n in ('picture','say') if n in names}),l)
+    # Our own windows share what they need of the core, see fn core.
+    rs=read('src/pages.rs'); made=lambda n:re.findall(r'web!\("([\w/-]+\.js)"\)',re.split(rf'fn {n}\(',rs)[1].split('\n}')[0]); PAGES={'phone':made('phone_in'),'window':made('core')+made('pc')}; pages={k:['web/'+n for n in v] for k,v in PAGES.items()}
+    for what,least in (('phone',150),('window',70)):
+        names={}
+        for f in pages[what]:
+            for n in re.findall(r'(?m)^(?:async )?(?:function\*?|const|let) (\w+)',read(f)): names.setdefault(n,[]).append(f)
+        c(f'no name is used twice on the page of the {what}',len(names)>least and not (l:={n:f for n,f in names.items() if len(f)>1}),(len(names),l))
+        c('  … and none that a theme has for something else, see web/themes/README.md',not (l:={n:names[n] for n in ('picture','say') if n in names}),l)
     # That sees the first name of a line. Node sees all of them once a page is one piece, as it is for a browser. One name too many, and nothing on the page works.
-    for what in ('phone_in','pc') if shutil.which('node') else ():
-        f=os.path.join(tempfile.mkdtemp(),'page.js'); open(f,'w',encoding='utf-8').write('\n'.join(read('web/'+n) for n in re.findall(r'web!\("([\w/-]+\.js)"\)',re.split(rf'fn {what}\(',read('src/pages.rs'))[1].split('\n}')[0]))); r=subprocess.run(['node','--check',f],capture_output=True,text=True); c(f'  … the page of {"the phone" if what=="phone_in" else "the window"} as one piece can be read',r.returncode==0,r.stderr[:400])
+    for what,l in pages.items() if shutil.which('node') else ():
+        f=os.path.join(tempfile.mkdtemp(),'page.js'); open(f,'w',encoding='utf-8').write('\n'.join(map(read,l))); r=subprocess.run(['node','--check',f],capture_output=True,text=True); c(f'  … the page of the {what} as one piece can be read',r.returncode==0,r.stderr[:400])
     # And a name that nobody brings would only be missed by whoever gets there first.
     if shutil.which('node'):
-        parts=lambda what:['web/'+n for n in re.findall(r'web!\("([\w/-]+\.js)"\)',re.split(rf'fn {what}\(',read('src/pages.rs'))[1].split('\n}')[0])]; pages={'phone':parts('phone_in'),'window':parts('pc')}
         build=read('door/build.py'); of=lambda n:re.findall(r"'([\w-]+\.js)'",re.search(rf'(?m)^{n} = \((.*?)\)',build)[1]); pages['little page']=['web/qr.js','door/browser.js',*('web/core/'+f for f in of('CORE')),*('web/'+f for f in of('SHARED')),'door/door.js']
         # A theme brings code of its own, which stands inside the page and gets its words and pictures handed as "say" and "picture". What it does not use on the phone it may use in the window.
         for t in THEMES:
@@ -48,7 +50,7 @@ def main():
     # and it is easy to read: one thing in each line
     long=[f'{f}:{n}' for f in core for n,l in enumerate(read(f).split('\n'),1) if len(l)>190 or len(re.findall(r';(?=\s*\S)',re.sub(r"//.*|/\*.*?\*/|'[^']*'|for \([^)]*\)",'',l)))>4]; c('  … and is easy to read',not long,long)
     # one file for the browser
-    asks=r'\b(navigator|location|history|localStorage|sessionStorage|indexedDB|caches|screen\.orientation|window\.orientation)\b[.\[]'; found={f:sorted({m[0] for m in re.finditer(asks,s)}) for f,s in js.items() if f not in('web/host.js','web/store.js','web/window/window.js','web/scan.js') and re.search(asks,s)}; c('only host.js and store.js ask the browser for anything special, and scan.js for the camera',not found,found)
+    asks=r'\b(navigator|location|history|localStorage|sessionStorage|indexedDB|caches|screen\.orientation|window\.orientation)\b[.\[]'; found={f:sorted({m[0] for m in re.finditer(asks,s)}) for f,s in js.items() if f not in('web/host.js','web/store.js','web/own/program.js','web/scan.js') and re.search(asks,s)}; c('only host.js and store.js ask the browser for anything special, scan.js for the camera, and own/program.js in our own windows',not found,found)
     c('no screen knows an address or a key',not (l:=[f for f,s in screens.items() if re.search(r'http://(?!www\.w3\.org)|ws://|\bhmac\(|\bunmask\(',s) and f not in('web/crypto.js','web/clip.js')]),l)
     # themes keep to themselves
     ids=[t for t in THEMES]; first=[f for f,s in js.items() if '/themes/' not in f and re.search(r"['\"](%s)['\"]"%'|'.join(ids),s)]+[f for f in files('.rs') if '/mock/' not in f and re.search(r'"(%s)"'%'|'.join(ids),read(f).split('#[cfg(test)]')[0].replace('contains_key("plain")',''))]; c('no theme is known by name outside its folder',not first,first)

@@ -92,6 +92,14 @@ fn hold(code: &str) -> bool {
         }
     };
     wire.send(&json!({"t": "hello", "ver": VERSION, "slots": [slot]}).to_string());
+    struct Held<'a>(&'a str);
+    impl Drop for Held<'_> {
+        fn drop(&mut self) {
+            app().code_held(self.0, false);
+        }
+    }
+    app().code_held(code, true);
+    let _held = Held(code);
     let say = |to: &str, v: Value| wire.send(&json!({"t": "letter", "to": to, "m": v.to_string()}).to_string());
     // Who has begun, what he and this PC share if he knows the digits, and since when. By that alone nobody learns anything, so it is no guess, and it keeps nobody else out.
     let mut talks: Vec<(String, [u8; 32], Instant)> = Vec::new();
@@ -134,7 +142,7 @@ fn hold(code: &str) -> bool {
                     return false;
                 }
                 let (k, n) = (HMAC::mac(b"key", key), HMAC::mac(b"iv", key));
-                let sealed = app().use_code(code).then(|| r.by_code()).flatten().and_then(|i| lock(k.first_chunk()?, n.first_chunk()?, &[], json!({"i": i, "pc": crate::plat::pc_name()}).to_string().as_bytes()));
+                let sealed = app().use_code(code).then(|| r.by_code()).flatten().and_then(|i| lock(k.first_chunk()?, n.first_chunk()?, &[], json!({"i": i, "pc": crate::plat::pc_name(), "mate": crate::mates::TALK}).to_string().as_bytes()));
                 say(who, sealed.map_or(json!({"no": "code"}), |s| json!({"i": base64url(&s)})));
                 log::line("remote", "somebody typed the code: that phone has an invitation now");
                 return false;

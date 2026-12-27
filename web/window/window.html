@@ -6,34 +6,40 @@
 <div id="pc" class="off">
   <section id="top" class="sky">
     <div id="stars"></div>
-    <div id="say"><h1 id="head"></h1><p id="sub"></p>
-      <div id="acts"><button class="btn" id="copy"></button><button class="btn ghost" id="typed" data-t="code" hidden></button><button class="btn ghost" id="code"></button><button class="btn" id="send" data-t="send" hidden></button></div>
+    <div id="say">
+      <h1 id="head"></h1>
+      <p id="sub"></p>
+      <div id="add" hidden>
+        <div class="how"><i data-i="phone 24"></i><p><b data-t="addPhone"></b><span id="addp"></span></p></div>
+        <div class="how"><i data-i="pc 24"></i><p><b data-t="addPc"></b><span data-t="addPcB"></span></p></div>
+        <div id="typed"><input id="kod" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="7" placeholder="000 000" data-a="code"><button class="btn ghost" id="addx" data-t="stop"></button></div>
+        <p id="addw" role="status"></p>
+      </div>
+      <div id="acts"><button class="btn" id="addb" data-t="add"></button><button class="btn" id="send" data-t="send"></button></div>
       <div id="answer" hidden><button class="btn main" id="yes"></button><button class="btn ghost" id="no"></button></div>
-      <div id="alert" hidden><span id="alertt"></span><button class="btn" id="alertb"></button></div>
     </div>
-    <div id="show"><div id="qr"></div><div id="moon" data-c="ckl 226"></div><div id="digits"><b id="dig"></b><span id="digt"></span></div></div>
+    <div id="alert" hidden><span id="alertt"></span><button class="btn" id="alertb"></button></div>
+    <div id="show"><div id="code"><div id="qr"></div><p id="dig6"></p></div><div id="moon" data-c="ckl 226"></div><div id="digits"><b id="dig"></b></div></div>
     <svg id="hz" viewBox="0 0 720 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 30Q360 -24 720 30V34H0Z" fill="#131d45"/><path d="M0 30Q360 -24 720 30" fill="none" stroke="#5c74bb" stroke-width="1.2" opacity=".75" vector-effect="non-scaling-stroke"/></svg>
   </section>
   <section id="land">
-    <div id="rows">
-      <div class="r"><span data-t="devs"></span><button class="lk to" id="devb" aria-expanded="false" aria-controls="devs"><span></span><i data-i="right 15"></i></button></div>
-      <div class="r"><span data-t="lang"></span><button class="lk to" id="lang" aria-haspopup="listbox" aria-expanded="false"><span id="langn"></span><i data-i="down 15"></i></button><div class="list two" id="langs" role="listbox" data-a="lang" hidden></div></div>
-      <div class="r"><span data-t="skin"></span><button class="lk to" id="worn" aria-haspopup="listbox" aria-expanded="false"><span></span><i data-i="down 15"></i></button><div class="list" id="skins" role="radiogroup" data-a="skin" hidden></div></div>
-      <div class="r"><span data-t="auto"></span><button class="sw" id="auto" role="switch" data-a="auto"></button></div>
-      <div class="r" id="filr"><span data-t="inbox"></span><button class="lk to" id="filb" aria-expanded="false" aria-controls="fild" data-a="inbox"><span></span><i data-i="right 15"></i></button><button class="lk" id="inbox" data-t="folder"></button></div>
+    <div id="tabs">
+      <div role="tablist"><button role="tab" id="t-devs" data-n="devs" aria-controls="devs"></button><button role="tab" id="t-files" data-n="files" aria-controls="files"></button><button role="tab" id="t-set" data-n="set" aria-controls="set"></button></div>
+      <button class="lk" id="inbox" data-t="folder"></button><button class="lk" id="langx" data-t="back"></button>
     </div>
-    <div id="log" tabindex="0" data-a="log"></div>
-    <div id="fild" class="drawer" role="region" data-a="inbox">
-      <div class="dh"><button class="lk sq" id="filx" data-a="back" data-i="left 16"></button><h2 data-t="inbox"></h2><button class="lk" id="pick" data-t="send"></button></div>
-      <div id="menur"><div><b data-t="row"></b><span id="tip"></span></div><button class="sw" id="menu" role="switch" data-a="row"></button></div>
-      <div id="fill" class="dl"></div>
+    <div id="devs" class="dl" role="tabpanel" aria-labelledby="t-devs"></div>
+    <div id="files" class="dl" role="tabpanel" aria-labelledby="t-files"></div>
+    <div id="set" role="tabpanel" aria-labelledby="t-set">
+      <div id="rows">
+        <div class="r"><span id="l-lang" data-t="lang"></span><button class="lk" id="lang" aria-describedby="l-lang"><span></span><i data-i="right 15"></i></button></div>
+        <div class="r"><span id="l-skin" data-t="skin"></span><button class="lk" id="worn" aria-haspopup="true" aria-expanded="false" aria-describedby="l-skin"><span></span><i data-i="down 15"></i></button><div class="pop" id="skins" role="radiogroup" data-a="skin" hidden></div></div>
+        <div class="r"><span data-t="auto"></span><button class="sw" id="auto" role="switch" data-a="auto"></button></div>
+        <div class="r"><span data-t="row"></span><button class="sw" id="menu" role="switch" data-a="row"></button></div>
+      </div>
+      <div id="past"><div id="log" tabindex="0" data-a="log"></div><p id="ver"></p></div>
     </div>
-    <div id="tod" class="drawer" role="group" data-a="to"><div id="tol" class="dl"></div></div>
-    <div id="devs" class="drawer" role="region" data-a="devs">
-      <div class="dh"><button class="lk sq" id="devx" data-a="back" data-i="left 16"></button><h2 data-t="devs"></h2><button class="lk" id="forget"></button></div>
-      <p id="devn" role="status"></p>
-      <div id="devl" class="dl"></div>
-    </div>
+    <div id="langs" class="dl" role="listbox" data-a="lang"></div>
+    <div id="tod" role="group" data-a="to"><div id="tol" class="dl"></div></div>
   </section>
   <div id="dropz" hidden><div><i data-i="phonein 46"></i><b data-t="drop"></b></div></div>
 </div>

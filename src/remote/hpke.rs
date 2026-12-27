@@ -20,6 +20,12 @@ impl Pair {
     }
 }
 
+/// The way browsers write a pair down.
+pub fn jwk(p: &Pair) -> serde_json::Value {
+    let b = crate::util::base64url;
+    serde_json::json!({"kty": "EC", "crv": "P-256", "d": b(&p.private), "x": b(&p.public[1..33]), "y": b(&p.public[33..])})
+}
+
 /// What both ends have to agree on, or the letter does not open.
 #[derive(Clone, Copy)]
 pub struct About<'a> {

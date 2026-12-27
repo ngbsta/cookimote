@@ -1,74 +1,203 @@
-#pc{position:absolute;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:clip;cursor:default}
-/* clip above: with hidden the page would still slide when something in the drawer gets the focus */
-#top{position:relative;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) 262px;align-items:safe center;gap:26px;padding:4px 40px 26px 44px;min-height:0}
-#stars,#stars svg{position:absolute;inset:0;width:100%;height:100%}
+/* ---- the main window ----
+   The sky above says who is connected or how to add a device. The land below has three tabs, one of which is open. What is to be seen follows from the names the window carries:
+   on, off: whether somebody is connected. asks, adds, added: what the sky is about instead. digits, qr: what stands beside a question. tab-devs, tab-files, tab-set, langs, whom: what lies below. */
+#pc{position:absolute;inset:0;display:grid;grid-template-rows:minmax(0,1fr) var(--low);overflow:clip;cursor:default;--low:297px;--hair:#202f66}      /* clip: with hidden the page would still slide when something in a list gets the focus */
+
+/* ---- the sky. What is said there has as many lengths as there are languages, so it shrinks together until it fits: --k, see fit() in window.js ---- */
+#top{position:relative;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr) 262px;align-items:center;column-gap:26px;padding:4px 40px 26px 44px;min-height:0;--k:1;--h:38px}
+#stars,#stars svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #hz{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:34px;pointer-events:none}
-#say{position:relative}
-#say h1{font-size:38px;line-height:1.08;letter-spacing:-.3px}
-#pc.on #head{animation:breathe 4.6s ease-in-out infinite}
-#sub{color:var(--moon);font-size:16.5px;margin-top:9px;max-width:330px;text-wrap:balance}#alertt{text-wrap:balance}
-#sub b{color:var(--milk)}#sub .who{display:flex;white-space:pre}#sub .who i{font-style:normal;overflow:hidden;text-overflow:ellipsis}
-#acts{display:flex;gap:4px;margin-top:20px;margin-left:-2px}
-.btn{min-height:40px;font-size:15px;border-radius:13px;padding:0 16px}
-.btn.ghost:hover{color:var(--milk)}.btn:not(.ghost):not(.main):hover{background:#304588}
-#alert{display:flex;align-items:center;gap:14px;margin-top:16px;padding:9px 9px 9px 16px;border-radius:16px;background:var(--warn-bg);color:#f8d3da;font-size:15px;line-height:1.3;width:fit-content;max-width:360px}
-#alert .btn{background:#5d3568;color:#fff;flex:none;min-height:36px;padding:0 14px}
-#alert.calm{background:var(--big);color:var(--milk)}#alert.calm .btn{background:var(--press)}
-html #alert#alert.bare{padding:0;background:none;box-shadow:none}.bare #alertt{display:none}
-#show{position:relative;width:262px;height:240px;justify-self:end}
-#show>*{position:absolute;inset:0;display:grid;place-items:center;transition:opacity .35s,transform .6s cubic-bezier(.2,.9,.3,1)}
-#qr>div{position:relative;padding:15px;background:var(--milk);border-radius:26px}
+#say{position:relative;z-index:1;grid-area:1/1;min-width:0}      /* the cookie sets behind the hill, but no word does */
+#say h1{font-size:calc(var(--h)*var(--k));line-height:1.08;letter-spacing:-.3px;text-wrap:balance}
+#pc.on:not(.asks,.adds,.added) #head{animation:breathe 4.6s ease-in-out infinite}
+#sub{margin-top:calc(9px*var(--k));color:var(--moon);font-size:calc(16.5px*var(--k));text-wrap:balance;overflow-wrap:anywhere}
+#sub .who{display:flex;white-space:pre}
+#sub .who i{font-style:normal;overflow:hidden;text-overflow:ellipsis}
+#sub .who span{flex:none}
+#sub .who.by{display:block;white-space:normal}
+#acts,#answer{display:flex;gap:10px;margin-top:calc(20px*var(--k))}
+.btn{min-height:40px;padding:0 16px;border-radius:13px;font-size:15px;white-space:nowrap}
+.btn:not(.ghost,.main):hover{background:var(--press)}
+.btn.ghost:hover{color:var(--milk)}
+#pc.asks #top{--h:30px}
+#pc.asks #top:has(h1.long){--h:23px}
+#pc.asks #say h1{line-height:1.15;overflow-wrap:anywhere}
+#pc.whom #sub{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+/* a notice: one line and what to do about it */
+#alert{position:relative;z-index:1;grid-area:2/1;display:flex;align-items:center;gap:14px;width:fit-content;max-width:100%;margin-top:8px;padding:8px 8px 8px 16px;border-radius:16px;background:var(--warn-bg);color:#f8d3da;font-size:15px;line-height:1.3}
+#alertt{text-wrap:balance}
+#alert .btn{flex:none;min-height:34px;padding:0 14px;border-radius:11px;background:#5d3568;color:#fff}
+#alert.calm{background:var(--big);color:var(--milk)}
+#alert.calm .btn{background:var(--press)}
+/* it takes the whole width, and what there is to see becomes smaller for it */
+#pc.told #top{--qr:132px}
+#pc.told #alert{grid-column:1/3}
+#pc.told #show{grid-row:1;height:196px}
+#pc.told #moon .ck{transform:scale(.8)}
+
+/* ---- adding a device: the QR code for whoever has a camera, the digits for another PC ---- */
+.how{display:flex;gap:13px;margin-top:calc(14px*var(--k))}
+.how>i{flex:none;margin-top:1px;color:var(--moon)}
+.how b{display:block;font-size:calc(16px*var(--k));line-height:1.3;font-weight:600}
+.how span{display:block;color:var(--moon);font-size:calc(14.5px*var(--k));line-height:1.35;text-wrap:pretty}
+#typed{display:flex;align-items:center;gap:6px;margin:calc(10px*var(--k)) 0 0 37px}
+#kod{width:152px;height:calc(44px*var(--k));padding:0 13px;border-radius:13px;background:var(--night);box-shadow:inset 0 0 0 1.5px var(--press);font-size:23px;font-weight:650;letter-spacing:2.5px;-webkit-user-select:text;user-select:text}
+#kod:focus{box-shadow:inset 0 0 0 2px var(--milk)}
+#kod::placeholder{color:var(--moon);opacity:.45}
+#kod.busy{color:var(--moon);box-shadow:inset 0 0 0 1.5px var(--line)}
+#addw{min-height:1.35em;margin:calc(7px*var(--k)) 0 0 37px;color:#f8d3da;font-size:calc(14.5px*var(--k));line-height:1.35;text-wrap:pretty}
+#addw.calm{color:var(--milk)}
+/* too little room for all of it: the QR code speaks for itself */
+#top.tight .how:first-of-type{display:none}
+#top.tight #say h1{font-size:calc(var(--h)*.76*var(--k))}
+#top.tight :is(#acts,#answer){margin-top:calc(13px*var(--k))}
+
+/* ---- what there is to see: the cookie, the code, or four digits ---- */
+#show{position:relative;grid-area:1/2/3/3;width:262px;height:240px;justify-self:end}
+#show>*{position:absolute;inset:0;display:grid;place-items:center;transition:opacity .35s,transform .6s cubic-bezier(.2,.9,.3,1),visibility 0s .35s;opacity:0;visibility:hidden}
+#pc:is(.adds,.qr) #code,#pc.digits #digits,#pc:is(.on,.added,.asks):not(.adds,.qr,.digits) #moon{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+#code,#digits{z-index:1}
+#code{align-content:center;gap:9px}
+#moon{transform:translateY(90px) rotate(-24deg)}
+#qr>div{position:relative;padding:11px;border-radius:20px;background:var(--milk)}
+#qr>div>svg:first-child{width:var(--qr,172px);height:var(--qr,172px)}
 #qr .ck{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
-#moon{opacity:0;transform:translateY(90px) rotate(-24deg)}#digits{opacity:0;align-content:center;gap:8px;visibility:hidden}
-#pc.on #moon{opacity:1;transform:none}#pc.on #qr{opacity:0;visibility:hidden;transition:opacity .2s}
-#pc.code #qr,#pc.code #moon{opacity:0;visibility:hidden}#pc.code #digits{opacity:1;visibility:visible}
-#pc.on.qr #moon{opacity:0;transform:translateY(90px) rotate(-24deg)}#pc.on.qr #qr{opacity:1;visibility:visible}
-#dig{font-size:52px;letter-spacing:5px;font-weight:700;-webkit-user-select:text;user-select:text}#digt{color:var(--moon);font-size:15px}
-#land{background:var(--land);display:grid;grid-template-columns:356px minmax(0,1fr);gap:34px;padding:2px 40px 18px 44px;height:297px}
-#rows{display:grid;align-content:space-between;padding:0}
-.r{position:relative;display:flex;align-items:center;justify-content:space-between;gap:14px;height:45px;border-bottom:1px solid #202f66;font-size:15.5px;color:var(--moon)}.r:last-child{border:0}
-.r b{color:var(--milk);font-weight:550;text-align:right}
-.to{display:flex;align-items:center;gap:8px;padding-right:10px}.to i{color:var(--moon)}
-/* a list opens above the button it belongs to */
-.list{position:absolute;right:0;bottom:calc(100% - 1px);z-index:3;display:grid;gap:3px;padding:7px;border-radius:17px;background:var(--big);box-shadow:0 10px 34px #050a20b0}.list[hidden]{display:none}.list.two{grid-template-columns:1fr 1fr}
-.list button{height:34px;padding:0 15px;border-radius:11px;font-size:14.5px;font-weight:600;text-align:left;color:var(--milk)}.list button:is(:hover,:focus-visible){background:var(--press);outline:0}.list button:is([aria-selected=true],[aria-checked=true]){background:var(--milk-big);color:var(--ink)}
-#skins{min-width:214px;max-height:236px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#6d80bd transparent}#skins button{display:flex;align-items:center;gap:12px;height:46px;padding:0 12px 0 6px}#skins i{width:52px;height:34px;border-radius:8px}#skins .i{margin-left:auto}
-.r .sw{transform:scale(.86);transform-origin:100% 50%}
-.lk{height:33px;padding:0 13px;margin-right:-1px;border-radius:11px;background:var(--key);font-size:14px;font-weight:600;color:var(--milk)}.lk:hover{background:var(--big)}.lk.sure{background:var(--warn-bg);color:#f8d3da}
-/* the devices: a drawer over the lower half. The code for another one stays in sight above it */
-#land{position:relative}.drawer{position:absolute;inset:0;z-index:4;display:grid;grid-template-rows:auto auto minmax(0,1fr);padding:6px 40px 0 44px;background:inherit;visibility:hidden;opacity:0;transform:translateY(16px);transition:opacity .16s,transform .22s cubic-bezier(.2,.9,.3,1),visibility 0s .22s}
-#pc.devs #devs{visibility:visible;opacity:1;transform:none;transition:opacity .16s,transform .22s cubic-bezier(.2,.9,.3,1)}#pc.devs :is(#rows,#log){visibility:hidden}
-.dh{display:flex;align-items:center;gap:13px;height:50px;margin-left:-3px}.dh h2{flex:1;font-size:19px}
-.lk.sq{display:grid;place-items:center;width:36px;padding:0;flex:none}.lk.sq.sure{width:auto;padding:0 13px}
-#devn{color:#f8d3da;font-size:14px;line-height:1.35;padding:0 0 8px 46px;text-wrap:pretty}#devn:empty{display:none}
-.dl{overflow-y:auto;overscroll-behavior:contain;margin-right:-14px;padding:0 14px 20px 0;scrollbar-width:thin;scrollbar-color:#33457f transparent;-webkit-mask-image:linear-gradient(#000 88%,transparent);mask-image:linear-gradient(#000 88%,transparent)}
-.dl:empty{display:none}.dev{display:flex;align-items:center;gap:10px;height:56px;border-top:1px solid #202f66}
-.dev .dk{flex:none;display:grid;place-items:center;width:38px;height:38px;margin-right:4px;border-radius:12px;background:var(--key);color:var(--moon)}.dev.on .dk{background:var(--milk-big);color:var(--ink)}
-.dn{flex:1;min-width:0;display:grid;gap:1px}.dn b{font-size:16px;line-height:1.3;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:pre}.dn span{font-size:14px;line-height:1.3;color:var(--moon);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dn input{width:calc(100% + 9px);height:34px;margin:0 0 0 -9px;padding:0 8px;border:0;border-radius:10px;background:var(--night);box-shadow:inset 0 0 0 1.5px var(--press);font:inherit;font-size:16px;font-weight:600;color:var(--milk);-webkit-user-select:text;user-select:text}.dn input:focus{outline:0;box-shadow:inset 0 0 0 2px var(--milk)}.dn input+span{display:none}
-#answer{display:flex;gap:4px;margin-top:20px;margin-left:-2px}#pc.asks #sub{max-width:380px}#pc.whom #sub{max-width:min(100%,300px);overflow-wrap:anywhere;text-wrap:wrap;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}#pc.asks #say h1{font-size:30px;line-height:1.15;overflow-wrap:anywhere;text-wrap:balance}#pc.asks #say h1.long{font-size:23px;line-height:1.2}
-#pc.asks #head{animation:none}#pc.asks.qr #qr{opacity:1;visibility:visible}#pc.asks.qr #moon{opacity:0;visibility:hidden}#pc.asks.code #dig{letter-spacing:9px;margin-right:-9px;font-size:60px}
-#pc.asks:not(.qr):not(.code) #qr{opacity:0;visibility:hidden}#pc.asks:not(.qr):not(.code) #moon{opacity:1;transform:none}
-#send{margin-left:6px}#filr{gap:10px}#filr span:first-child{flex:1}
-/* what is on its way to a phone, and for which device something is */
-#pc.files #fild,#pc.whom #tod{visibility:visible;opacity:1;transform:none;transition:opacity .16s,transform .22s cubic-bezier(.2,.9,.3,1)}#pc:is(.files,.whom) :is(#rows,#log){visibility:hidden}
-#menur{display:flex;align-items:center;gap:20px;padding:4px 0 13px}#menur>div{flex:1;display:grid;gap:2px}#menur b{font-size:16px;font-weight:600}#menur span{color:var(--moon);font-size:14px;line-height:1.35;text-wrap:pretty;max-width:520px}#menur .sw{transform:scale(.86);transform-origin:100% 50%}
-#fild .dev{position:relative}#fild .dev::after{content:"";position:absolute;left:52px;right:50px;bottom:3px;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--milk-big) calc(var(--p)*100%),#ffffff24 0);opacity:0;transition:opacity .2s}#fild .dev.on::after{opacity:1}#fild .dev.bad .dn span{color:var(--warn)}
-#filo{padding:22px 0;color:var(--moon);max-width:420px;text-wrap:balance}
-#tod{grid-template-rows:minmax(0,1fr)}#tol{padding-top:9px}#tol .dev{width:100%;height:62px;margin-bottom:7px;padding:0 14px 0 11px;border:0;border-radius:18px;background:var(--key);text-align:left}#tol .dev:not(.on) .dk{background:var(--night)}#tol .dev:hover{background:var(--big)}#tol .dev:focus-visible{outline:2.5px solid var(--milk);outline-offset:-2.5px;background:var(--big)}
-#dropz{position:absolute;inset:0;z-index:9;display:grid;padding:16px;overflow:hidden}#dropz::before{content:"";position:absolute;inset:0;background:var(--night);opacity:.87}#dropz>div{position:relative;display:grid;place-content:center;justify-items:center;gap:10px;border:3px dashed var(--moon);border-radius:26px;pointer-events:none}#dropz b{font-size:26px}
-#devo{padding:26px 46px;color:var(--moon);max-width:420px;text-wrap:balance}
-#log{overflow-y:auto;font-size:14px;line-height:1.35;color:var(--moon);padding:10px 4px 0 0;scrollbar-width:thin;scrollbar-color:#33457f transparent;-webkit-user-select:text;user-select:text;-webkit-mask-image:linear-gradient(#000 86%,transparent);mask-image:linear-gradient(#000 86%,transparent)}
+#dig6{display:flex;align-items:baseline;gap:9px;min-height:33px;color:var(--moon);font-size:14.5px;white-space:nowrap}
+#dig6 b{color:var(--milk);font-size:25px;font-weight:700;letter-spacing:2px;-webkit-user-select:text;user-select:text}
+#dig6 .lk{align-self:center}
+#dig{font-size:60px;font-weight:700;letter-spacing:9px;margin-right:-9px;-webkit-user-select:text;user-select:text}
+
+/* ---- the land: three tabs ---- */
+#land{position:relative;display:grid;grid-template-rows:50px minmax(0,1fr);padding:0 40px 0 44px;background:var(--land)}
+#tabs{display:flex;align-items:center;gap:8px}
+#tabs>div{flex:1;display:flex;gap:24px;min-width:0}
+#tabs [role=tab]{position:relative;height:44px;font-size:17px;font-weight:550;color:var(--far);white-space:nowrap}
+#tabs [role=tab]:hover{color:var(--milk)}
+#tabs [aria-selected=true]{color:var(--milk);font-weight:650}
+#tabs [aria-selected=true]::after{content:"";position:absolute;left:50%;bottom:3px;width:24px;height:3px;margin-left:-12px;border-radius:2px;background:var(--milk)}
+#pc:not(.tab-devs) #devs,#pc:not(.tab-files) :is(#files,#inbox),#pc:not(.tab-set) #set,#pc.langs #set,#pc:not(.langs) :is(#langs,#langx),#pc:not(.whom) #tod,#pc.whom #tabs{display:none}
+#pc.whom #land{grid-template-rows:minmax(0,1fr)}
+/* a small button. main: what one probably came for. sure: it asks once more */
+.lk{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:none;height:33px;padding:0 13px;border-radius:11px;background:var(--key);color:var(--milk);font-size:14px;font-weight:600;white-space:nowrap}
+.lk:hover{background:var(--big)}
+.lk.main{padding:0 16px;background:var(--milk-big);color:var(--ink)}
+.lk.main:hover{background:#fff}
+.lk.sure{background:var(--warn-bg);color:#f8d3da}
+.lk.sq{width:36px;padding:0;background:none;color:var(--moon)}
+.lk.sq:is(:hover,[aria-expanded=true]){background:var(--key);color:var(--milk)}
+
+/* ---- a list, of devices or of files ---- */
+.dl{margin-right:-14px;padding:0 14px 14px 0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--press) transparent;-webkit-mask-image:linear-gradient(#000 88%,transparent);mask-image:linear-gradient(#000 88%,transparent)}
+.dl:has(.pop){-webkit-mask-image:none;mask-image:none}
+.dev{position:relative;display:flex;align-items:center;gap:10px;width:100%;min-height:56px;border-top:1px solid var(--hair);text-align:left}
+.dev .dk{flex:none;display:grid;place-items:center;width:38px;height:38px;margin-right:4px;border-radius:12px;background:var(--key);color:var(--moon)}
+.dev.on .dk{background:var(--milk-big);color:var(--ink)}
+.dn{flex:1;min-width:0;display:grid;gap:1px}
+.dn b{font-size:16px;line-height:1.3;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:pre}
+.dn span{color:var(--moon);font-size:14px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dn input{width:220px;height:34px;margin-left:-9px;padding:0 8px;border-radius:10px;background:var(--night);box-shadow:inset 0 0 0 2px var(--milk);font-weight:600;-webkit-user-select:text;user-select:text}
+/* why it did not work, and what to do about it */
+.dev.why{padding:8px 0}
+.dn .no{color:var(--warn);white-space:normal;text-wrap:pretty}
+.dev.new{animation:new 1.6s ease-out}
+@keyframes new{0%,45%{background:var(--big)}}
+.dev.goes::after{content:"";position:absolute;left:52px;right:0;bottom:4px;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--milk-big) calc(var(--p)*100%),#ffffff24 0)}
+.dev.bad .dn span{color:var(--warn)}
+button.dev:hover .dk{background:var(--big);color:var(--milk)}
+button.dev:focus-visible{outline-offset:-2px;border-radius:12px}
+.none{max-width:460px;padding:24px 0;color:var(--moon);text-wrap:balance}
+.late{padding:3px 0 9px;color:#f8d3da;font-size:14px;line-height:1.35;text-wrap:pretty}
+.lk.all{display:flex;height:29px;margin:9px 0 6px -12px;padding:0 12px;background:none;color:var(--far);font-size:13.5px;font-weight:500}
+.lk.all:hover{background:var(--key);color:var(--milk)}
+.lk.all.sure{background:var(--warn-bg);color:#f8d3da}
+/* what the three dots open, and the list of themes */
+.pop{position:absolute;right:0;top:46px;z-index:5;display:grid;gap:3px;padding:7px;border-radius:17px;background:var(--big);box-shadow:0 10px 34px #050a20b0}
+.pop.up{top:auto;bottom:46px}
+.pop button{display:flex;align-items:center;gap:12px;height:36px;padding:0 15px 0 12px;border-radius:11px;font-size:14.5px;font-weight:600;text-align:left;white-space:nowrap}
+.pop button:is(:hover,:focus-visible){background:var(--press);outline:0}
+.pop button[aria-checked=true]{background:var(--milk-big);color:var(--ink)}
+.pop button.sure{background:var(--warn-bg);color:#f8d3da}
+
+/* ---- the settings, and beside them what has happened ---- */
+#set{display:grid;grid-template:minmax(0,1fr)/330px minmax(0,1fr);gap:36px;min-height:0}
+.r{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;height:52px;border-top:1px solid var(--hair);color:var(--moon);font-size:15.5px}
+.r>span{min-width:0;line-height:1.2}
+.r .lk{padding-right:9px}
+.sw{width:50px;height:29px;border-radius:15px}
+.sw::before,.sw .ck{top:2.5px;left:2.5px;width:24px;height:24px}
+.sw.on::before,.sw.on .ck{transform:translateX(21px)}
+#skins{top:auto;bottom:46px;min-width:216px;max-height:236px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--moon) transparent}
+#skins button{height:46px;padding:0 12px 0 6px}
+#skins button>i{width:52px;height:34px;border-radius:8px}
+#skins .i{margin-left:auto}
+#past{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;border-top:1px solid var(--hair)}
+#log{padding:7px 4px 14px 0;overflow-y:auto;color:var(--moon);font-size:14px;line-height:1.35;scrollbar-width:thin;scrollbar-color:var(--press) transparent;-webkit-user-select:text;user-select:text;-webkit-mask-image:linear-gradient(#000 86%,transparent);mask-image:linear-gradient(#000 86%,transparent)}
 #log:focus-visible{outline-offset:-2px;border-radius:8px}
-#log div{display:grid;grid-template-columns:44px minmax(0,1fr);padding:4px 0;overflow-wrap:anywhere}#log time{color:var(--far)}#log div:last-child{padding-bottom:26px}#log .bad{color:var(--warn)}
+#log div{display:grid;grid-template-columns:46px minmax(0,1fr);padding:4px 0;overflow-wrap:anywhere}
+#log time{color:var(--far)}
+#log .bad{color:var(--warn)}
+#ver{padding:5px 0 12px;color:var(--far);font-size:13px;-webkit-user-select:text;user-select:text}
+/* the languages, in columns from top to bottom, each under its own name */
+#langs{padding:3px 14px 8px 0;-webkit-mask-image:none;mask-image:none}
+#langs>div{display:grid;grid-auto-flow:column;grid-template-rows:repeat(6,36px);gap:3px 4px;margin:0 -13px}
+#langs button{padding:0 13px;border-radius:11px;font-size:15.5px;font-weight:550;text-align:left;white-space:nowrap}
+#langs button:hover{background:var(--key)}
+#langs [aria-selected=true]{background:var(--milk-big);color:var(--ink);font-weight:650}
+
+/* ---- for which device a file is: the list lies where the tabs are ---- */
+#tod{display:grid;min-height:0}
+#tol{padding-top:12px}
+#tol .dev{min-height:60px;margin-bottom:7px;padding:0 14px 0 11px;border:0;border-radius:18px;background:var(--key)}
+#tol .dev:not(.on) .dk{background:var(--night)}
+#tol .dev:is(:hover,:focus-visible){background:var(--big)}
+#tol .dev:focus-visible{outline:2.5px solid var(--milk);outline-offset:-2.5px;border-radius:18px}
+
+/* ---- files that are held over the window ---- */
+#dropz{position:absolute;inset:0;z-index:9;display:grid;padding:16px;overflow:hidden}
+#dropz::before{content:"";position:absolute;inset:0;background:var(--night);opacity:.87}
+#dropz>div{position:relative;display:grid;place-content:center;justify-items:center;gap:10px;border:3px dashed var(--moon);border-radius:26px;pointer-events:none}
+#dropz b{font-size:26px}
 #gone{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;font-size:18px}
-/* a TV at 200% leaves less room than the window wants */
+
+/* ---- a TV at 200% leaves less room than the window wants ---- */
 @media (max-height:565px){
-  #land{height:242px;padding-bottom:9px}.r{height:38px}#top{padding-bottom:24px}#show{height:196px}#qr>div,#moon .ck{transform:scale(.84)}
-  #say h1{font-size:31px}#sub{font-size:15.5px;margin-top:6px}#acts{margin-top:12px}#alert{margin-top:10px;padding:7px 7px 7px 14px;font-size:14px}#log{padding-top:6px}
+  #pc{--low:254px}
+  #top{padding-bottom:20px}
+  .r{height:48px}
+  #moon .ck{transform:scale(.94)}
 }
-@media (max-height:565px){#pc.asks #say h1{font-size:26px}#answer{margin-top:12px}}
-@media (max-height:493px){#land{height:211px}.r{height:33px}.lk{height:28px}.r .sw{transform:scale(.83)}#qr>div,#moon .ck{transform:translateY(-9px) scale(.8)}}
-@media (max-height:493px){#pc.asks #say h1.long{font-size:20px}.dh{height:42px}.dev{height:48px}.dev .dk{width:34px;height:34px}#menur{padding:0 0 8px}#tol{padding-top:4px}#tol .dev{height:50px;margin-bottom:5px}}
-/* here there is room for a notice or for the explanation, not for both, and the QR code moves up to stay whole */
-@media (max-height:455px){#land{height:199px}.r{height:31px}#say:has(#alert:not([hidden])) #sub{display:none}#qr>div,#moon .ck{transform:translateY(-26px) scale(.8)}}
+@media (max-height:493px){
+  #pc{--low:219px}
+  #top{padding-bottom:16px;--qr:148px}
+  #hz{height:24px}
+  #show{height:212px}
+  #pc.told #top{--qr:112px}
+  #pc.told #show{height:176px}
+  #pc.told #moon .ck{transform:scale(.7)}
+  #moon .ck{transform:scale(.85)}
+  #land{grid-template-rows:43px minmax(0,1fr)}
+  #tabs [role=tab]{height:40px}
+  .r{height:42px}
+  .dev{min-height:50px}
+  .dev .dk{width:34px;height:34px}
+  .none{padding:16px 0}
+  #top{--h:30px}
+  .how{margin-top:calc(9px*var(--k))}
+  #langs>div{grid-template-rows:repeat(6,33px)}
+}
+@media (max-height:455px){
+  #pc{--low:207px}
+  #top{padding-bottom:12px;--qr:140px}
+  #show{height:204px}
+  #pc.told #top{--qr:104px}
+  #pc.told #show{height:166px}
+  #alert{margin-top:4px;padding:5px 5px 5px 14px;font-size:14px}
+  #alert .btn{min-height:30px}
+  .r{height:39px}
+}
+@media (max-width:719px){
+  #top{grid-template-columns:minmax(0,1fr) 250px;column-gap:16px;padding-left:36px;padding-right:30px}
+  #show{width:250px}
+  #land{padding-left:36px;padding-right:30px}
+  #set{grid-template-columns:304px minmax(0,1fr);gap:24px}
+}

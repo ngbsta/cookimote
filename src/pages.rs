@@ -101,10 +101,22 @@ fn plain(s: &str) -> String {
     s.chars().map(|c| if matches!(c, '&' | '<' | '>' | '"' | '\'') { format!("&#{};", c as u32) } else { c.to_string() }).collect()
 }
 
+/// What the core needs to reach a PC, for the pages in our own windows.
+fn core() -> Vec<String> {
+    vec![web!("own/program.js"), web!("core/seal.js"), web!("core/code.js"), web!("core/call.js"), web!("core/known.js")]
+}
+/// A page in one of our own windows. It knows where the servers are that tell a PC its address, and what this PC speaks with others.
+fn own(html: String, css: &[String], js: &[String], start: String, part: &str, theme: &Theme) -> Page {
+    let stun: Vec<String> = crate::remote::places().map(|p| p.stun.iter().map(|s| format!("stun:{s}")).collect()).unwrap_or_default();
+    let fill = |s: &String| s.replace("/*STUN*/[]", &serde_json::json!(stun).to_string()).replace("/*MATE*/0", &crate::mates::TALK.to_string()).replace("%NUMBER%", env!("BUILD_NUMBER"));
+    build(html, css, &js.iter().map(fill).collect::<Vec<_>>(), &fill(&start), part, theme, false)
+}
+/// The main window.
 pub fn pc() -> Arc<Page> {
     kept("window", |t| {
         let css = [web!("base.css"), web!("window/window.css"), web!("theme.css")];
-        build(web!("window/window.html"), &css, &[web!("shared.js"), web!("words.js"), web!("store.js"), web!("theme.js")], &web!("window/window.js"), "window", t, false)
+        let js = [vec![web!("shared.js"), web!("words.js"), web!("store.js"), web!("theme.js")], core(), vec![web!("window/add.js"), web!("window/devices.js"), web!("window/files.js"), web!("window/settings.js")]].concat();
+        own(web!("window/window.html"), &css, &js, web!("window/window.js"), "window", t)
     })
 }
 

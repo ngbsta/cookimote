@@ -36,6 +36,7 @@ pub struct Session {
     /// The window of an administrator that this phone tried to use last.
     barred: Mutex<Option<u64>>,
     since: Instant,
+    pc: bool,
     /// What it was told last about the lock screen, see `shut`.
     shut: Mutex<&'static str>,
     pub view: stream::View,
@@ -56,8 +57,9 @@ impl Drop for Leave {
         s.out.kill();
         app().sessions.get().retain(|x| x.id != s.id);
         app().media.wake();
+        app().desk.left(s.id);
         log::line("phone", &format!("{} is gone after {} s, last {} ms there and back", log::who(&s.device), s.since.elapsed().as_secs(), s.ms.load(Ordering::Relaxed)));
-        app().event("phone-off", &[&s.name()]);
+        app().event(if s.pc { "pc-off" } else { "phone-off" }, &[&s.name()]);
     }
 }
 
@@ -65,6 +67,11 @@ impl Drop for Leave {
 /// are taken back, whether it may still come in; `ok` is what the way it came has to say in the greeting.
 pub fn serve(ses: Arc<Session>, r: &mut dyn In, last: impl FnOnce() -> bool, ok: Value) -> io::Result<()> {
     let _leave = Leave(ses.clone());
+    // The place of a PC may have been given to another one while it was on its way.
+    if ses.pc && !app().desk.begun(&ses.device, ses.id) {
+        ses.dismiss("busy");
+        return Ok(());
+    }
     if !app().welcome(&ses, last, ok) {
         ses.dismiss("gone");
         return Ok(());
@@ -77,7 +84,11 @@ pub fn serve(ses: Arc<Session>, r: &mut dyn In, last: impl FnOnce() -> bool, ok:
         }
     }
     log::line("phone", &format!("{} is in, {}", log::who(&ses.device), ses.road().name()));
-    app().event(if ses.road() == Road::Far { "phone-far" } else { "phone-on" }, &[&ses.name()]);
+    app().event(match ses.road() {
+        _ if ses.pc => "pc-on",
+        Road::Far => "phone-far",
+        _ => "phone-on",
+    }, &[&ses.name()]);
     app().media.hello();
     ses.shut();
     send::first(&ses.device);
@@ -124,8 +135,17 @@ impl Session {
         self.out.json(&json!({"t": "no", "why": why}));
         self.out.close();
     }
+    /// The same, because of somebody else.
+    pub fn dismiss_for(&self, why: &str, who: &str) {
+        self.out.json(&json!({"t": "no", "why": why, "who": who}));
+        self.out.close();
+    }
     pub fn new(out: Arc<dyn Out>, device: &str, token: String, cover: String) -> Arc<Session> {
-        Arc::new(Session { id: app().id(), out, device: device.into(), token, cover, road: AtomicU8::new(0), icon: Mutex::default(), at: Mutex::default(), used: AtomicU64::new(0), ms: AtomicU32::new(0), mon: AtomicUsize::new(0), held: Mutex::default(), barred: Mutex::default(), since: Instant::now(), shut: Mutex::default(), view: Default::default() })
+        Arc::new(Session { id: app().id(), out, device: device.into(), token, cover, road: AtomicU8::new(0), icon: Mutex::default(), at: Mutex::default(), used: AtomicU64::new(0), ms: AtomicU32::new(0), mon: AtomicUsize::new(0), held: Mutex::default(), barred: Mutex::default(), since: Instant::now(), pc: app().device(device).is_some_and(|d| d.pc.is_some()), shut: Mutex::default(), view: Default::default() })
+    }
+    /// Whether it is another PC.
+    pub fn is_pc(&self) -> bool {
+        self.pc
     }
     /// What it is called right now: names can change while it is connected.
     pub fn name(&self) -> String {

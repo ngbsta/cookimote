@@ -42,13 +42,12 @@ const there = p => new Promise(ok => {
   w.onerror = w.onclose = () => end(null);
 });
 
-/* Asks a PC that has taken this device off its list to let it in again. Only the letter with the key it knows us by can do that.
-   on: wait(digits) while the window there asks, yes(), and no(why, ms): refused, late if nobody answered or it is too soon to ask again (in ms), old if it does not know
-   of this, or what is in the way. What comes back takes the question back. */
-function plead(p, keep, on) {
+/* One line on which letters go to and fro with a PC that knows us. hear(answer) gets what it says. no(why) comes at most once: there is no line, or nobody at its other end. */
+function letterTo(p, keep, hear, no) {
   const about = aboutOf(p, p.slot);
-  let w = null, n = 0, over = false, limit = 0;
-  const seal = async (what, o) => JSON.stringify({ t: 'letter', m: b64(await letters.seal(p.me, p.pc, about(what), letters.raw(JSON.stringify(o)))) });
+  let w = null, n = 0, over = false, limit = 0, digits = '';
+  const seal = (what, o) => letters.seal(p.me, p.pc, about(what), letters.raw(JSON.stringify(o)));
+  const put = letter => w.send(JSON.stringify({ t: 'letter', m: b64(letter) }));
   function quit() {
     over = true;
     clearTimeout(limit);
@@ -56,46 +55,70 @@ function plead(p, keep, on) {
     w.onclose = w.onerror = w.onmessage = null;
     w.close();
   }
-  function end(what, ...more) {
+  function fail(why) {
     if (over) return;
     quit();
-    on[what](...more);
+    no(why);
   }
-  const soon = ms => { clearTimeout(limit); limit = setTimeout(end, ms, 'no', 'away'); };
+  const soon = ms => { clearTimeout(limit); limit = setTimeout(fail, ms, 'away'); };
   async function heard(e) {
     const v = JSON.parse(e.data);
-    if (v.t !== 'letter') return end('no', NOBODY[v.t] || 'hub');
+    if (v.t !== 'letter') return fail(NOBODY[v.t] || 'hub');
     let a;
     try { a = JSON.parse(textOf(await letters.open(p.me, p.pc, about('answer ' + n), unb64(v.m)))); } catch (x) { return; }
-    if (over) return;
-    if (a.yes) end('yes');
-    else if (a.no) end('no', { gone: 'old', used: 'late' }[a.no] || a.no, a.ms);
-    else if (a.wait) { soon(330000); on.wait(digits); }      // the window on the PC does not wait for a phone that sleeps
+    if (!over) hear(a);
   }
-  let digits = '';
-  async function go() {
-    const open = new Promise((ok, no) => { w = line.open(p.hub, p.slot); w.onopen = ok; w.onerror = w.onclose = no; });
+  async function go(o, ms) {
+    const open = new Promise((ok, not) => { w = line.open(p.hub, p.slot); w.onopen = ok; w.onerror = w.onclose = not; });
     soon(12000);
-    try { await open; } catch (e) { return end('no', await line.missing()); }
+    try { await open; } catch (e) { return fail(await line.missing()); }
     n = nextNumber(p);
     await keep();
-    const letter = await seal('offer', { v: SPEAKS_DOOR, min: 1, n, beg: true });
-    digits = await digitsOf(unb64(JSON.parse(letter).m));
+    const letter = await seal('offer', { v: SPEAKS_DOOR, min: 1, n, ...o });
+    digits = await digitsOf(letter);
     if (over) return;
     w.onmessage = heard;
-    w.onclose = async () => end('no', await line.missing());
+    w.onclose = async () => fail(await line.missing());
     w.onerror = null;
-    soon(9000);
-    w.send(letter);
+    soon(ms);
+    put(letter);
   }
-  go().catch(() => end('no', 'hub'));
-  return async () => {
-    if (over) return;
-    over = true;
-    try { w.send(await seal('more', { n, stop: true })); } catch (e) {}
-    setTimeout(quit, 300);
+  return {
+    get over() { return over; }, get digits() { return digits; }, soon, quit,
+    send(o, ms = 9000) { go(o, ms).catch(() => fail('hub')); },
+    /* A last word before we go. */
+    async leave(o) {
+      over = true;
+      try { put(await seal('more', { n, ...o })); } catch (e) {}
+      setTimeout(quit, 300);
+    },
   };
 }
+
+/* Asks a PC that has taken this device off its list to let it in again. Only the letter with the key it knows us by can do that.
+   on: wait(digits) while the window there asks, yes(), and no(why, ms): refused, late if nobody answered or it is too soon to ask again (in ms), old if it does not know
+   of this, or what is in the way. What comes back takes the question back. */
+function plead(p, keep, on) {
+  const post = letterTo(p, keep, hear, why => on.no(why));
+  function end(what, ...more) {
+    post.quit();
+    on[what](...more);
+  }
+  function hear(a) {
+    if (a.yes) end('yes');
+    else if (a.no) end('no', { gone: 'old', used: 'late' }[a.no] || a.no, a.ms);
+    else if (a.wait) { post.soon(330000); on.wait(post.digits); }      // the window on the PC does not wait for a phone that sleeps
+  }
+  post.send({ beg: true });
+  return () => { if (!post.over) post.leave({ stop: true }); };
+}
+
+/* Asks a PC whether it is there and still has us on its list. Promises "here", "gone", "away", or null if that cannot be found out right now. It costs a call as well, but the
+   PC itself answers. Only one that has said `mate` knows this question: an older one would take it for a call that comes to nothing. */
+const look = (p, keep) => new Promise(ok => {
+  const post = letterTo(p, keep, a => { post.quit(); ok(a.here ? 'here' : a.no === 'gone' ? 'gone' : null); }, why => ok(why === 'away' ? why : null));
+  post.send({ look: true }, 5000);
+});
 
 /* The requests of one connection. Each has a number; a message is that number, what this piece is, and the piece. */
 function requests(channel, going) {
@@ -183,12 +206,13 @@ function requests(channel, going) {
   };
 }
 
-/* One attempt to reach a PC. `on` hears: wait(digits) while the window on the PC asks, up(answer) once the channels stand, text(string), frame(buffer),
-   hint(key) if the browser may be asking something, and over(why, more) exactly once, when it failed or came to its end.
+/* One attempt to reach a PC. `on` hears: wait(digits) while the window on the PC asks, up(answer, digits) once the channels stand, text(string), frame(buffer),
+   hint(key) if the browser may be asking something, and over(why, more) exactly once, when it failed or came to its end. silent() is only for those who want it: nothing comes
+   from the PC any more while its window asks. A phone may have slept meanwhile and just goes on waiting.
    `says` is what stands in the first letter besides: who has screens of his own says so there. */
 function call(p, keep, on, says = {}) {
   const joining = !p.slot, slot = slotOf(p), about = aboutOf(p, slot);
-  let done = false, up = false, w = null, rtc = null, talk = null, asks = null, answer = null, digits = '', limit = 0, n = 0;
+  let done = false, up = false, w = null, rtc = null, talk = null, asks = null, answer = null, digits = '', asked = false, limit = 0, n = 0;
 
   /* How long something may take. Only the time counts in which the page was awake: a phone that is locked, or lays a menu of its own over the page, lets it stand still. */
   function soon(ms, why) {
@@ -214,6 +238,14 @@ function call(p, keep, on, says = {}) {
     on.over(why, more);
   }
   const dead = async () => { if (!done) over(await line.missing()); };
+  /* Ends it. With `word`, whoever is being asked about us at the PC hears that nobody waits for the answer any more. */
+  async function close(word) {
+    if (word && asked && !up && !done) {
+      post(await seal('more', { n, stop: true }));
+      await pause(300);
+    }
+    quit();
+  }
 
   /* ---- the letters ---- */
   async function seal(what, o, proof) {
@@ -226,6 +258,7 @@ function call(p, keep, on, says = {}) {
   function heard(a) {
     if (a.no) return over(a.no, a.who);
     if (a.wait) {
+      asked = true;
       clearTimeout(limit);
       limit = setTimeout(over, 330000, 'used');      // the window on the PC does not wait for a phone that sleeps
       return on.wait(digits);
@@ -267,7 +300,7 @@ function call(p, keep, on, says = {}) {
         clearTimeout(limit);
         w.onclose = null;
         w.close();
-        on.up(answer);
+        on.up(answer, digits);
       };
     }
     talk = all[0];
@@ -306,6 +339,7 @@ function call(p, keep, on, says = {}) {
     const s = rtc.iceConnectionState;
     if (s === 'failed') over(up ? 'lost' : 'direct');
     else if (s === 'disconnected' && up) setTimeout(() => { if (!done && rtc.iceConnectionState === s) over('lost'); }, 900);
+    else if (s === 'disconnected' && asked && !up && on.silent) on.silent();
   }
 
   async function go() {
@@ -343,7 +377,13 @@ function call(p, keep, on, says = {}) {
   go().catch(() => over('direct'));
   return {
     ask: (path, blob, how) => asks ? asks.ask(path, blob, how) : Promise.reject({ why: 'failed' }),
-    close: quit,
+    close: word => { close(word).catch(quit); },
     send: text => { if (up && !done) talk.send(text); },
+    /* The address of the PC on the way that is used, "" if the browser keeps it to itself. */
+    async at() {
+      const all = rtc ? [...(await rtc.getStats()).values()] : [], used = all.find(x => x.type === 'candidate-pair' && x.nominated && x.state === 'succeeded');
+      const there = used && all.find(x => x.id === used.remoteCandidateId);
+      return there && there.address || '';
+    },
   };
 }

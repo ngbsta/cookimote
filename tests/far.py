@@ -150,16 +150,16 @@ class Net:
     def hub(s, **k): return Hub(8787, pre=('ip', 'netns', 'exec', 'ck-inet'), **k)
     def door(s, **k):
         d = Door.__new__(Door); within('ck-phone', lambda: d.__init__(8090, 'ws://203.0.113.10:8787', s.STUN, **k)); return d
-    def pc(s, port=2770, **k):
-        """Its web server only answers this machine itself. So a pipe leads into its network."""
+    def pc(s, port=2770, at='ck-pc', ip='192.168.1.10', **k):
+        """Its web server only answers this machine itself. So a pipe leads into its network. `at`: a second PC can stand where the phone is."""
         import common
-        real, common.EXE = common.EXE, os.path.join(tempfile.mkdtemp(), 'cookimote'); open(common.EXE, 'w').write(f'#!/bin/sh\nexec ip netns exec ck-pc {real} "$@"\n'); os.chmod(common.EXE, 0o755); pipe(port, 'ck-pc')
-        try: r = pc(port, signal='203.0.113.10:8787', stun=s.STUN, env={'COOKIMOTE_IP': '192.168.1.10', **k.pop('env', {})}, **k)
+        real, common.EXE = common.EXE, os.path.join(tempfile.mkdtemp(), 'cookimote'); open(common.EXE, 'w').write(f'#!/bin/sh\nexec ip netns exec {at} {real} "$@"\n'); os.chmod(common.EXE, 0o755); pipe(port, at)
+        try: r = pc(port, signal='203.0.113.10:8787', stun=s.STUN, env={'COOKIMOTE_IP': ip, **k.pop('env', {})}, **k)
         finally: common.EXE = real
         # Its own network is trusted, as it is after the first start, and everything in it but the router has another card.
-        r.set(nets=[['192.168.1.10', 'aabbccddee01']], card='aabbccddee99'); return r
-    def browser(s, pw, kind='chromium'):
-        t = getattr(pw, kind); w = os.path.join(tempfile.mkdtemp(), 'browser'); open(w, 'w').write(f'#!/bin/sh\nexec ip netns exec ck-phone "{t.executable_path}" "$@"\n'); os.chmod(w, 0o755)
+        r.set(nets=[[ip, 'aabbccddee01' if ip.startswith('192.168.1.') else 'aabbccddee02']], card='aabbccddee99'); return r
+    def browser(s, pw, kind='chromium', at='ck-phone'):
+        t = getattr(pw, kind); w = os.path.join(tempfile.mkdtemp(), 'browser'); open(w, 'w').write(f'#!/bin/sh\nexec ip netns exec {at} "{t.executable_path}" "$@"\n'); os.chmod(w, 0o755)
         return t.launch(executable_path=w, args=['--no-proxy-server', '--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests'] if kind == 'chromium' else [])      # the little page stands on this machine here, which a page may not ask for
 def wire(a, da, b, db, ms, rate, loss):
     """A cable between two networks that takes its time, as a mobile connection does. It ends with the networks."""

@@ -10,8 +10,6 @@ SKINS=THEMES
 ONLY=[a for a in sys.argv[1:] if a in [z[0] for z in SIZES]]      # some phones instead of all
 FILM=dict(src='c',list=[['c','Chrome']],app='Chrome',title='Midnight on the Orient',by='Netflix',album='',play=True,pos=2472000,dur=7421000,rate=1.0,seek=True,next=True,prev=True,rates=True,mix=None,loop=None,art=C)
 SONG=dict(FILM,src='s',list=[['s','Spotify'],['c','Chrome']],app='Spotify',title='Slow Boat to the Harbour (Acoustic, 2024 Mix)',by='Shoreline Cinema',album='Night Train',pos=63000,dur=214000,mix=True,loop=1,rates=False)
-def window(b,s,h=585,scale=1):
-    g=b.new_page(viewport=dict(width=720,height=h),device_scale_factor=scale); g.errors=[]; g.on('pageerror',lambda e:g.errors.append(str(e))); g.goto(s.base+'/pc?t='+s.info['pc']); g.wait_for_timeout(500); return g
 # a page that was not loaded again, with the connection it had: the phone counts them, the window has just the one
 MARK="typeof visits==='undefined'?ws.__same=1:window.__same=visits"; STAYED="typeof visits==='undefined'?ws.__same===1:window.__same===visits"
 def kept(s): return json.load(open(s.home+'/settings.json')).get('skin')
@@ -19,7 +17,7 @@ def kept(s): return json.load(open(s.home+'/settings.json')).get('skin')
 def both_ways(pw,c):
     """Two phones and the window. Nobody is reloaded, nobody loses the connection."""
     with Server(2770) as s:
-        b=pw.chromium.launch(args=['--no-proxy-server','--disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessChecks']); g=window(b,s); A=Phone(pw,s,browser=b).on(); B=Phone(pw,s,size=dict(width=430,height=932),browser=b,lang='tr').on(); every=(lambda js:g.evaluate(js),A.ev,B.ev)
+        b=pw.chromium.launch(args=['--no-proxy-server','--disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessChecks']); g=window(b,s); g.click('#t-set'); A=Phone(pw,s,browser=b).on(); B=Phone(pw,s,size=dict(width=430,height=932),browser=b,lang='tr').on(); every=(lambda js:g.evaluate(js),A.ev,B.ev)
         for f in every: f(MARK)
         look=lambda: [f("[SKIN,THEMES.map(k=>k.id).filter(k=>document.documentElement.classList.contains(k))].join()") for f in every]; all_=lambda n: look()==[f'{n},{n}']*3
         c('starts in Milk',all_('milk') and kept(s) in (None,'milk'),look())
@@ -202,7 +200,7 @@ def code(pw,c):
         for n in SKINS:
             s.wear(n)
             for h,z in ((585,1),(585,1.5),(585,2),(460,2)):
-                g=window(b,s,h,z); g.wait_for_timeout(500); im=Image.open(io.BytesIO(g.screenshot())); read=lambda v:s.info['link'] in [d().detectAndDecode(v)[0] for d in (cv2.QRCodeDetector,cv2.QRCodeDetectorAruco)]; plain=read(np.asarray(im.convert('RGB'))[...,::-1].copy()); big=im if z>=2 else im.resize((1440,round(1440*im.height/im.width)),Image.LANCZOS); seen=[read(camera(big,k)) for k in range(6)]; c(f'{n}, {h} high at {z:g}x: the code is read, also by a camera',plain and all(seen),(plain,seen)); g.close()
+                g=window(b,s,h,scale=z); g.wait_for_timeout(500); im=Image.open(io.BytesIO(g.screenshot())); read=lambda v:s.info['link'] in [d().detectAndDecode(v)[0] for d in (cv2.QRCodeDetector,cv2.QRCodeDetectorAruco)]; plain=read(np.asarray(im.convert('RGB'))[...,::-1].copy()); big=im if z>=2 else im.resize((1440,round(1440*im.height/im.width)),Image.LANCZOS); seen=[read(camera(big,k)) for k in range(6)]; c(f'{n}, {h} high at {z:g}x: the code is read, also by a camera',plain and all(seen),(plain,seen)); g.close()
     b.close()
 
 COUNT="window.__n=0;for(const k of ['clearRect','putImageData','drawImage','fillRect']){const f=CanvasRenderingContext2D.prototype[k];CanvasRenderingContext2D.prototype[k]=function(...a){window.__n++;return f.apply(this,a)}};0"
@@ -309,7 +307,7 @@ def folders(pw,c):
         for size,safe,how in ((MINI,SAFE,'upright'),(dict(width=812,height=375),SAFEL,'sideways')):
             p=Phone(pw,s,browser=b,scale=1,size=size,safe=safe).on(); p.ev(quiet); p.ev('looks()'); p.wait(500); r=p.ev("(()=>{const l=[...document.querySelectorAll('.look')],b=$('sheetb');b.scrollTop=9999;const e=l[l.length-1].getBoundingClientRect();return [l.length,b.scrollHeight>b.clientHeight,e.top>0&&e.bottom<=innerHeight,l.every(x=>x.scrollWidth<=x.clientWidth&&x.offsetHeight===l[0].offsetHeight)]})()"); p.tap('#sheetb [data-look=more-7]'); t=until(lambda:p.ev('SKIN')=='more-7'); c(f'{len(THEMES)+9} themes, {how}: the list slides and the last one can be chosen',r==[len(THEMES)+9,True,True,True] and t is not None,(r,p.ev('SKIN'))); s.wear('milk'); p.c.close()
         for h in (585,460):
-            g=window(b,s,h); g.click('#worn'); g.wait_for_timeout(200); r=g.evaluate("(()=>{const l=[...document.querySelectorAll('#skins .look')],b=$('skins'),q=b.getBoundingClientRect();b.scrollTop=9999;const e=l[l.length-1].getBoundingClientRect();return [l.length,b.scrollHeight>b.clientHeight,q.top>=0&&q.right<=innerWidth&&e.bottom<=q.bottom&&e.top>=q.top,l.every(x=>x.scrollWidth<=x.clientWidth)]})()"); g.keyboard.press('ArrowUp'); [g.keyboard.press('ArrowDown') for _ in range(len(THEMES)+9)]; g.keyboard.press('Enter'); t=until(lambda:g.evaluate('SKIN')=='more-7'); c(f'{len(THEMES)+9} themes in a window {h} high: the list slides, also with the arrow keys',r==[len(THEMES)+9,True,True,True] and t is not None and g.evaluate("$('skins').hidden&&document.activeElement.id")=='worn',(r,g.evaluate('SKIN'))); s.wear('milk'); g.close()
+            g=window(b,s,h); g.click('#t-set'); g.click('#worn'); g.wait_for_timeout(200); r=g.evaluate("(()=>{const l=[...document.querySelectorAll('#skins .look')],b=$('skins'),q=b.getBoundingClientRect();b.scrollTop=9999;const e=l[l.length-1].getBoundingClientRect();return [l.length,b.scrollHeight>b.clientHeight,q.top>=0&&q.right<=innerWidth&&e.bottom<=q.bottom&&e.top>=q.top,l.every(x=>x.scrollWidth<=x.clientWidth)]})()"); g.keyboard.press('ArrowUp'); [g.keyboard.press('ArrowDown') for _ in range(len(THEMES)+9)]; g.keyboard.press('Enter'); t=until(lambda:g.evaluate('SKIN')=='more-7'); c(f'{len(THEMES)+9} themes in a window {h} high: the list slides, also with the arrow keys',r==[len(THEMES)+9,True,True,True] and t is not None and g.evaluate("$('skins').hidden&&document.activeElement.id")=='worn',(r,g.evaluate('SKIN'))); s.wear('milk'); g.close()
         b.close()
     shutil.rmtree(web[:-4],ignore_errors=True); c('and none of these are in what is published',sorted(os.listdir(ROOT+'/web/themes'))==sorted(['README.md',*THEMES]),os.listdir(ROOT+'/web/themes'))
 if __name__=='__main__':

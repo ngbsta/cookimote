@@ -25,7 +25,7 @@ pub use input::{button, keys, move_by, move_to, text, touch, touch_ready, wheel}
 pub use desk::{barred, window, windows};
 pub use media::Desk;
 pub use shell::{fetch, in_cloud, open_shared, row, row_tip, set_row, thumb};
-pub use sys::{addresses, autostart, boot, card_behind, card_of, clock, copy, firewall, fix_firewall, free_space, inbox, monitors, networks, open, pc_name, restart, seal, set_autostart, shut_down, sleep, system, system_lang, unseal};
+pub use sys::{addresses, autostart, boot, card_behind, card_of, clock, firewall, fix_firewall, free_space, inbox, monitors, networks, open, pc_name, restart, seal, set_autostart, show_files, shut_down, sleep, system, system_lang, unseal};
 pub use wire::Wire;
 pub use ui::{came, language_changed, main, notify, pick_files, show_window, skin_changed, status_changed, window_seen};
 
@@ -92,3 +92,8 @@ impl Drop for Reg {
     }
 }
 
+
+// ---- the windows with the screens of other PCs: they come with the next step ----
+pub fn open_far(_: &str, _: bool) {}
+pub fn show_far(_: &str) {}
+pub fn close_far(_: &str) {}

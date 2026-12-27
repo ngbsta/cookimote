@@ -190,6 +190,7 @@ host.seen(wake); host.moved(wake); host.leaves(() => { if (on.away) on.away(); }
 /* ---- what the PC says about the connection itself ---- */
 let unasked = false, byeT = 0;
 on.no = v => {
+  if (v.why === 'cut') return hangUp();      // somebody at the PC has ended it: the same as if it had been ended here
   drop();
   state('off', unasked ? 'used' : v.why === 'faroff' ? 'faroff' : v.why === 'gone' || !way.home ? 'gone' : 'key');
 };

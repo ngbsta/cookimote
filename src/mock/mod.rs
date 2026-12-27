@@ -119,8 +119,11 @@ pub fn pc_name() -> String {
     let n = NAME.get();
     if n.is_empty() { "LIVING-ROOM-PC".into() } else { n.clone() }
 }
+/// Where it is. A test may carry it to another network while it runs.
+static HERE: Mutex<String> = Mutex::new(String::new());
 pub fn addresses() -> Vec<Ipv4Addr> {
-    std::env::var("COOKIMOTE_IP").ok().map(|v| v.split(',').filter_map(|a| a.parse().ok()).collect()).unwrap_or_else(|| vec![Ipv4Addr::LOCALHOST])
+    let l = Some(HERE.get().clone()).filter(|h| !h.is_empty()).or(std::env::var("COOKIMOTE_IP").ok());
+    l.map(|v| v.split(',').filter_map(|a| a.parse().ok()).collect()).unwrap_or_else(|| vec![Ipv4Addr::LOCALHOST])
 }
 pub fn monitors() -> Vec<Monitor> {
     PC.get().mons.clone()
@@ -181,10 +184,6 @@ pub fn set_autostart(on: bool) -> bool {
     PC.get().auto = on;
     true
 }
-pub fn copy(s: &str) -> bool {
-    PC.get().note(json!({"copy": s}));
-    true
-}
 pub fn clip_read() -> (Content, bool) {
     let p = PC.get();
     let what = match p.clip.0 {
@@ -211,6 +210,19 @@ pub fn notify(id: &str, args: &[&str]) {
 }
 pub fn came(says: String, names: &[String]) {
     PC.get().note(json!({"notify": "files", "says": says, "files": names}));
+}
+/// The tests open the page themselves.
+pub fn open_far(id: &str, take: bool) {
+    PC.get().note(json!({"far": id, "take": take}));
+}
+pub fn show_far(id: &str) {
+    PC.get().note(json!({"far": id, "do": "show"}));
+}
+pub fn close_far(id: &str) {
+    PC.get().note(json!({"far": id, "do": "close"}));
+}
+pub fn show_files(_: &Path, names: &[&str]) {
+    PC.get().note(json!({"shows": names}));
 }
 pub fn show_window(asks: bool) {
     PC.get().note(json!({"window": asks}));
@@ -527,6 +539,10 @@ pub fn test(path: &str, q: &Request) -> String {
         // What a camera would read off the window.
         return json!({"u": if q.q("home") == "1" { crate::pcui::home_link() } else { crate::pcui::link(false).0 }}).to_string();
     }
+    if path == "/test/copy" {
+        // What the menu of the icon beside the clock copies.
+        return json!({"u": crate::pcui::link(true).0}).to_string();
+    }
     if path == "/test/icon" {
         // The link for an icon of the first phone on the list, as it stands in Safari's address. `h`: all of them get that much older before.
         app().remote.age(q.q("h").parse().unwrap_or(0));
@@ -587,6 +603,7 @@ pub fn test(path: &str, q: &Request) -> String {
                 }
                 "row" => p.row = x == true,
                 "name" => *NAME.get() = x.as_str().unwrap_or("").into(),
+                "ip" => *HERE.get() = x.as_str().unwrap_or("").into(),
                 "seen" => p.seen = x == true,
                 "anim" | "shape" => set_screen(k, x.as_u64().unwrap_or(0) as u32),
                 "clear" => p.log.clear(),

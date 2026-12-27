@@ -4,7 +4,7 @@ use crate::asks::{Answer, Ask};
 use crate::plat;
 use crate::session::Session;
 use crate::util::Lock;
-use serde_json::json;
+use serde_json::{json, Value};
 use std::fs::{self, File};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
@@ -58,6 +58,7 @@ pub fn receive(from: &Arc<Session>, a: Ask) -> Answer {
             let shown = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or(name);
             app().event("file", &[&shown, &from.name()]);
             coming.name = Some(shown.clone());
+            remember(&shown, &from.name());
             Answer::json(200, json!({"name": shown}))
         }
         Err(e) => {
@@ -67,6 +68,36 @@ pub fn receive(from: &Arc<Session>, a: Ask) -> Answer {
             }
             Answer::no(if e.kind() == io::ErrorKind::StorageFull { 507 } else { 500 }, &e.to_string())
         }
+    }
+}
+
+// ---- what has come, for the list in the window ----
+
+/// Only as long as the program runs. Nothing of it is written down.
+struct Came {
+    id: String,
+    name: String,
+    from: String,
+    at: u64,
+}
+static CAME: Mutex<Vec<Came>> = Mutex::new(Vec::new());
+const REMEMBERED: usize = 60;
+
+fn remember(name: &str, from: &str) {
+    let mut l = CAME.get();
+    l.insert(0, Came { id: crate::util::random_text::<8>(), name: name.into(), from: from.into(), at: crate::util::unix_ms() });
+    l.truncate(REMEMBERED);
+    drop(l);
+    app().windows_changed();
+}
+pub fn list() -> Vec<Value> {
+    CAME.get().iter().map(|c| json!({"id": c.id, "name": c.name, "from": c.from, "at": c.at})).collect()
+}
+/// Shows one of them in its folder. It is never opened itself.
+pub fn show(id: &str) {
+    let name = CAME.get().iter().find(|c| c.id == id).map(|c| c.name.clone());
+    if let Some(n) = name {
+        plat::show_files(&plat::inbox(), &[&n]);
     }
 }
 

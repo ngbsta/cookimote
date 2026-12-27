@@ -45,16 +45,17 @@ with Server(2796) as s, sync_playwright() as pw:
             if f(): return time.time()-t
             time.sleep(.01)
     W={l:json.load(open(f'{ROOT}/web/lang/{l}.json')) for l in LANGS}
-    g=b.new_page(viewport=dict(width=720,height=540)); er=[]; g.on('pageerror',lambda e:er.append(str(e))); g.goto(s.base+'/pc?t='+s.info['pc']); g.wait_for_timeout(300); A_=phone('en-GB').on(); B=phone('ja-JP').on(); MARK="window.__same=visits"; [q.ev(MARK) for q in (A_,B)]
+    g=window(b,s,540); er=g.errors; A_=phone('en-GB').on(); B=phone('ja-JP').on(); MARK="window.__same=visits"; [q.ev(MARK) for q in (A_,B)]
+    TEXTS="[document.documentElement.lang,...['lang','head','addb','t-devs','t-files','t-set'].map(i=>$(i).textContent.trim()),...['auto','row'].map(k=>document.querySelector(`[data-t=${k}]`).textContent)]"
     speak=lambda: (g.evaluate('LANG'),A_.ev('LANG'),B.ev('LANG'),json.load(open(f'{s.home}/settings.json'))['lang'])
     for l in ('de','tr','cs','sk','pl','es','fr','en'):
         B.ev('settings()'); A_.ev('settings()'); A_.wait(350); A_.tap('#tongue'); A_.wait(200); A_.tap(f'.tongues [data-n={l}]'); t=until(lambda:speak()==(l,)*4); g.wait_for_timeout(150); w=W[l]
-        c(f'chosen on a phone, {w["name"]}: window, the other phone and the PC\'s memory',t is not None and t<.7,(t,speak())); c('  … every text of the window',g.evaluate("[document.documentElement.lang,$('langn').textContent,$('head').textContent,document.querySelector('[data-t=inbox]').textContent,$('forget').textContent]")==[l,w['name'],w['window']['on'],w['window']['inbox'],w['window']['forgetB']],g.evaluate("[$('langn').textContent,$('head').textContent]"))
+        c(f'chosen on a phone, {w["name"]}: window, the other phone and the PC\'s memory',t is not None and t<.7,(t,speak())); c('  … every text of the window',g.evaluate(TEXTS)==[l,w['name'],*(w['window'][k] for k in ('on','add','tDevs','tFiles','tSet','auto','row'))],g.evaluate(TEXTS))
         x=B.ev(SAYS); f=phone(l).on(); f.ev('settings()'); f.wait(120); y=f.ev(SAYS); d=[(i,j) for i,j in zip(x,y) if i!=j]; c('  … and the settings that are open on the other phone',len(x)==len(y) and not d,d[:3]); f.c.close()
     for l in ('fr','es','pl','sk','cs','tr','de','en'):
-        g.click('#lang'); g.click(f'#langs [data-l={l}]'); t=until(lambda:speak()==(l,)*4); c(f'chosen in the window, {W[l]["name"]}: both phones',t is not None and t<.7,(t,speak()))
+        tongue(g,l); t=until(lambda:speak()==(l,)*4); c(f'chosen in the window, {W[l]["name"]}: both phones',t is not None and t<.7,(t,speak()))
     c('no page was loaded again, no connection was lost',[q.ev('window.__same===visits') for q in (A_,B)]==[True,True])
-    A_.ev("closeSheet();editFav(-1)"); A_.wait(200); A_.ev("$('f1').value='Okul';$('f2').value='example.org';0"); g.click('#lang'); g.click('#langs [data-l=tr]'); until(lambda:speak()==('tr',)*4); c('what was being typed is still there, under the new words',A_.ev("[$('f1').value,$('f2').value,$('fs').textContent]")==['Okul','example.org',W['tr']['phone']['saveF']],A_.ev("[$('f1').value,$('f2').value,$('fs').textContent]")); A_.ev('closeSheet()')
+    A_.ev("closeSheet();editFav(-1)"); A_.wait(200); A_.ev("$('f1').value='Okul';$('f2').value='example.org';0"); tongue(g,'tr'); until(lambda:speak()==('tr',)*4); c('what was being typed is still there, under the new words',A_.ev("[$('f1').value,$('f2').value,$('fs').textContent]")==['Okul','example.org',W['tr']['phone']['saveF']],A_.ev("[$('f1').value,$('f2').value,$('fs').textContent]")); A_.ev('closeSheet()')
     import random; R=random.Random(3); bad=[]
     for i in range(12):
         x,y=R.sample(LANGS,2); s.win.send(json.dumps({'t':'lang','v':x})); time.sleep(R.random()*.02); A_.ev(f"ask({{t:'lang',v:'{y}'}});on.lang({{v:'{y}'}})"); time.sleep(.15); until(lambda:len(set(speak()))==1); bad+=[] if len(set(speak()))==1 else [(x,y,speak())]
@@ -62,20 +63,21 @@ with Server(2796) as s, sync_playwright() as pw:
     B.ev("clearTimeout(again);drop();state('off')"); A_.ev("ask({t:'lang',v:'sk'});on.lang({v:'sk'})"); time.sleep(.3); c('a phone that is away keeps what it had',B.ev('LANG')=='cs'); B.ev('connect()'); c('  … and changes when it is back',until(lambda:B.ev('LANG')=='sk') is not None,B.ev('LANG'))
     D=phone('ja-JP',url=s.base+'/'); c('a phone that is not paired speaks its own',D.ev('LANG')=='en'); D.c.close(); D=phone('de-DE').on(); c('one that is new here speaks what everybody speaks',D.ev('LANG')=='sk',D.ev('LANG')); D.c.close(); c('no page errors',not er+[e for q in (A_,B) for e in q.errors if 'net::' not in e and 'WebSocket' not in e],(er,A_.errors,B.errors)); A_.c.close(); B.c.close(); g.close()
     # ---- the window: all languages, the events with it, and phones that follow ----
-    g=b.new_page(viewport=dict(width=720,height=540)); er=[]; g.on('pageerror',lambda e:er.append(str(e))); g.goto(s.base+'/pc?t='+s.info['pc']); g.wait_for_timeout(300); c('the window starts in the language that was chosen last',g.evaluate('LANG')=='sk')
+    g=window(b,s,540); er=g.errors; c('the window starts in the language that was chosen last',g.evaluate('LANG')=='sk')
     follows=phone('en-GB').on()
     ID=[k[2:] for k in json.load(open(f'{ROOT}/web/lang/en.json'))['window'] if k.startswith('e:')]; args={'timer-on':['95'],'file-failed':['a.jpg','x'],'send-later':['Zed','a.jpg'],'send-there':['a.jpg','Zed'],'send-bad':['a.jpg','gone'],'file':['a.jpg','Zed'],'link':['a.b','Zed']}
     s.set(events=[[i,args.get(i,['Zed'])] for i in ID]); g.wait_for_timeout(300); c('every kind of event is in the list',g.evaluate("document.querySelectorAll('#log div').length")>=len(ID),g.evaluate("document.querySelectorAll('#log div').length"))
     for l in LANGS:
-        g.click('#lang'); g.click(f'#langs [data-l={l}]'); g.wait_for_timeout(250); w=json.load(open(f'{ROOT}/web/lang/{l}.json'))
+        tongue(g,l); g.wait_for_timeout(250); w=json.load(open(f'{ROOT}/web/lang/{l}.json'))
         say=lambda k,a:re.sub(r'%(\d)',lambda m:a[int(m[1])-1],w['window'][k]).replace('Wi-Fi','Wi-\u2060Fi'); hrs=(w['both']['hours'].replace('%1','1')+' '+w['both']['mins'].replace('%1','35')).replace(' ','\u00a0').replace('\u00a0'+w['both']['mins'].replace('%1','35').replace(' ','\u00a0'),' '+w['both']['mins'].replace('%1','35').replace(' ','\u00a0'))
         want=[say('e:'+i,[hrs] if i=='timer-on' else args.get(i,['Zed'])) for i in ID]; have=g.evaluate("[...document.querySelectorAll('#log div span')].map(e=>e.textContent)"); lost=[x for x in want if x not in have]
-        c(f'window in {l}: every event is in it',not lost,(lost[:2],have[:2])); c(f'  … and the rest too',g.evaluate("[document.documentElement.lang,$('langn').textContent,$('head').textContent,document.querySelector('[data-t=inbox]').textContent]")==[l,w['name'],w['window']['on'],w['window']['inbox']],g.evaluate("[document.documentElement.lang,$('langn').textContent,$('head').textContent]"))
+        c(f'window in {l}: every event is in it',not lost,(lost[:2],have[:2])); c(f'  … and the rest too',g.evaluate(TEXTS)==[l,w['name'],*(w['window'][k] for k in ('on','add','tDevs','tFiles','tSet','auto','row'))],g.evaluate(TEXTS))
     follows.g.reload(); c('it is known at once the next time, before there is a connection',follows.ev('LANG')==LANGS[-1],follows.ev('LANG'))
-    # ---- the list in the window by keyboard and mouse ----
-    st=lambda:g.evaluate("[$('langs').hidden,$('lang').getAttribute('aria-expanded'),(document.activeElement.dataset||{}).l||document.activeElement.id]")
-    g.focus('#lang'); g.keyboard.press('Enter'); c('Enter opens the list on the current language',st()==[False,'true',LANGS[-1]],st()); g.keyboard.press('ArrowUp'); g.keyboard.press('ArrowLeft'); c('arrows move in it',st()[2]==LANGS[-4],st()); g.keyboard.press('Escape'); c('Esc closes it',st()==[True,'false','lang'],st())
-    g.click('#lang'); g.mouse.click(600,500); c('a click elsewhere closes it',st()[0],st()); g.click('#lang'); g.keyboard.press('Home'); g.keyboard.press('Enter'); g.wait_for_timeout(200); c('Enter takes the focused one',st()[0] and g.evaluate('LANG')==LANGS[-1],st())
+    # ---- the list in the window by keyboard and mouse. It takes the place of the settings, and there is a way back ----
+    st=lambda:g.evaluate("[$('langs').checkVisibility(),$('set').checkVisibility(),(document.activeElement.dataset||{}).l||document.activeElement.id]"); names=g.evaluate("[...document.querySelectorAll('#langs button')].map(e=>[e.dataset.l,e.lang,e.textContent])")
+    c('every language stands there under its own name',names==[[l,l,json.load(open(f'{ROOT}/web/lang/{l}.json'))['name']] for l in LANGS],names)
+    g.focus('#lang'); g.keyboard.press('Enter'); c('Enter opens the list on the current language',st()==[True,False,LANGS[-1]] and g.evaluate("document.activeElement.getAttribute('aria-selected')")=='true',st()); g.keyboard.press('ArrowUp'); a=st()[2]; g.keyboard.press('ArrowLeft'); c('arrows move in it, up and down as well as from one column to the next',a==LANGS[-2] and st()[2]==LANGS[-2-6],(a,st())); g.keyboard.press('Escape'); c('Esc closes it',st()==[False,True,'lang'],st())
+    g.click('#lang'); g.click('#langx'); c('so does "Back"',st()==[False,True,'lang'],st()); g.click('#lang'); g.click('#t-devs'); g.click('#t-set'); c('and another tab',st()[:2]==[False,True],st()); g.click('#lang'); g.keyboard.press('Enter'); g.wait_for_timeout(200); c('Enter takes the focused one',st()[:2]==[False,True] and g.evaluate('LANG')==LANGS[-1],st())
     c('no page errors in the window',not er,er); cfg=json.load(open(f'{s.home}/settings.json')); c('the choice is saved',cfg['lang']==LANGS[-1],cfg['lang']); b.close()
 # ---- the window without a choice follows Windows; a file from the setup that holds nothing but the language is enough ----
 for l,i in WIN.items():

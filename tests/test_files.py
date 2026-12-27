@@ -183,11 +183,11 @@ def come(s,f):
         if cut: k.close(); return
         k.settimeout(20); d=k.recv(4000); k.close(); return json.loads(d.split(b'\r\n\r\n')[1])['name']
     def notes(): return [m for m in s.log() if isinstance(m,dict) and m.get('notify')=='files']
-    s.clear(); one=put(a,'one & only.txt'); until(notes,4); c('one file: one notification, with its name',[(m['says'],m['files']) for m in notes()]==[(f'From Phone A: {one}',[one])],notes())
+    s.clear(); one=put(a,'one & only.txt'); until(notes,4); c('one file: one notification, with its name',[(m['says'],m['files']) for m in notes()]==[(f'Received from Phone A: {one}',[one])],notes())
     s.clear(); l=[]
     for i in range(5): l.append(put(a,'photo.jpg')); time.sleep(.5 if i==2 else .05)
-    c('  … and none while more are coming',not notes(),notes()); until(notes,4); time.sleep(1.6); c('five files: one notification for all of them, each under its own name',[(m['says'],m['files']) for m in notes()]==[('From Phone A: 5 files',l)] and len(set(l))==5,(notes(),l))
-    s.clear(); x,y=put(a,'a.txt'),put(b,'b.txt'); z=put(b,'c.txt'); until(lambda:len(notes())==2,4); c('two phones at once: each has its own',sorted((m['says'],m['files']) for m in notes())==[(f'From Phone A: {x}',[x]),('From Phone B: 2 files',[y,z])],notes())
+    c('  … and none while more are coming',not notes(),notes()); until(notes,4); time.sleep(1.6); c('five files: one notification for all of them, each under its own name',[(m['says'],m['files']) for m in notes()]==[('5 files received from Phone A',l)] and len(set(l))==5,(notes(),l))
+    s.clear(); x,y=put(a,'a.txt'),put(b,'b.txt'); z=put(b,'c.txt'); until(lambda:len(notes())==2,4); c('two phones at once: each has its own',sorted((m['says'],m['files']) for m in notes())==[('2 files received from Phone B',[y,z]),(f'Received from Phone A: {x}',[x])],notes())
     s.clear(); put(a,'half.bin',900_000,cut=1000); time.sleep(.2); w=put(a,'whole.bin'); until(notes,4); c('one that did not arrive is not counted',[m['files'] for m in notes()]==[[w]],notes())
     s.clear(); put(a,'half.bin',900_000,cut=1000); time.sleep(2.2); c('  … and nothing is said if none did',not notes(),notes()); a.close(); b.close(); s.until(lambda x:not x['phones'])
 def page(s,f):

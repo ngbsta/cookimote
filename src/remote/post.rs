@@ -50,6 +50,10 @@ impl Place<'_> {
         let about = About { info: INFO, aad: &self.aad(what), psk: psk.as_ref().map_or((&[], &[]), |p| (&p[..], NAME)) };
         serde_json::from_slice(&open(me, from, &about, letter)?).ok()
     }
+    /// Writes one in the other direction, to a PC to which we come as a phone does.
+    pub fn ask(&self, me: &Pair, to: &Public, v: &Value) -> Option<Vec<u8>> {
+        seal(me, to, &About { info: INFO, aad: &self.aad("offer"), psk: (&[], &[]) }, v.to_string().as_bytes())
+    }
     /// Writes one to it. `to_what` is the number of the offer that it answers, so an old answer fits no new question.
     pub fn write(&self, me: &Pair, to: &Public, to_what: u64, v: &Value) -> Option<String> {
         let about = About { info: INFO, aad: &self.aad(&format!("answer {to_what}")), psk: (&[], &[]) };
