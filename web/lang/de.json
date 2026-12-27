@@ -421,6 +421,7 @@
     "memory": "Speicher",
     "mb": "%1 MB",
     "gb": "%1 GB",
+    "point": ",",
     "uses": "Prozessor %1 %, Speicher %2",
     "stuck": "Reagiert nicht",
     "noWindow": "Keine offenen Fenster.",

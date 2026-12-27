@@ -2,7 +2,7 @@
 screen, one mouse and one keyboard for both, it writes down what the mouse and the keyboard would do instead of doing it: %TEMP%\\two-input.txt. What layout its keyboard has stands in two-keyboard.txt."""
 import os, re, shutil, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); to = os.path.abspath(sys.argv[1])
-for d in ('src', 'web', 'assets'): shutil.copytree(os.path.join(ROOT, d), os.path.join(to, d))
+for d in ('src', 'web', 'assets', 'remotes'): shutil.copytree(os.path.join(ROOT, d), os.path.join(to, d))
 for f in os.listdir(ROOT):
     if f.endswith(('.toml', '.lock', '.rs', '.json', '.txt')): shutil.copy(os.path.join(ROOT, f), to)
 def change(path, *l):

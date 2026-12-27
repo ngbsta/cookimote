@@ -161,7 +161,16 @@ impl Words {
     }
     /// The same with something in the places %1, %2 …
     fn fill(&self, k: &str, with: &[&str]) -> String {
-        with.iter().enumerate().fold(self.say(k), |s, (i, v)| s.replace(&format!("%{}", i + 1), v))
+        // In one go: what is put in may look like such a place itself ("%2" is two of a hundred in Turkish).
+        let (all, mut out) = (self.say(k), String::new());
+        let mut rest = all.as_str();
+        while let Some(i) = rest.find('%') {
+            let n = rest[i + 1..].chars().next().and_then(|c| c.to_digit(10)).and_then(|n| with.get((n as usize).wrapping_sub(1)));
+            out += &rest[..i];
+            out += n.copied().unwrap_or("%");
+            rest = &rest[i + 1 + n.is_some() as usize..];
+        }
+        out + rest
     }
     fn say(&self, k: &str) -> String {
         self.0.get(k).and_then(Value::as_str).unwrap_or(k).into()

@@ -167,3 +167,4 @@ html.oven #app #strip .k{font-size:12.8px;letter-spacing:-.15px}
 html.oven #sheet .clip .btn{gap:6px;padding-left:6px;padding-right:6px}
 /* The narrowest pages: the recipe would leave the title half a word a line. */
 @media (max-width:260px){html.oven #app #ov-card{display:none!important}html.oven #app:not(.idle) #meta{padding-right:0}}
+html.oven body #app .b-item .th:has(img){background:none;box-shadow:none}html.oven body #app .b-meter{background:linear-gradient(180deg,#236a63,#164c47);box-shadow:inset 0 1px 0 #ffffff33,0 2px 4px #031312b3,0 0 0 1px #072b29}

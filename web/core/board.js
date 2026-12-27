@@ -79,7 +79,7 @@ const live_ = text => {
 };
 const LOOKS = ['strong', 'main', 'bad'];
 const buttonHtml = b => {
-  const kinds = ['b-key', LOOKS.includes(b.look) ? b.look : '', b.icon ? 'pic' : ''].filter(Boolean).join(' ');
+  const kinds = ['b-key', b.on ? 'main' : LOOKS.includes(b.look) ? b.look : '', b.icon ? 'pic' : ''].filter(Boolean).join(' ');
   const more = (b.span ? ` style="--span:${+b.span}"` : '') + (b.on === undefined ? '' : ` aria-pressed="${!!b.on}"`) + (b.v === undefined ? '' : ` data-v="${esc(b.v)}"`);
   return `<button class="${kinds}" data-b="${esc(b.id)}"${more}>${b.icon ? icon(esc(b.icon), 23) : ''}<span>${esc(b.text)}</span></button>`;
 };

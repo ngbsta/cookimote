@@ -421,6 +421,7 @@
     "memory": "Bellek",
     "mb": "%1 MB",
     "gb": "%1 GB",
+    "point": ",",
     "uses": "İşlemci %%1, bellek %2",
     "stuck": "Yanıt vermiyor",
     "noWindow": "Açık pencere yok.",

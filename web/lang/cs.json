@@ -421,6 +421,7 @@
     "memory": "Paměť",
     "mb": "%1 MB",
     "gb": "%1 GB",
+    "point": ",",
     "uses": "Procesor %1 %, paměť %2",
     "stuck": "Neodpovídá",
     "noWindow": "Žádná otevřená okna.",

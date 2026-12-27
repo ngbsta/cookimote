@@ -130,7 +130,7 @@ def code(g, s, c):
 def clicks(g, c):
     """themes.ps1 clicks on these places on a real Windows, with a real mouse."""
     s = open(os.path.join(HERE, 'windows', 'themes.ps1'), encoding='utf-8').read()
-    set_, worn, card, back = [tuple(int(v) if v.isdigit() else 0 for v in m) for m in re.findall(r'Point\(\$h, (\d+|\$at\[\$n\]), (\d+), \$true\)', s)][:4]
+    set_, worn, card, back = [(int(x) if x.isdigit() else 0, int(y) if y else 700 - int(low)) for x, y, low in re.findall(r'Point\(\$h, (\d+|\$at\[\$n\]), (?:(\d+)|\(\$y - (\d+)\)), \$true\)', s)][:4]
     at = {k: int(v) for k, v in re.findall(r'(\w+) = (\d+)', re.search(r'\$at = @\{([^}]*)', s)[1])}
     hit = lambda x, y, sel: g.evaluate('([x, y, s]) => { const e = document.elementFromPoint(x, y); return !!(e && e.closest(s)); }', [x, y, sel])
     c('the places that themes.ps1 clicks on: the settings', hit(*set_, '#t-set')); g.click('#t-set'); g.wait_for_timeout(200)

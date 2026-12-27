@@ -24,9 +24,9 @@ fn load() -> Load {
     }
 }
 
-fn size(bytes: u64) -> (String, &'static str) {
+fn size(bytes: u64, point: &str) -> (String, &'static str) {
     let mb = bytes as f64 / 1048576.0;
-    if mb < 1000.0 { (format!("{mb:.0}"), "mb") } else { (format!("{:.1}", mb / 1024.0), "gb") }
+    if mb < 1000.0 { (format!("{mb:.0}"), "mb") } else { (format!("{:.1}", mb / 1024.0).replace('.', point), "gb") }
 }
 pub fn made(w: &Words) -> Made {
     let l = load();
@@ -37,7 +37,7 @@ pub fn made(w: &Words) -> Made {
     Made { rows, ..Made::default() }
 }
 fn item(t: &Task, several: bool, w: &Words) -> Value {
-    let (n, unit) = size(t.memory);
+    let (n, unit) = size(t.memory, &w.say("point"));
     let says = if t.stuck { w.say("stuck") } else { w.fill("uses", &[&t.cpu.to_string(), &w.fill(unit, &[&n])]) };
     let more: Vec<Value> = t
         .windows
