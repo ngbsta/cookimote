@@ -114,7 +114,7 @@ fn own(html: String, css: &[String], js: &[String], start: String, part: &str, t
 /// The main window.
 pub fn pc() -> Arc<Page> {
     kept("window", |t| {
-        let css = [web!("base.css"), web!("window/window.css"), web!("theme.css")];
+        let css = [web!("base.css"), web!("own/own.css"), web!("window/window.css"), web!("theme.css")];
         let js = [vec![web!("shared.js"), web!("words.js"), web!("store.js"), web!("theme.js")], core(), vec![web!("window/add.js"), web!("window/devices.js"), web!("window/files.js"), web!("window/settings.js")]].concat();
         own(web!("window/window.html"), &css, &js, web!("window/window.js"), "window", t)
     })

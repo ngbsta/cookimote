@@ -9,13 +9,6 @@ html.plain #say h1{font-weight:700;line-height:1.1;letter-spacing:0}
 html.plain #pc #head{animation:none}
 html.plain #pc.on:not(.asks,.adds,.added) #head::before{content:"";display:inline-block;width:11px;height:11px;margin:0 13px 4px 0;border-radius:50%;background:var(--grn)}
 @media (max-height:493px){html.plain #top{--h:29px}}
-html.plain :is(.btn,.lk):hover{background:#484848}
-html.plain :is(.btn,.lk):active{background:var(--down)}
-html.plain :is(.btn,.lk).main{background:var(--milk);color:var(--ink)}
-html.plain :is(.btn,.lk).main:hover{background:#fff}
-html.plain .btn.ghost{background:none}
-html.plain .lk.sure{background:var(--warn-bg);color:#ffd2ca}
-html.plain :is(.lk.sq,.lk.all):not(:hover,[aria-expanded=true],.sure){background:none}
 html.plain #alert{color:#ffd2ca}
 html.plain #alert .btn{background:#6d4640}
 html.plain #alert.calm{background:var(--key);color:var(--milk)}
@@ -32,13 +25,6 @@ html.plain :is(#dig,#dig6 b){font-variant-numeric:tabular-nums}
 html.plain #land{border-top:1px solid var(--line)}
 html.plain .r{color:var(--milk)}
 html.plain .r .lk .i{color:var(--dim)}
-html.plain .sw .ck,html.plain .sw.on .ck{width:24px;height:24px}
-html.plain .sw{width:50px;height:29px}
-html.plain .sw.on .ck{transform:translateX(21px)}
-html.plain .pop{background:var(--key);box-shadow:0 10px 30px #0006}
-html.plain .pop button:is(:hover,:focus-visible){background:#4a4a4a}
-html.plain .pop button[aria-checked=true]{background:var(--down);color:var(--milk)}
-html.plain .pop button.sure{background:var(--warn-bg);color:#ffd2ca}
 html.plain #skins .i{color:var(--yel)}
 html.plain .dn input{font-weight:600}
 html.plain .dev.goes .dn span{color:var(--yel)}

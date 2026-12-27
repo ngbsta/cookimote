@@ -74,9 +74,10 @@ impl Theme {
     fn file(&self, name: &str) -> Option<&[u8]> {
         self.files.iter().find(|f| f.0 == name).map(|f| f.1.as_ref())
     }
-    /// The files for one of the two pages ("phone" or "window"): those that theme.json lists, else the usual ones that are there.
+    /// The files for one of the pages ("phone", or one in a window of our own): those that theme.json lists, else the usual ones that are there.
     fn text(&self, part: &str, end: &str) -> String {
-        let usual = json!(["both.css", format!("{part}.css"), format!("{part}.js")]);
+        let own = if part == "phone" { "" } else { "own.css" };
+        let usual = json!(["both.css", own, format!("{part}.css"), format!("{part}.js")]);
         let l = Some(&self.about[part]).filter(|l| l.is_array()).unwrap_or(&usual).clone();
         let l: Vec<&str> = l.as_array().into_iter().flatten().filter_map(Value::as_str).filter(|n| n.ends_with(end)).filter_map(|n| std::str::from_utf8(self.file(n)?).ok()).collect();
         l.join("\n")

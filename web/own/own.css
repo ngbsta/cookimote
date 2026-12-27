@@ -1,0 +1,25 @@
+/* ---- what every window of ours has: buttons, switches and what opens above the page ---- */
+.btn{min-height:40px;padding:0 16px;border-radius:13px;font-size:15px;white-space:nowrap}
+.btn:not(.ghost,.main):hover{background:var(--press)}
+.btn.ghost:hover{color:var(--milk)}
+/* a small button. main: what one probably came for. sure: it asks once more */
+.lk{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:none;height:33px;padding:0 13px;border-radius:11px;background:var(--key);color:var(--milk);font-size:14px;font-weight:600;white-space:nowrap}
+.lk:hover{background:var(--big)}
+.lk.main{padding:0 16px;background:var(--milk-big);color:var(--ink)}
+.lk.main:hover{background:#fff}
+.lk.sure{background:var(--warn-bg);color:#f8d3da}
+.lk.sq{width:36px;padding:0;background:none;color:var(--moon)}
+.lk.sq:is(:hover,[aria-expanded=true]){background:var(--key);color:var(--milk)}
+.lk.all{display:flex;height:29px;margin:9px 0 6px -12px;padding:0 12px;background:none;color:var(--far);font-size:13.5px;font-weight:500}
+.lk.all:hover{background:var(--key);color:var(--milk)}
+.lk.all.sure{background:var(--warn-bg);color:#f8d3da}
+/* what the three dots open, and the list of themes */
+.pop{position:absolute;right:0;top:46px;z-index:5;display:grid;gap:3px;padding:7px;border-radius:17px;background:var(--big);box-shadow:0 10px 34px #050a20b0}
+.pop.up{top:auto;bottom:46px}
+.pop button{display:flex;align-items:center;gap:12px;height:36px;padding:0 15px 0 12px;border-radius:11px;font-size:14.5px;font-weight:600;text-align:left;white-space:nowrap}
+.pop button:is(:hover,:focus-visible){background:var(--press);outline:0}
+.pop button[aria-checked=true]{background:var(--milk-big);color:var(--ink)}
+.pop button.sure{background:var(--warn-bg);color:#f8d3da}
+.sw{width:50px;height:29px;border-radius:15px}
+.sw::before,.sw .ck{top:2.5px;left:2.5px;width:24px;height:24px}
+.sw.on::before,.sw.on .ck{transform:translateX(21px)}

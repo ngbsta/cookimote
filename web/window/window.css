@@ -16,9 +16,6 @@
 #sub .who span{flex:none}
 #sub .who.by{display:block;white-space:normal}
 #acts,#answer{display:flex;gap:10px;margin-top:calc(20px*var(--k))}
-.btn{min-height:40px;padding:0 16px;border-radius:13px;font-size:15px;white-space:nowrap}
-.btn:not(.ghost,.main):hover{background:var(--press)}
-.btn.ghost:hover{color:var(--milk)}
 #pc.asks #top{--h:30px}
 #pc.asks #top:has(h1.long){--h:23px}
 #pc.asks #say h1{line-height:1.15;overflow-wrap:anywhere}
@@ -77,14 +74,6 @@
 #tabs [aria-selected=true]::after{content:"";position:absolute;left:50%;bottom:3px;width:24px;height:3px;margin-left:-12px;border-radius:2px;background:var(--milk)}
 #pc:not(.tab-devs) #devs,#pc:not(.tab-files) :is(#files,#inbox),#pc:not(.tab-set) #set,#pc.langs #set,#pc:not(.langs) :is(#langs,#langx),#pc:not(.whom) #tod,#pc.whom #tabs{display:none}
 #pc.whom #land{grid-template-rows:minmax(0,1fr)}
-/* a small button. main: what one probably came for. sure: it asks once more */
-.lk{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:none;height:33px;padding:0 13px;border-radius:11px;background:var(--key);color:var(--milk);font-size:14px;font-weight:600;white-space:nowrap}
-.lk:hover{background:var(--big)}
-.lk.main{padding:0 16px;background:var(--milk-big);color:var(--ink)}
-.lk.main:hover{background:#fff}
-.lk.sure{background:var(--warn-bg);color:#f8d3da}
-.lk.sq{width:36px;padding:0;background:none;color:var(--moon)}
-.lk.sq:is(:hover,[aria-expanded=true]){background:var(--key);color:var(--milk)}
 
 /* ---- a list, of devices or of files ---- */
 .dl{margin-right:-14px;padding:0 14px 14px 0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--press) transparent;-webkit-mask-image:linear-gradient(#000 88%,transparent);mask-image:linear-gradient(#000 88%,transparent)}
@@ -107,25 +96,12 @@ button.dev:hover .dk{background:var(--big);color:var(--milk)}
 button.dev:focus-visible{outline-offset:-2px;border-radius:12px}
 .none{max-width:460px;padding:24px 0;color:var(--moon);text-wrap:balance}
 .late{padding:3px 0 9px;color:#f8d3da;font-size:14px;line-height:1.35;text-wrap:pretty}
-.lk.all{display:flex;height:29px;margin:9px 0 6px -12px;padding:0 12px;background:none;color:var(--far);font-size:13.5px;font-weight:500}
-.lk.all:hover{background:var(--key);color:var(--milk)}
-.lk.all.sure{background:var(--warn-bg);color:#f8d3da}
-/* what the three dots open, and the list of themes */
-.pop{position:absolute;right:0;top:46px;z-index:5;display:grid;gap:3px;padding:7px;border-radius:17px;background:var(--big);box-shadow:0 10px 34px #050a20b0}
-.pop.up{top:auto;bottom:46px}
-.pop button{display:flex;align-items:center;gap:12px;height:36px;padding:0 15px 0 12px;border-radius:11px;font-size:14.5px;font-weight:600;text-align:left;white-space:nowrap}
-.pop button:is(:hover,:focus-visible){background:var(--press);outline:0}
-.pop button[aria-checked=true]{background:var(--milk-big);color:var(--ink)}
-.pop button.sure{background:var(--warn-bg);color:#f8d3da}
 
 /* ---- the settings, and beside them what has happened ---- */
 #set{display:grid;grid-template:minmax(0,1fr)/330px minmax(0,1fr);gap:36px;min-height:0}
 .r{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;height:52px;border-top:1px solid var(--hair);color:var(--moon);font-size:15.5px}
 .r>span{min-width:0;line-height:1.2}
 .r .lk{padding-right:9px}
-.sw{width:50px;height:29px;border-radius:15px}
-.sw::before,.sw .ck{top:2.5px;left:2.5px;width:24px;height:24px}
-.sw.on::before,.sw.on .ck{transform:translateX(21px)}
 #skins{top:auto;bottom:46px;min-width:216px;max-height:236px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--moon) transparent}
 #skins button{height:46px;padding:0 12px 0 6px}
 #skins button>i{width:52px;height:34px;border-radius:8px}

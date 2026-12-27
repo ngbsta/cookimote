@@ -12,10 +12,6 @@ html.pixel #pc :is(#sub,#sub *,.how span,#addw.calm,#dig6){color:#e9dffb;text-sh
 html.pixel #pc .how b{color:var(--milk);text-shadow:1px 1px 0 #120a28,0 1px 0 #120a28}
 html.pixel .how{margin-top:calc(9px*var(--k))}
 html.pixel #top.tight .how b{display:none}      /* the letters here have one size only, so there is one line less */
-html.pixel .btn{padding:0 16px;min-height:42px}
-html.pixel .btn:not(.ghost,.main):hover{--fc:#5a40a8}
-html.pixel body .btn.ghost{--fc:#2f1f63;--hi:#5a42a4;--lo:#1d1242;color:#dccff8}
-html.pixel body .btn.ghost:hover{color:var(--milk)}
 html.pixel #alert{border-radius:0;color:#ffe3e8;background:linear-gradient(#5a1c3c 0 0) var(--u) var(--u)/calc(100% - var(--u2)) calc(100% - var(--u2)) no-repeat,linear-gradient(#e2566f 0 0) var(--u) 0/calc(100% - var(--u2)) 100% no-repeat,linear-gradient(#e2566f 0 0) 0 var(--u)/100% calc(100% - var(--u2)) no-repeat}
 html.pixel #alert.calm{background:linear-gradient(#2a1a50 0 0) var(--u) var(--u)/calc(100% - var(--u2)) calc(100% - var(--u2)) no-repeat,linear-gradient(#ffc35f 0 0) var(--u) 0/calc(100% - var(--u2)) 100% no-repeat,linear-gradient(#ffc35f 0 0) 0 var(--u)/100% calc(100% - var(--u2)) no-repeat}
 html.pixel #alert .btn{min-height:36px}
@@ -42,22 +38,6 @@ html.pixel #pc #tabs [role=tab]{font:400 var(--f2)/28px "Jersey 15","Jersey 10",
 html.pixel #pc #tabs [role=tab]:hover{color:var(--milk)}
 html.pixel #pc #tabs [aria-selected=true]{color:#ffe08a}
 html.pixel #tabs [aria-selected=true]::after{height:var(--u2);border-radius:0;background:#ffc35f}
-html.pixel body .lk{--fc:#4a3390;--hi:#7d60d4;--lo:#2d1d63;--ol:#0f0822;border-radius:0;height:34px;background:linear-gradient(var(--hi) 0 0) left var(--u2) top var(--u)/calc(100% - var(--u4)) var(--u),linear-gradient(var(--lo) 0 0) left var(--u2) bottom var(--u)/calc(100% - var(--u4)) var(--u),linear-gradient(var(--fc) 0 0) left var(--u) top var(--u)/calc(100% - var(--u2)) calc(100% - var(--u2)),linear-gradient(var(--ol) 0 0) left var(--u) top 0/calc(100% - var(--u2)) 100%,linear-gradient(var(--ol) 0 0) left 0 top var(--u)/100% calc(100% - var(--u2));background-repeat:no-repeat}
-html.pixel body .lk:hover{--fc:#5a40a8}
-html.pixel body .lk.main{--fc:#ffc35f;--hi:#ffeab8;--lo:#c9793a;color:#120a28}
-html.pixel body .lk.main:hover{--fc:#ffd184}
-html.pixel body .lk.sure{--fc:#e2566f;--hi:#ff9fae;--lo:#96284d;color:#fff}
-html.pixel body :is(.lk.sq,.lk.all):not(.sure){background:none;color:var(--moon)}
-html.pixel body :is(.lk.sq,.lk.all):not(.sure):is(:hover,[aria-expanded=true]){background:#33215f;color:var(--milk)}
-html.pixel .sw{width:58px;height:34px}
-html.pixel .sw .ck{top:1px;left:1px;width:28px;height:28px}
-html.pixel .sw::before{top:6px;left:6px;width:22px;height:22px}
-html.pixel .sw.on .ck{transform:translateX(24px)}
-html.pixel .pop{border-radius:0;box-shadow:none;background:linear-gradient(#2a1a50 0 0) var(--u) var(--u)/calc(100% - var(--u2)) calc(100% - var(--u2)) no-repeat,linear-gradient(#7d60d4 0 0) var(--u) 0/calc(100% - var(--u2)) 100% no-repeat,linear-gradient(#7d60d4 0 0) 0 var(--u)/100% calc(100% - var(--u2)) no-repeat}
-html.pixel .pop button{border-radius:0}
-html.pixel .pop button:is(:hover,:focus-visible){background:#4a3390}
-html.pixel .pop button[aria-checked=true]{background:#ffc35f;color:#1d1140}
-html.pixel .pop button.sure{background:#e2566f;color:#fff}
 html.pixel #skins i{border-radius:0}
 html.pixel .dl,html.pixel :is(#log,#skins){scrollbar-color:#7d60d4 transparent}
 html.pixel .dev .dk{border-radius:0;background:linear-gradient(#2f1f63 0 0) 50%/calc(100% - var(--u2)) 100% no-repeat,linear-gradient(#2f1f63 0 0) 50%/100% calc(100% - var(--u2)) no-repeat;color:var(--moon)}
