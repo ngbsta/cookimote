@@ -81,9 +81,12 @@ struct Pc {
     slide: Option<Slide>,
     /// Programs that can be started by the name of their file.
     paths: Vec<String>,
+    /// Whether games can be shown a pad, and how many there were.
+    xbox: bool,
+    pads: usize,
 }
 
-static PC: Mutex<Pc> = Mutex::new(Pc { log: Vec::new(), t0: None, x: 960.0, y: 540.0, text: String::new(), rest: String::new(), bar: Vec::new(), all: false, down: Vec::new(), places: Vec::new(), shows: Vec::new(), at: None, apps: Vec::new(), wins: Vec::new(), shut: "", web: false, boot: "", vol: (40, false, String::new()), mons: Vec::new(), auto: false, wall: String::new(), touch_error: 0, held: Vec::new(), fingers: Vec::new(), tired: false, nets: Vec::new(), card: None, clip: ("", Vec::new(), false), tip: String::new(), locked: Vec::new(), cloud: Vec::new(), picks: Vec::new(), row: false, seen: false, keyboard: String::new(), locks: (false, true), programs: Vec::new(), loads: 0, light: Vec::new(), way: "", modern: false, slide: None, paths: Vec::new() });
+static PC: Mutex<Pc> = Mutex::new(Pc { log: Vec::new(), t0: None, x: 960.0, y: 540.0, text: String::new(), rest: String::new(), bar: Vec::new(), all: false, down: Vec::new(), places: Vec::new(), shows: Vec::new(), at: None, apps: Vec::new(), wins: Vec::new(), shut: "", web: false, boot: "", vol: (40, false, String::new()), mons: Vec::new(), auto: false, wall: String::new(), touch_error: 0, held: Vec::new(), fingers: Vec::new(), tired: false, nets: Vec::new(), card: None, clip: ("", Vec::new(), false), tip: String::new(), locked: Vec::new(), cloud: Vec::new(), picks: Vec::new(), row: false, seen: false, keyboard: String::new(), locks: (false, true), programs: Vec::new(), loads: 0, light: Vec::new(), way: "", modern: false, slide: None, paths: Vec::new(), xbox: true, pads: 0 });
 
 impl Pc {
     fn note(&mut self, v: Value) {
@@ -495,6 +498,32 @@ pub fn move_to(x: i32, y: i32) {
     (p.x, p.y) = (x as f64, y as f64);
     p.note(json!({"at": [x, y]}));
 }
+pub fn nudge(x: f64, y: f64) {
+    PC.get().note(json!({"nudge": [x, y]}));
+}
+/// A pad that only writes down what it is told.
+pub struct Pad(usize);
+impl Pad {
+    pub fn new() -> Option<Pad> {
+        let mut p = PC.get();
+        p.pads += 1;
+        let n = p.pads;
+        p.note(json!({"newpad": n}));
+        p.xbox.then_some(Pad(n))
+    }
+    pub fn set(&self, s: &crate::geom::PadState) {
+        PC.get().note(json!({"pad": [self.0, s.buttons, s.lx, s.ly, s.rx, s.ry]}));
+    }
+}
+impl Drop for Pad {
+    fn drop(&mut self) {
+        PC.get().note(json!({"padgone": self.0}));
+    }
+}
+pub fn pads() -> Option<bool> {
+    Some(PC.get().xbox)
+}
+pub fn try_pads() {}
 pub fn wheel(y: i32, x: i32) {
     PC.get().note(json!({"wheel": [y, x]}));
 }
@@ -745,6 +774,7 @@ pub fn test(path: &str, q: &Request) -> String {
                 "wins" => p.wins = x.as_array().into_iter().flatten().map(|w| (w[0].as_u64().unwrap_or(0), w[1].as_str().unwrap_or("").into(), w[2].as_str().unwrap_or("").into(), w[3].as_str().unwrap_or("").into())).collect(),
                 "web" => p.web = x == true,
                 "nets" => p.nets = x.as_array().into_iter().flatten().map(|n| (n[0].as_str().unwrap_or("").into(), n[1].as_str().unwrap_or("").into())).collect(),
+                "xbox" => p.xbox = x == true,
                 "paths" => p.paths = x.as_array().into_iter().flatten().filter_map(|s| Some(s.as_str()?.to_string())).collect(),
                 "programs" => p.programs = x.as_array().into_iter().flatten().filter_map(|s| Some(s.as_str()?.to_string())).collect(),
                 "light" => p.light = x.as_array().into_iter().flatten().map(|l| l.as_u64().unwrap_or(0) as u8).collect(),

@@ -293,6 +293,7 @@ impl Session {
             plat::button(b, false);
         }
         self.release_keys();
+        crate::gamepad::dropped(self);
         touch().release(self.id);
     }
     fn release_keys(&self) {
@@ -442,6 +443,7 @@ impl Session {
                     self.barred(Aim::Keys);
                 }
             }
+            'G' if !self.is_pc() => crate::gamepad::state(self, a),
             'B' if !self.is_pc() => boards::press(self, a),
             'K' => {
                 let mut l = a.split(',');
@@ -567,6 +569,9 @@ impl Session {
             "view" => stream::configure(self, v),
             // They are there for hands that hold a phone. Another PC has the mouse and the keys of this one, and nothing here that could tell it what is on the disk.
             "boards" | "own" | "board" | "menu" if self.is_pc() => {}
+            // The phone as a gamepad: what its buttons press.
+            "pad" if self.is_pc() => {}
+            "pad" => crate::gamepad::speak(self, v),
             // The remotes: which there are, in its language; the one it shows now; the menu is open or not.
             "boards" => self.board.speak(self, text("lang")),
             // One that somebody makes, changes or throws away.

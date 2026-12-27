@@ -189,7 +189,7 @@ pub fn main() {
         let _ = sys::allow_phones();
         return;
     }
-    if shell::helper(&args) || toast::helper(&args) {
+    if shell::helper(&args) || toast::helper(&args) || super::pad::helper(&args) {
         return;
     }
     let quiet = args.iter().any(|a| a == "--tray");
@@ -231,6 +231,7 @@ pub fn main() {
         for s in app().phones() {
             s.release();
         }
+        crate::gamepad::over();
         crate::files::give_up();
         tray(NIM_DELETE, None);
     }

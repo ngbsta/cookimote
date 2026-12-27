@@ -250,6 +250,7 @@ document.addEventListener('touchstart', () => {}, { passive: true });   // witho
 
 /* ---- Android: the Back button closes what lies on top, one after the other, and leaves only when it is pressed twice ---- */
 function backOut() {
+  if (pads.backs()) return true;
   if (app.classList.contains('sheet')) chosen(); else if (typing()) closeType(); else if (S.view === 'board') boardUp() || closeBoard(); else if (S.view === 'scr' && live) go('pad'); else return false;
   return true;
 }

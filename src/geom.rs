@@ -116,6 +116,16 @@ pub struct Slide {
     pub note: String,
 }
 
+/// A gamepad as it is right now. A bit for each button, in the order of gamepad::BUTTONS. The sticks go from -1 to 1, right and down.
+#[derive(Clone, Copy, Default, PartialEq, Debug)]
+pub struct PadState {
+    pub buttons: u16,
+    pub lx: f64,
+    pub ly: f64,
+    pub rx: f64,
+    pub ry: f64,
+}
+
 /// Where something that a phone does ends up.
 #[derive(Clone, Copy, Debug)]
 #[cfg_attr(not(windows), allow(dead_code))]

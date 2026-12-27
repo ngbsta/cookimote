@@ -14,6 +14,7 @@ mod desk;
 mod devices;
 mod events;
 mod files;
+mod gamepad;
 mod geom;
 mod hear;
 mod jpeg;

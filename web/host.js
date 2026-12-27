@@ -178,6 +178,13 @@ const host = (() => {
       const clear = () => setTimeout(() => { if (document.fullscreenElement) cover = false; }, 3000); addEventListener('focus', clear); addEventListener('blur', () => { if (file()) wish = cover = true; });
       document.addEventListener('visibilitychange', () => { if (!document.hidden) return clear(); cover = true; if (file()) wish = true; });
     },
+    /* Turns the page sideways and keeps it like that, also on a phone that is not to turn by itself. Only Android lets a page do that, and only while it has the whole screen. */
+    async sideways(yes) {
+      const o = screen.orientation; if (!droid || !o || !o.lock) return;
+      if (!yes) { try { o.unlock(); } catch (e) {} if (home && document.fullscreenElement) document.exitFullscreen().catch(() => {}); return; }
+      const lock = () => o.lock('landscape').then(() => true, () => false); if (await lock() || document.fullscreenElement) return;
+      try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await lock(); } catch (e) {}
+    },
     /* How much of the page a keyboard leaves free, if the browser says `h`. While the page has the whole screen Chrome on Android gets that wrong: it takes the phone's own bar at
        the bottom off the height of the keyboard, although the page reaches below that bar, and before version 159 it says nothing of the strip for passwords and cards that it lays
        over the keyboard for every field with a single line. At times it makes the page itself shorter by one of them, and then that part is accounted for.
