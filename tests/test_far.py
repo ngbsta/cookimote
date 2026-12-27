@@ -2,11 +2,12 @@
 There is no other PC here, everything is made up in the page. Two PCs that really are connected are in test_session.py."""
 from common import *
 import re, sys
+FONT = f"html.plain body{{font-family:'{os.environ['COOKIMOTE_FONT']}'!important}}" if 'COOKIMOTE_FONT' in os.environ else ''      # see test_window.py
 AUDIT = open(os.path.join(HERE, 'audit.js')).read()
 ALL = sorted(f[:-5] for f in os.listdir(os.path.join(ROOT, 'web', 'lang'))); LANGS = [a for a in sys.argv[1:] if a in ALL] or ALL
 OUT = next((a for a in sys.argv[1:] if os.path.isdir(a)), None); ONLY = next((a for a in sys.argv[1:] if a not in ALL and not os.path.isdir(a)), '')
 SIZES = [(1120, 674), (700, 440), (484, 310)]; WHOLE = (1920, 1080)
-LONG, SHORT = 'DESKTOP-7K2QF9L-Werkstatt', 'Dizüstü'
+LONG, SHORT = 'DESKTOP-7K2QF9L-Werkstatt Nord', 'Dizüstü'      # a name has 30 letters at most
 BASE = '''(o => {
   const M = (w, h, name) => ({ w, h, name, main: false });
   if (!window.first_) { window.first_ = true; send = () => {}; tryAgain = connect = () => {}; const c = $$('canvas', $('plane'))[0]; c.style.background = 'linear-gradient(160deg,#7fb6c4,#2f6f86 45%,#d7c19a 46%,#8f7a55)'; }
@@ -38,6 +39,8 @@ STATES = {
     **{f'not there {k}': off(k, True, **({'who': LONG} if k in ('here', 'same') else {})) for k in ('away', 'net', 'hub', 'busy', 'direct', 'oldPc', 'oldPhone', 'here', 'same')}, 'a long name, asleep': dict(off('sleep'), name=LONG),
 }
 IN_WHOLE = {'whole, the first time': dict(whole=1, tip=1), 'whole': dict(whole=1), 'whole, with the bar': dict(whole=1, peeks=1, mons=2, name=LONG), 'whole, with options': dict(whole=1, peeks=1, mons=2, menu=1), 'whole, it looks for it': dict(whole=1, off=['wait', '']), 'whole, an administrator': dict(whole=1, note=1)}
+# However long the name of a PC is and however many monitors it has, the button that closes the window stays in it.
+GONE = "(b => b.width && (b.right > innerWidth + 1 || b.left < 0) ? ['the button that closes it is outside'] : [])($('bye').getBoundingClientRect())"
 TINY = """[...document.querySelectorAll('#far *')].filter(e => e.checkVisibility() && [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()) && parseFloat(getComputedStyle(e).fontSize) < 11.9)
   .map(e => 'letters too small: ' + (e.id || e.className || e.tagName) + ' ' + getComputedStyle(e).fontSize)"""
 def main():
@@ -48,14 +51,14 @@ def main():
             for (w, h), states in [*[(z, STATES) for z in SIZES], (WHOLE, IN_WHOLE)]:
                 g = b.new_page(viewport=dict(width=w, height=h), device_scale_factor=1); er = []; g.on('pageerror', lambda e: er.append(str(e)))
                 g.goto(s.base + '/far?t=' + s.info['pc'] + '&far=nobody'); g.wait_for_timeout(500); g.evaluate(AUDIT)
-                g.add_style_tag(content='*,*::before,*::after{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important}#tip{animation:none!important}')
+                g.add_style_tag(content='*,*::before,*::after{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important}#tip{animation:none!important}' + FONT)
                 for lang in LANGS:
                     g.evaluate("l => { LANG = l; document.documentElement.lang = l; paint(); }", lang)
                     for name, o in states.items():
                         if ONLY not in name: continue
                         try: g.evaluate(BASE, o)
                         except Exception as x: c(f'{w}×{h} {lang} {name}', False, str(x)[:300]); continue
-                        g.wait_for_timeout(50); r = [x for x in g.evaluate('audit(null)') if not re.match(r'too small: button "\d" (30|26)×27', x)] + g.evaluate(TINY); c.ok += not r; c.bad += bool(r)
+                        g.wait_for_timeout(50); r = [x for x in g.evaluate('audit(null)') if not re.match(r'too small: button "\d" (30|26)×27', x)] + g.evaluate(TINY) + g.evaluate(GONE); c.ok += not r; c.bad += bool(r)
                         for x in r: seen.setdefault(x, []).append(f'{w}×{h} {lang} {name}')
                         if OUT: g.screenshot(path=f'{OUT}/{w}-{lang}-{name.replace(",", "").replace(" ", "-")}.png')
                 c(f'{w}×{h}: no errors in the page', not er, er[:3]); g.close()

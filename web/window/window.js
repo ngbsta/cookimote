@@ -13,7 +13,7 @@ function render() {
   LANG = st.lang;
   document.documentElement.lang = LANG;
   paint();
-  change(st.skin, () => skinSay('state', st));
+  change(st.skin, () => { skinSay('state', st); fitted = ''; fit(); });      // another theme has other letters
   const now = st.phones.length;
   if (now > had) adding.done();       // somebody has just connected: that is what they came for
   had = now;

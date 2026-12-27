@@ -10,6 +10,8 @@ ONLY = next((a for a in sys.argv[1:] if a not in ALL and not os.path.isdir(a)), 
 SIZES = [(720, 585), (720, 540), (720, 470), (660, 440)]
 # The page keeps its socket to itself. The tests want to cut it off, so that nothing the PC says gets in the way of what they show.
 HOLD = "(W=>{window.WebSocket=function(...a){return window.ws=new W(...a)}})(WebSocket)"
+# Plain writes in whatever letters a PC has. COOKIMOTE_FONT puts others in their place, "DejaVu Sans" for example is wider than those of Windows.
+FONT = f"html.plain body{{font-family:'{os.environ['COOKIMOTE_FONT']}'!important}}" if 'COOKIMOTE_FONT' in os.environ else ''
 # Names as people give them, some of them too long for any place.
 SOFA, LIVING, GRAN, DEPOT = 'Wohnzimmer-iPad der Kinder', '居間のタブレットとキーボード', 'Büyükannemin telefonu 👵🏻', 'DESKTOP-7K2QF9L-Werkstatt'
 FILE = 'Projektunterlagen_final_v7_wirklich_final_(2)_überarbeitet.docx'
@@ -136,7 +138,7 @@ def main():
                 g.wait_for_timeout(700)
                 if h == 585: code(g, s, c); clicks(g, c)
                 g.evaluate(HOOKS); g.evaluate(AUDIT)
-                g.add_style_tag(content='*,*::before,*::after{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important;caret-color:transparent!important}')
+                g.add_style_tag(content='*,*::before,*::after{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important;caret-color:transparent!important}' + FONT)
                 g.evaluate("window.first_=JSON.stringify(st);0")
                 for lang in LANGS:
                     for name, o in STATES.items():

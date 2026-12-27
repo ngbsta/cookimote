@@ -1,7 +1,7 @@
 /* ---- the window with the screen of another PC ----
    A bar, and below it nothing but that screen. With the whole screen the bar hides above the edge. What the window carries as its names:
    full: it covers this whole screen. peeks: then the bar is there for now. dim: the picture is an old one. */
-#far{position:absolute;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:clip;background:#000;cursor:default}
+#far{position:absolute;inset:0;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr);overflow:clip;background:#000;cursor:default}
 
 /* ---- the bar. It is the title of the window as well: --rim is what the frame around the page keeps for itself above it ---- */
 #bar{position:relative;z-index:6;display:flex;align-items:center;gap:6px;height:calc(44px - var(--rim,0px));padding-left:13px;background:var(--bar);font-size:15px;app-region:drag}
@@ -19,10 +19,10 @@
 .seg :is([aria-pressed=true],[aria-checked=true]){background:var(--milk-big);color:var(--ink)}
 /* what is behind "Options" */
 #more{position:relative;flex:none}
-#menu{top:40px;right:-60px;gap:6px;min-width:244px;padding:12px}
+#menu{top:40px;right:-60px;gap:6px;width:max-content;min-width:244px;padding:12px}
 #menu p{padding-left:3px;color:var(--moon);font-size:14px}
 #menu .seg{margin-bottom:5px}
-#menu .seg button{flex:1;display:block;height:31px;padding:0 6px;border-radius:9px;font-size:14px;text-align:center}
+#menu .seg button{flex:1 0 auto;display:block;height:31px;padding:0 9px;border-radius:9px;font-size:14px;text-align:center}
 #menu .seg button[aria-checked=true]{background:var(--milk-big);color:var(--ink)}
 #menu .seg button:not([aria-checked=true]){background:none}
 #menu .btn{display:grid;height:38px;min-height:0;padding:0 14px;border-radius:11px;background:var(--press);font-size:14.5px;text-align:center}

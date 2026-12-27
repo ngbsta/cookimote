@@ -71,5 +71,5 @@ html.oven #dropz b{font:700 24px/1.2 Corben,Georgia,serif;color:#fdf0d2}
 html.oven #land :focus-visible:not(input){outline-color:#1f6d66}
 @media (max-height:565px){html.oven #digits{inset:32px 0}}
 @media (max-height:493px){html.oven #top{--h:25px;--qr:122px;padding-bottom:22px}html.oven #pc.told #top{--qr:86px}html.oven #digits{inset:22px 0}}
-@media (max-height:455px){html.oven #top{--qr:114px;padding-bottom:17px}html.oven #pc.told #top{--qr:80px}}
+@media (max-height:455px){html.oven #top{--qr:114px;padding-top:9px;padding-bottom:17px}html.oven #pc.told #top{--qr:80px}}
 @media (max-width:719px){html.oven #show .ov-door{left:-18px}}      /* what a narrow window has to say needs the room next to the door */
