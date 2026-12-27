@@ -239,7 +239,7 @@ pub fn thumb(p: &Path) -> Option<(&'static str, Vec<u8>)> {
         let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
         let f: IShellItemImageFactory = SHCreateItemFromParsingName(&HSTRING::from(p.as_os_str()), None).ok()?;
         let b = f.GetImage(SIZE { cx: 160, cy: 160 }, SIIGBF_THUMBNAILONLY).ok()?;
-        let r = super::clip::encode(b).ok();
+        let r = super::clip::encode(b, false).ok();
         let _ = DeleteObject(b.into());
         r.map(|p| ("image/png", p))
     }

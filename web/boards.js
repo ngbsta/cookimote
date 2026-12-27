@@ -13,7 +13,7 @@ function openBoard(id) {
 }
 function closeBoard() { S.board = ''; boards.open(''); if (S.view === 'board') go(S.back || 'pad'); drawKey(); drawMenu(); save(); }
 /* What a button opens here. */
-const OPENS = { outs: () => askOuts(), wins: () => askWins() };
+const OPENS = { outs: () => askOuts() };
 const opens = k => { if (OPENS[k]) OPENS[k](); else openBoard(k); };
 
 let boardWas = '';
@@ -21,11 +21,54 @@ function drawBoard() {
   const v = boards.said, b = boards.find(S.board), e = $('board'); if (!v || !b) { boardWas = e.textContent = ''; $('bto').textContent = b ? b.text : ''; $('bsay').textContent = ''; return; }
   // On top stands where the buttons go: what the remote is called is said by the button of the menu. A layout without that button says both.
   const to = v.to || v.head, many = v.all.length > 1; $('bto').innerHTML = `<b>${esc(LAY ? b.text : to)}</b>${many ? icon('drop', 15) : ''}`; $('bto').disabled = !many; $('bsay').textContent = LAY ? v.to : '';
-  const is = boardHtml(v); if (is === boardWas) return; const same = boardWas && e.dataset.of === v.id, y = e.scrollTop; boardWas = is; e.dataset.of = v.id; e.innerHTML = is; bindBoard(e, v); e.scrollTop = same ? y : 0;
+  const is = boardHtml(v); if (is === boardWas) return liven(e); const typed = $$('[data-find]', e)[0], find = same_(e, v) && typed ? typed.value : ''; const same = boardWas && e.dataset.of === v.id, y = e.scrollTop; boardWas = is; e.dataset.of = v.id; e.innerHTML = is; liven(e); bindBoard(e, v); if (find) { const f = $$('[data-find]', e)[0]; f.value = find; f.oninput(); } e.scrollTop = same ? y : 0;
+}
+const same_ = (e, v) => e.dataset.of === v.id;
+/* What has changed since the page was made. */
+function liven(e) {
+  $$('[data-l]', e).forEach(x => { const s = lively[x.dataset.l]; if (x.textContent !== s) x.textContent = s; });
+  $$('[data-m]', e).forEach(x => x.style.setProperty('--v', (lively[x.dataset.m].match(/\d+/) || [0])[0]));
+}
+/* The pictures of programs, each when it comes into sight. */
+const picSeen = new IntersectionObserver(l => l.forEach(({ isIntersecting: yes, target: x }) => {
+  if (!yes) return; picSeen.unobserve(x);
+  way.src(`/program?id=${x.dataset.pic}`).then(u => { const i = new Image(); i.alt = ''; i.onload = () => x.replaceChildren(i); i.src = u; }, () => {});
+}), { rootMargin: '200px' });
+function bindList(e, v) {
+  const row = v.rows.find(r => r.row === 'list'); if (!row) return;
+  $$('.b-item', e).forEach(x => {
+    const it = row.items.find(i => i.v === x.dataset.v); let k = 0;
+    if (it.more) { x.onclick = () => { buzz(); boards.item = boards.item === it.v ? '' : it.v; drawBoard(); }; return; }
+    x.onclick = () => { buzz(); act(boards.letter(it.id, it.v)); };
+    // Held for a while it says what else can be done with it.
+    if (row.keep) { const off = () => { if (k > 0) { clearTimeout(k); k = 0; } }; x.addEventListener('touchstart', () => { k = setTimeout(() => { k = -1; buzz(); }, 550); }, { passive: true }); x.addEventListener('touchend', v => { if (k !== -1) return; k = 0; v.preventDefault(); keepIt(it, row.keep); }); for (const w of ['touchmove', 'touchend', 'touchcancel']) x.addEventListener(w, off, { passive: true }); x.oncontextmenu = c => { c.preventDefault(); if (!('ontouchstart' in window)) keepIt(it, row.keep); }; }
+  });
+  $$('.b-more [data-b]', e).forEach(x => {
+    const b = row.items.flatMap(i => i.more || []).find(w => w.v === x.dataset.v).buttons.find(y => y.id === x.dataset.b), go = () => act(boards.letter(b.id, x.dataset.v));
+    if (b.hold) holdFor(x, b.hold, go); else x.onclick = () => { buzz(); go(); };
+  });
+  $$('[data-pic]', e).forEach(x => picSeen.observe(x));
+  const f = $$('[data-find]', e)[0], plain = s => s.toLocaleLowerCase(LANG).normalize('NFD').replace(/\p{M}/gu, '');
+  if (f) f.oninput = () => { const s = plain(f.value.trim()); let n = 0; $$('.b-item', e).forEach(x => { const is = plain(x.textContent).includes(s); x.hidden = !is; n += is; }); const l = $$('.b-list', e)[0]; l.classList.toggle('nobody', !n); };
+}
+function keepIt(it, says) { sheet(() => `<h2 class="fname">${esc(it.text)}</h2><button class="btn main wide" id="ok">${esc(says)}</button>`, () => { $('ok').onclick = () => { buzz(); act(boards.letter('fav', it.v)); chosen(); }; }, null, 'keep'); }
+/* Something that cannot be taken back: the finger has to stay on it. A short tap says why. */
+function holdFor(e, says, go) {
+  let k = 0; const off = () => { clearTimeout(k); if (k > 0) toast(says, true, 4000); k = 0; e.classList.remove('hold'); };
+  press(e, () => { buzz(); e.classList.add('hold'); k = setTimeout(() => { k = 0; e.classList.remove('hold'); buzz(); go(); }, 1100); }, off);
+}
+function bindSlides(e, v) {
+  $$('[data-s]', e).forEach(x => {
+    const r = v.rows.find(y => y.id === x.dataset.s), says = x.nextElementSibling; let now_ = r.v / 100, t = 0;
+    const tell = () => { t = 0; act(boards.letter(r.id, Math.round(now_ * 100))); };
+    // The monitor takes its time, so it hears of it now and then only, and of the last place in any case.
+    slider(x, () => now_, p => { now_ = p; says.textContent = pct(Math.round(p * 100)); if (!t) t = setTimeout(tell, 140); }, () => {});
+  });
 }
 function bindBoard(e, v) {
+  bindList(e, v); bindSlides(e, v);
   const still = e.scrollHeight <= e.clientHeight + 1, all = v.rows.flatMap(r => r.buttons || []);
-  $$('[data-b]', e).forEach(x => {
+  $$('.b-keys:not(.b-more *) [data-b]', e).forEach(x => {
     const b = all.find(a => a.id === x.dataset.b), go = () => act(boards.letter(b.id)); if (!b) return;
     if (b.opens) x.onclick = () => { buzz(); opens(b.opens); };
     else if (b.sure) twice(x, x.querySelector('span'), b.sure, go);
@@ -48,7 +91,13 @@ $('bto').onclick = () => {
   sheet(() => `<h2>${esc(t('sources'))}</h2>${v.all.map((n, i) => `<button class="pick" data-n="${i}">${esc(n)}${n === v.to ? icon('check', 22) : ''}</button>`).join('')}`, e => $$('.pick', e).forEach(x => { x.onclick = () => { buzz(); boards.choose(v.all[x.dataset.n]); chosen(); }; }), null, 'programs');
 };
 $('bx').onclick = () => { buzz(); closeBoard(); };
+on.started = v => { if (!v.ok) toast(t('startNo'), true); }; on.faved = v => toast(t(v.ok ? 'favIn' : 'favNo'), !v.ok);
 on.missed = v => toast(t('winNoFront'), true);
 /* The PC forgets what is open with every connection, and it does not look at its windows for somebody who looks elsewhere. */
 const boardNow = () => boards.see(boardSeen()), beginBoards = () => { boards.seen = boardSeen(); boards.menu = menuSeen(); boards.begin(LANG); };
 after('view', () => { boardNow(); drawKey(); }); after('state', boardNow); document.addEventListener('visibilitychange', boardNow);
+on.win = v => { if (!v.ok) toast(t(v.do === 'front' ? 'winNoFront' : 'winNo'), true); };
+/* The lock screen and the question for an administrator's permission belong to Windows alone. */
+on.shut = v => { if (v.v) toast(t(v.v === 'lock' ? 'lockT' : 'uacT') + '. ' + t(v.v === 'lock' ? 'lockB' : 'uacB'), true, 9000); };
+/* A window of an administrator: Windows drops whatever the phone sends there. */
+on.barred = () => toast(t('barred'), true, 9000, [t('winOther'), () => openBoard('tasks')]);

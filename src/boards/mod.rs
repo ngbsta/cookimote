@@ -1,8 +1,10 @@
 //! Remotes: buttons for one purpose, giving a talk for example. Each is a file of its own in remotes/ that says how it looks and what every button does in which program, see docs/remotes.md.
 //! The phone gets a description of it, in its own language, draws that, and says which button was pressed. What the button does is only known here.
 //! In the code a remote is a board, because `remote` is already the way from afar.
+mod made;
 mod press;
 mod seen;
+pub use made::icon;
 pub use press::press;
 #[cfg(test)]
 use press::does;
@@ -85,7 +87,7 @@ pub enum Does {
 #[serde(deny_unknown_fields)]
 pub struct Row {
     /// "keys": buttons side by side. "ring": four directions and what is in the middle. "field": something to type in. "title" and "text": words. "gap": room.
-    /// "part": something that the phone has itself. "made": what board.rs puts in its place for this PC.
+    /// "part": something that the phone has itself. "made": what only this PC knows, see made/.
     pub row: String,
     /// Only while the program is at it ("on"), or only while it is not ("off").
     #[serde(default, skip_serializing)]
@@ -156,6 +158,10 @@ struct Words(crate::lang::Part);
 impl Words {
     fn of(lang: &str) -> Words {
         Words(crate::lang::part("boards", lang))
+    }
+    /// The same with something in the places %1, %2 …
+    fn fill(&self, k: &str, with: &[&str]) -> String {
+        with.iter().enumerate().fold(self.say(k), |s, (i, v)| s.replace(&format!("%{}", i + 1), v))
     }
     fn say(&self, k: &str) -> String {
         self.0.get(k).and_then(Value::as_str).unwrap_or(k).into()
@@ -229,9 +235,17 @@ impl Board {
             _ => &self.does,
         }
     }
+    /// Whose rows stand on it that only this PC knows.
+    fn made(&self) -> Option<&str> {
+        self.shows.iter().find(|r| r.row == "made").map(|r| r.text.as_str())
+    }
     /// Its description for a phone.
     fn describe(&self, windows: &[Open], chosen: &str, lang: &str) -> Value {
         let w = Words::of(lang);
+        if let Some(which) = self.made() {
+            let m = made::made(which, chosen, &w);
+            return json!({"t": "board", "id": self.id, "to": m.to, "head": if m.to.is_empty() { w.say(&self.head) } else { String::new() }, "all": m.all, "on": false, "rows": m.rows});
+        }
         let goes = self.goes(windows, chosen);
         let at_it = matches!(goes, Goes::To(p, _) if p.is_at_it(windows));
         let open: Vec<&str> = self.open(windows).iter().map(|x| x.0.name.as_str()).collect();
@@ -277,7 +291,7 @@ mod tests {
     }
     fn words(b: &Board) -> Vec<&str> {
         let mut l = vec![b.name.as_str(), b.head.as_str()];
-        for r in b.shows.iter().filter(|r| r.row != "part") {
+        for r in b.shows.iter().filter(|r| !matches!(r.row.as_str(), "part" | "made")) {
             l.push(&r.text);
             r.buttons.iter().for_each(|b| l.extend([if b.text.is_empty() { &b.id } else { &b.text }, b.sure.as_str()]));
         }
@@ -294,6 +308,7 @@ mod tests {
         let icons = include_str!("../../web/icons.svg");
         let there = |i: &str| i.is_empty() || icons.contains(&format!("id=\"i-{i}\""));
         for b in all() {
+            assert!(b.made().is_none_or(made::known), "{}", b.id);
             assert!(there(&b.icon) && ["remotes", "pc", "send"].contains(&b.group.as_str()), "{}", b.id);
             assert_eq!(all().iter().filter(|o| o.place == b.place).count(), 1, "{}", b.id);
             let shown: Vec<&Button> = b.shows.iter().flat_map(|r| &r.buttons).collect();

@@ -7,7 +7,7 @@
 //! | `'%` | Writes what follows. |
 //! | `{}` | Writes what somebody has typed on the phone. |
 //! | `@outs` | Opens something on the phone, and does nothing here. |
-use super::{find, seen, Does, Goes};
+use super::{find, made, seen, Does, Goes};
 use crate::geom::Aim;
 use crate::keys::{self, Key};
 use crate::plat;
@@ -58,6 +58,9 @@ pub fn press(s: &Session, what: &str) {
     let mut l = what.splitn(3, ',');
     let (id, button, typed) = (l.next().unwrap_or(""), l.next().unwrap_or(""), l.next().unwrap_or(""));
     let Some(board) = find(id) else { return };
+    if let Some(which) = board.made() {
+        return made::press(which, s, button, typed);
+    }
     let windows = plat::open_programs();
     let goes = board.goes(&windows, &s.board.chosen(id));
     let Some(steps) = board.does_in(&goes).get(button).and_then(does) else { return };

@@ -3,14 +3,9 @@ import hashlib
 from common import *
 from client import Ws
 def windows(p,s,c,L,T):
-    """The open windows, and one that Windows keeps the phone away from."""
-    W=[[2**53+1,'Google Chrome','YouTube - Google Chrome',''],[12,'VLC','Die.Hard.mkv \u2013 VLC',''],[13,'Task Manager','Task Manager','admin'],[14,'Notepad','<b>list.txt - Notepad','min']]
-    rows=lambda:p.ev("$$('#winbox .win').map(e=>e.querySelector('b').textContent+'/'+e.querySelector('small').textContent+'/'+e.querySelectorAll('.ib').length).join('|')"); open_=lambda:(s.clear(),p.ev("askWins()"),p.wait(350)); do=lambda i,d:(p.ev("([i,d])=>$$('#winbox .win')[i].querySelector(`[data-d=${d}]`).click()",[i,d]),p.wait(250))
-    s.set(wins=W); open_(); c('the open windows',rows()=="YouTube/Google Chrome/2|Die.Hard.mkv/VLC/2|Task Manager/Task Manager, as administrator/0|<b>list.txt/Notepad, minimised/1",rows()); do(1,'min'); c('one goes down, the list follows',L('win')==[[12,'min']] and rows().endswith('Die.Hard.mkv/VLC, minimised/1') and p.ev("app.classList.contains('sheet')"),(L('win'),rows()))
-    do(0,'close'); c('one closes; a number that JavaScript cannot count arrives whole',L('win')[-1]==[2**53+1,'close'] and 'YouTube' not in rows(),(L('win'),rows())); do(1,'close'); c('unsaved work: its program asks, and it stays',L('win')[-1]==[14,'close'] and 'list.txt' in rows(),rows())
-    s.set(mons=[[0,0,1920,1080,'TV'],[1920,0,2560,1440,'Desk']]); p.wait(2200); c('with a second monitor there is one button more',p.ev("$$('#winbox .win')[1].querySelectorAll('.ib').length")==2,rows()); do(1,'move'); c('to the other monitor',L('win')[-1]==[14,'move']); do(1,'front'); c('a tap brings it to the front, and the sheet has done its work',L('win')[-1]==[14,'front'] and s.get()['wins'][0][0]==14 and not p.ev("app.classList.contains('sheet')"),(L('win'),s.get()['wins']))
-    w=Ws('127.0.0.1',s.port,s.key); w.send('{"t":"win","i":"13","do":"close"}'); time.sleep(.2); c('Windows says no: so does the phone',next(m for m in iter(w.json,None) if m.get('t')=='win')['ok']==False); w.close(); s.set(wins=[[i,'App',f'Window {i}',''] for i in range(1,31)],mons=[[0,0,1920,1080,'TV']]); open_(); c('thirty of them: the list scrolls',p.ev("$$('#winbox .win').length")==30 and p.ev("$('sheetb').scrollHeight>$('sheetb').clientHeight&&$('sheet').getBoundingClientRect().top>=0")); p.ev('closeSheet()'); s.set(wins=[]); open_(); c('none at all',T('#winbox')=='No window is open',T('#winbox')); p.ev('closeSheet()'); p.wait(200)
-    s.set(wins=[W[2],W[0]]); p.ev("go('pad')"); s.clear(); p.tap('#clicks [data-b=l]'); p.wait(150); c('a window of an administrator: the phone says why nothing happens',T('#toast').startswith('This window was opened as administrator') and p.ev("$('toast').classList.contains('go')"),T('#toast')); p.ev("$('toast').className=''"); p.tap('#clicks [data-b=l]'); p.wait(150); c('once is enough',p.ev("$('toast').className")==''); s.set(wins=[W[0],W[2]]); p.tap('#clicks [data-b=l]'); s.set(wins=[W[2],W[0]]); p.ev("act('kc,c')"); p.wait(200); c('again when it is in the way again, for keys too',p.ev("$('toast').classList.contains('go')")); p.ev("$('toast').querySelector('button').click()"); p.wait(400); c('and offers the others',rows()=='Task Manager/Task Manager, as administrator/0|YouTube/Google Chrome/2',rows()); p.ev('closeSheet()'); s.set(wins=[]); p.wait(200)
+    """A window that Windows keeps the phone away from. What is done with the open windows is in test_computer.py."""
+    W=[None,None,[13,'Task Manager','Task Manager','admin']]; W[0]=[11,'Google Chrome','YouTube - Google Chrome','']
+    s.set(wins=[W[2],W[0]]); p.ev("go('pad')"); s.clear(); p.tap('#clicks [data-b=l]'); p.wait(150); c('a window of an administrator: the phone says why nothing happens',T('#toast').startswith('This window was opened as administrator') and p.ev("$('toast').classList.contains('go')"),T('#toast')); p.ev("$('toast').className=''"); p.tap('#clicks [data-b=l]'); p.wait(150); c('once is enough',p.ev("$('toast').className")==''); s.set(wins=[W[0],W[2]]); p.tap('#clicks [data-b=l]'); s.set(wins=[W[2],W[0]]); p.ev("act('kc,c')"); p.wait(200); c('again when it is in the way again, for keys too',p.ev("$('toast').classList.contains('go')")); p.ev("$('toast').querySelector('button').click()"); p.wait(400); c('and offers the others',p.until("boards.said&&boards.said.id==='tasks'&&$$('#board .b-item').length===2")); p.ev('closeBoard()'); s.set(wins=[]); p.wait(200)
 OUT=lambda p:(lambda k=None:(p.wait(90),p.srv.log(k))[1],lambda q:p.ev(f"document.querySelector('{q}').textContent"),lambda q:(p.ev(f"document.querySelector('{q}').click()"),p.wait(120)))
 def show(p,id): p.ev("id=>openBoard(id)",id); p.until(f"boards.said&&boards.said.id==='{id}'&&!!$('board').childElementCount"); p.wait(320)
 def favourites(p,s,c):
@@ -41,7 +36,7 @@ def files(p,s,c):
     else: p.ev("void way.put(new File([new Uint8Array(6e7)],'half.bin'),'half.bin',()=>{}).catch(()=>{})"); until(dots,5); half=dots(); p.ev('drop();0'); until(lambda: not dots(),25); p.ev('connect();0'); p.until("live",25000)
     c('broken transfer leaves no trace',len(half)==1 and not [f for f in os.listdir(d) if f.startswith('.') or 'half' in f],(half,os.listdir(d)))
 # Where each of the 51 buttons of the old shortcuts is now, and what it does: the keys that go down, the player that hears of it, or the list that opens on the phone.
-OLD=[('windows',{'desk':[91,68],'swap':'winbox','views':[91,9],'closeW':[18,115],'maxi':[91,38],'explorer':[91,69],'find':[91,83],'taskmgr':[17,16,27],'project':[91,80]}),
+OLD=[('windows',{'desk':[91,68],'swap':'tasks','views':[91,9],'closeW':[18,115],'maxi':[91,38],'explorer':[91,69],'find':[91,83],'taskmgr':[17,16,27],'project':[91,80]}),
      ('edit',{'copy':[17,67],'paste':[17,86],'cut':[17,88],'undo':[17,90],'selectAll':[17,65],'findIn':[17,70]}),
      ('browser',{'back':[18,37],'fwd':[18,39],'reload':[116],'tabNew':[17,84],'tabEnd':[17,87],'go':'field','zIn':[17,107],'zOut':[17,109],'full':[122]}),
      ('windows',{'prev':'Prev','next':'Next','mute':[173],'outs':'outbox'}),
@@ -62,7 +57,9 @@ def old(p,s,c):
                 if k!=[[17,76],[46],[13]] or s.log('text')!=['example.org']: bad.append((b,s.log()))
                 continue
             finger(p,q); k=s.log('keys')
-            if want in ('winbox','outbox'):      # a list opens on the phone, nothing happens on the PC
+            if want=='tasks':
+                p.wait(250); ok=p.ev("S.board==='tasks'"); bad+=[] if ok and not k else [(b,k)]; p.ev("id=>openBoard(id)",'windows'); p.wait(400); continue
+            if want=='outbox':      # a list opens on the phone, nothing happens on the PC
                 p.wait(250); ok=p.ev("k=>app.classList.contains('sheet')&&!!$(k)",want)
                 if k or not ok: bad.append((b,k,ok))
                 p.ev('closeSheet()'); p.wait(330)

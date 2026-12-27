@@ -65,6 +65,12 @@ pub fn answer(a: Ask) -> Option<Answer> {
         (false, "/clip") => known(a, clip::give),
         (false, "/get") => known(a, send::piece),
         (false, "/thumb") => known(a, send::thumb),
+        // The picture of a program in the list of them.
+        (false, "/program") => {
+            a.from.as_ref()?;
+            let (kind, body) = crate::boards::icon(a.q("id"))?;
+            Answer { code: 200, kind, body, keep: Keep::Minutes }
+        }
         (false, "/art") => {
             a.from.as_ref()?;
             let art = app().media.art(a.q("v"))?;

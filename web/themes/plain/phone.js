@@ -162,7 +162,7 @@ function fits() {
   more.innerHTML = `<span>${esc(say('more'))}</span>`; if (more.firstChild.scrollWidth > w - 12) more.innerHTML = icon('dots', 26); more.setAttribute('aria-label', say('more'));
 }
 /* What was open goes on in the other layout, as far as there is something like it. */
-const ANEW = { menu: () => openMenu(), looks: () => { settings(); looks(); }, tongues: () => { settings(); tongues(); }, settings: () => settings(), rest: () => settings(), power: () => powerSheet(), dial: () => powerSheet(), wins: () => { winsAt = now(); ask({ t: 'wins' }); }, clip: () => clipSheet() };
+const ANEW = { menu: () => openMenu(), looks: () => { settings(); looks(); }, tongues: () => { settings(); tongues(); }, settings: () => settings(), rest: () => settings(), power: () => powerSheet(), dial: () => powerSheet(), clip: () => clipSheet() };
 function on_() {
   const view = S.view, first = !page.dataset.live, was = up() ? sheetId : ''; stops.forEach(f => f()); app.classList.remove('sheet');
   app.append(shed); for (const id of ['clicks', 'keys', 'xport', 'opts', 'besc', 'chips', 'tabs']) put($(id), shed);

@@ -13,6 +13,7 @@ const boards = {
   id: '',           // the open one
   said: null,       // and its description, once the PC has given it
   chosen: '',       // the program that somebody wants for it, where several are open
+  item: '',         // what of a list is open
   seen: false,      // somebody looks at it
   menu: false,      // somebody looks at the menu
 
@@ -28,7 +29,7 @@ const boards = {
   open(id) {
     if (boards.id !== id) {
       boards.said = null;
-      boards.chosen = '';
+      boards.chosen = boards.item = '';
     }
     boards.id = id;
     boards.tell();
@@ -69,16 +70,28 @@ on.board = v => {
   view.board();
 };
 
-/* ---- what a row looks like ---- */
+/* ---- what a row looks like ----
+   What changes all the time, as how busy the PC is, does not make the page anew: it stands in elements of its own (data-l), and only what is in them is written again. */
+let lively = [];
+const live_ = text => {
+  lively.push(String(text));
+  return `<span data-l="${lively.length - 1}"></span>`;
+};
 const LOOKS = ['strong', 'main', 'bad'];
 const buttonHtml = b => {
   const kinds = ['b-key', LOOKS.includes(b.look) ? b.look : '', b.icon ? 'pic' : ''].filter(Boolean).join(' ');
-  return `<button class="${kinds}" data-b="${esc(b.id)}"${b.span ? ` style="--span:${+b.span}"` : ''}>${b.icon ? icon(esc(b.icon), 23) : ''}<span>${esc(b.text)}</span></button>`;
+  const more = (b.span ? ` style="--span:${+b.span}"` : '') + (b.on === undefined ? '' : ` aria-pressed="${!!b.on}"`) + (b.v === undefined ? '' : ` data-v="${esc(b.v)}"`);
+  return `<button class="${kinds}" data-b="${esc(b.id)}"${more}>${b.icon ? icon(esc(b.icon), 23) : ''}<span>${esc(b.text)}</span></button>`;
 };
 const ROWS = {
   keys: r => `<div class="b-keys${r.fill ? ' fill' : ''}" style="--n:${+r.wide || 3}" data-n="${+r.wide || 3}">${r.buttons.map(buttonHtml).join('')}</div>`,
+  /* Something with a name, and with what can be done with it once it is open. A picture comes when it can be seen (data-pic). */
+  list: r => `<div class="b-list" data-none="${esc(r.none || '')}">${r.items.map(itemHtml).join('') || `<p class="b-text">${esc(r.none || '')}</p>`}</div>`,
+  search: r => `<label class="b-field">${icon('find', 20)}<input data-find placeholder="${esc(r.text)}" aria-label="${esc(r.text)}" type="search" autocomplete="off" autocorrect="off" spellcheck="false"></label>`,
+  meters: r => `<div class="b-meters">${r.items.map(m => `<div class="b-meter" data-m="${lively.length}"><small>${esc(m.text)}</small><b>${live_(pct(m.v))}</b><i></i></div>`).join('')}</div>`,
+  slider: r => `<div class="b-slide">${icon(esc(r.icon), 24)}<div class="sl" data-s="${esc(r.id)}" data-v="${+r.v}" aria-label="${esc(r.text)}"></div><b>${pct(+r.v)}</b></div>`,
   title: r => `<h3 class="b-title">${esc(r.text)}</h3>`,
-  text: r => `<p class="b-text">${esc(r.text)}</p>`,
+  text: r => `<p class="b-text">${live_(r.text)}</p>`,
   gap: () => '<div class="fill"></div>',
   field: r => {
     const b = r.buttons[0];
@@ -86,6 +99,16 @@ const ROWS = {
   },
   part: r => view.part(r.text),
 };
+/* The open one of a list shows its buttons below it. One with several windows shows them for each. */
+const itemHtml = x => {
+  const open = x.more && boards.item === x.v, face = x.pic ? `<i class="th" data-pic="${esc(x.pic)}"></i>` : `<i class="th">${x.icon ? icon(esc(x.icon), 23) : esc(x.letter || '')}</i>`;
+  const head = `<button class="b-item${x.bad ? ' bad' : ''}" data-b="${esc(x.id || '')}" data-v="${esc(x.v)}"${x.more ? ` aria-expanded="${open}"` : ''}>${face}<span><b>${esc(x.text)}</b>${x.small ? `<small>${live_(x.small)}</small>` : ''}</span></button>`;
+  const one = w => `${w.text ? `<p class="b-win">${esc(w.text)}</p>` : ''}${w.small ? `<p class="b-text">${esc(w.small)}</p>` : ''}<div class="b-keys" style="--n:3">${w.buttons.map(b => buttonHtml({ ...b, v: w.v })).join('')}</div>`;
+  return head + (open ? `<div class="b-more">${x.more.map(one).join('')}</div>` : '');
+};
 /* What is typed here is an address or a search, never a sentence. */
 const FIELD = 'type="text" inputmode="url" enterkeyhint="go" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"';
-const boardHtml = said => said.rows.map(r => ROWS[r.row] ? ROWS[r.row](r) : '').join('');
+const boardHtml = said => {
+  lively = [];
+  return said.rows.map(r => ROWS[r.row] ? ROWS[r.row](r) : '').join('');
+};

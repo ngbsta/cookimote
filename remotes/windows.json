@@ -6,7 +6,7 @@
   "head": "window",
   "does": {
     "desk": "w,d",
-    "swap": "@wins",
+    "swap": "@tasks",
     "views": "w,tab",
     "maxi": "w,up",
     "closeW": "a,f4",

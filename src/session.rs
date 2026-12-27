@@ -529,11 +529,6 @@ impl Session {
         }
     }
     /// The open windows, the one in front first.
-    fn windows(&self) {
-        // The numbers Windows gives them are larger than what JavaScript can count.
-        let l: Vec<Value> = plat::windows().into_iter().map(|w| json!({"i": w.id.to_string(), "app": w.app, "title": w.title, "min": w.small, "admin": w.admin, "front": w.front})).collect();
-        self.out.json(&json!({"t": "wins", "l": l}));
-    }
     /// Windows quietly drops what is meant for a program that runs as administrator. The phone hears of it, once for every such window.
     pub fn barred(&self, aim: Aim) {
         self.shut();
@@ -629,15 +624,6 @@ impl Session {
             // About something the PC has for it: "got", "back" (not now after all) or "no".
             "file" => send::said(self, text("id"), text("do")),
             "power" => power::ask(text("do"), v["min"].as_u64().unwrap_or(60)),
-            "wins" => self.windows(),
-            "win" => {
-                let ok = plat::window(v["i"].as_str().and_then(|i| i.parse().ok()).unwrap_or(0), text("do"));
-                if !ok {
-                    log::line("window", &format!("{} did not work: Windows said no, or it is gone", log::one_of(text("do"), &["front", "min", "close", "move"])));
-                }
-                self.out.json(&json!({"t": "win", "ok": ok, "do": text("do")}));
-                self.windows();
-            }
             _ => {}
         }
     }

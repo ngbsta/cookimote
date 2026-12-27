@@ -3,11 +3,11 @@ use crate::clip::{Content, PICTURE, TEXT};
 use std::ffi::c_void;
 use std::sync::Mutex;
 use std::time::Duration;
-use windows::core::{w, PCWSTR};
+use windows::core::{w, Interface, PCWSTR};
 use windows::Win32::Foundation::{GlobalFree, HANDLE, HGLOBAL, HWND};
 use windows::Win32::Graphics::Gdi::{BITMAPV5HEADER, BI_BITFIELDS, HBITMAP, HPALETTE};
 use windows::Win32::Graphics::Imaging::{
-    CLSID_WICImagingFactory, GUID_ContainerFormatPng, GUID_WICPixelFormat32bppBGRA, IWICImagingFactory, WICBitmapEncoderNoCache, WICBitmapIgnoreAlpha, WICConvertBitmapSource, WICDecodeMetadataCacheOnDemand,
+    CLSID_WICImagingFactory, GUID_ContainerFormatPng, GUID_WICPixelFormat32bppBGRA, IWICBitmapSource, IWICImagingFactory, WICBitmapEncoderNoCache, WICBitmapIgnoreAlpha, WICBitmapUsePremultipliedAlpha, WICConvertBitmapSource, WICDecodeMetadataCacheOnDemand,
 };
 use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED, STREAM_SEEK_SET};
 use windows::Win32::System::DataExchange::{CloseClipboard, EmptyClipboard, GetClipboardData, GetClipboardSequenceNumber, IsClipboardFormatAvailable, OpenClipboard, RegisterClipboardFormatW, SetClipboardData};
@@ -112,7 +112,7 @@ fn picture(c: &Open) -> Option<Vec<u8>> {
     }
     unsafe {
         let b = HBITMAP(GetClipboardData(BITMAP).ok()?.0);
-        encode(b).ok()
+        encode(b, false).ok()
     }
 }
 
@@ -123,10 +123,12 @@ fn factory() -> windows::core::Result<IWICImagingFactory> {
     }
 }
 
-pub(super) unsafe fn encode(b: HBITMAP) -> windows::core::Result<Vec<u8>> {
+pub(super) unsafe fn encode(b: HBITMAP, clear: bool) -> windows::core::Result<Vec<u8>> {
     unsafe {
         let f = factory()?;
-        let src = f.CreateBitmapFromHBITMAP(b, HPALETTE::default(), WICBitmapIgnoreAlpha)?;
+        // `clear`: parts of it can be seen through, as with an icon.
+        let src = f.CreateBitmapFromHBITMAP(b, HPALETTE::default(), if clear { WICBitmapUsePremultipliedAlpha } else { WICBitmapIgnoreAlpha })?;
+        let src: IWICBitmapSource = if clear { WICConvertBitmapSource(&GUID_WICPixelFormat32bppBGRA, &src)? } else { src.cast()? };
         let to = SHCreateMemStream(None).ok_or_else(windows::core::Error::empty)?;
         let enc = f.CreateEncoder(&GUID_ContainerFormatPng, std::ptr::null())?;
         enc.Initialize(&to, WICBitmapEncoderNoCache)?;
