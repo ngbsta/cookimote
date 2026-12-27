@@ -1,7 +1,7 @@
 //! A gamepad that Windows shows to games like a real one, by its own InputInjector. No driver is brought along or installed.
 //!
 //! Each pad lives in a small process of its own, this very program started once more. That is not for show: now and then InputInjector takes the process down with it while a pad is being made
-//! (seen on Windows 11), and that must never be the one with everything in it. And a pad is only gone for good when its process is. It ends by itself when nobody holds the other end of its line.
+//! (seen on Windows 11, when another one had just been taken away), and that must never be the one with everything in it. And a pad is only gone for good when its process is. It ends by itself when nobody holds the other end of its line.
 
 use crate::geom::PadState;
 use crate::util::Lock;
@@ -87,9 +87,14 @@ fn make() -> Option<(Child, bool)> {
     let seen = c.stdout.take().is_some_and(|o| std::io::BufReader::new(o).read_line(&mut word).is_ok()) && word.trim() == "here";
     Some((c, seen))
 }
-/// Waits for one that is in use, and takes one away that is of no use.
+/// Waits for one that is in use. One that is of no use is asked to go: if it is just taken away, Windows is not done with its pad for a while, and the next one falls over it.
 fn end(mut c: Child, wanted: bool) {
     if !wanted {
+        drop(c.stdin.take());
+        let t0 = Instant::now();
+        while t0.elapsed() < COMES && matches!(c.try_wait(), Ok(None)) {
+            std::thread::sleep(Duration::from_millis(20));
+        }
         let _ = c.kill();
     }
     let _ = c.wait();

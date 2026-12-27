@@ -37,7 +37,7 @@
 /* a phone held sideways: the groups in two columns */
 @media (orientation:landscape) and (max-height:599.98px){
   #tabs{margin-left:var(--sl);height:46px}#mark{bottom:4px}[data-count]:not([data-count=""])::after{top:-4px}
-  #sheet[data-of=menu]{width:min(820px,calc(100% - var(--sl) - var(--sr)))}
+  .card.gp{grid-column:1/-1}#sheet[data-of=menu]{width:min(820px,calc(100% - var(--sl) - var(--sr)))}
   #sheet[data-of=menu] #sheetb{display:grid;grid-template-columns:1fr 1fr;gap:0 28px;align-items:start}#sheet[data-of=menu] :is(#inbox,#ups,#fits){grid-column:1/-1}#sheet[data-of=menu] .mcol>.mh:first-child{margin-top:9px}
 }
 /* a tablet. Player and touchpad are one page there, so the mark lies under both */

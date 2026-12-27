@@ -52,7 +52,7 @@ class lower:
 def start(low=False, tray=False):
     """`low`: without the rights of an administrator, which everything has here. `tray`: without its window."""
     d = os.path.join(os.environ['APPDATA'], 'Cookimote'); os.makedirs(d, exist_ok=True); key = 'abcdefghijkmnpqrstuvwxyz23'
-    json.dump({'key': key, 'lang': 'en', 'skin': 'milk', 'favs': [], 'paired': True, 'tray_note': True}, open(os.path.join(d, 'settings.json'), 'w')); p = lower(exe, f'"{exe}" --tray' if tray else None) if low else subprocess.Popen([exe] + ['--tray'] * tray); time.sleep(5 if low else 4); pid = p.pid
+    json.dump({'key': key, 'lang': 'en', 'skin': 'milk', 'favs': [], 'paired': True, 'tray_note': True}, open(os.path.join(d, 'settings.json'), 'w')); 'play' in sys.modules and sys.modules['play'].before(); p = lower(exe, f'"{exe}" --tray' if tray else None) if low else subprocess.Popen([exe] + ['--tray'] * tray); time.sleep(5 if low else 4); pid = p.pid
     ports = [int(l.split()[1].rsplit(':', 1)[1]) for l in subprocess.run(['netstat', '-ano', '-p', 'TCP'], capture_output=True, text=True).stdout.split('\n') if 'LISTENING' in l and l.split()[-1] == str(pid)]; return p, Phone(ports[0], key)
 
 def clip(f):
@@ -97,11 +97,11 @@ def crash(f):
 
 ALL = dict(clip=clip, tray=tray)
 if __name__ == '__main__':
-    sys.modules['pc'] = sys.modules['__main__']; import players; ALL.update(desk=players.desk, unknown=players.unknown, web=players.web, edge=players.edge, firefox=players.firefox, **{n: (lambda f, n=n: players.run(f, n)) for n in players.PLAYERS})
-    p, f = start()
+    sys.modules['pc'] = sys.modules['__main__']; import players, play; ALL.update(folders=play.folders, gamepad=play.gamepad, desk=players.desk, unknown=players.unknown, web=players.web, edge=players.edge, firefox=players.firefox, **{n: (lambda f, n=n: players.run(f, n)) for n in players.PLAYERS})
+    p, f = start('low' in only)
     try:
         for n, part in ALL.items():
-            if n in (only or ('clip', 'tray', 'desk', 'unknown')): print(f'-- {n}', flush=True); part(f)
+            if n in (only or ('clip', 'tray', 'folders', 'gamepad', 'desk', 'unknown')): print(f'-- {n}', flush=True); part(f)
         if 'crash' in only or not only: print('-- crash', flush=True); crash(f)
         if 'admin' in only or not only: p.kill(); time.sleep(1); print('-- admin', flush=True); p, f = start(True); admin(f)
     finally: p.kill(); subprocess.run(['taskkill', '/f', '/im', os.path.basename(exe)], capture_output=True)

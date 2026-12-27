@@ -41,7 +41,7 @@ const pads = (() => {
     const stick = (p, says_, l) => `<div class="g-stick${sel(p + '3')}" data-c="${p}" data-g="${p}3" role="img" aria-label="${esc(t(says_))}" style="${circle(a[p])}">${keys() ? l.map(([k, x, y]) => `<i data-y="${k}" style="translate:${n1(x * u)}px ${n1(y * u)}px">${esc(k)}</i>`).join('') : ''}${cookie('ck', 78)}<div class="g-in">${p}3${small(p + '3')}</div></div>`;
     const arm = (b, i) => `<g data-g="${b}" class="${sel(b)}" transform="rotate(${i * 90} 60 60)"><path d="M39 48V16A12 12 0 0 1 51 4H69A12 12 0 0 1 81 16V48Z"/>${keys() && of(b) !== FIRST[b] ? '' : '<path class="o" d="M54 25L60 19L66 25"/>'}</g>`, other = (b, i) => keys() && of(b) !== FIRST[b] ? `<text x="${[60, 98, 60, 22][i]}" y="${[26, 64, 102, 64][i]}">${esc(says(of(b)).slice(0, 6))}</text>` : '', ROUND = Object.keys(WAY);
     const bar = `<div class="g-bar" style="left:${n1(mid - (large ? 190 : Math.min(150, 131 * u)))}px;top:${large ? 30 : 7}px;width:${n1(large ? 380 : 2 * Math.min(150, 131 * u))}px">${edits ? '' : `<button class="g-exit" aria-label="${esc(t('gpExit'))}"><svg width="44" height="44"><circle cx="22" cy="22" r="20" pathLength="1"/></svg>${icon('x', 22)}</button>`}<p role="status"></p>${edits ? `<button class="g-done" data-do="edits">${esc(t('done'))}</button>` : `<button data-do="asks" aria-label="${esc(t('gpSet'))}">${icon('gear', 23)}</button>`}</div>`;
-    box.className = [turned ? 'turned' : '', edits ? 'edits' : '', large ? 'wide' : '', 'by-' + kind].filter(Boolean).join(' ');
+    box.className = [turned ? 'g-turned' : '', edits ? 'g-edits' : '', large ? 'g-large' : '', 'by-' + kind].filter(Boolean).join(' ');
     // All of it is the same box, wherever that lies.
     box.innerHTML = `<div id="gp" style="--u:${u.toFixed(3)};width:${long}px;height:${short}px;${turned ? `transform:translateX(${W}px) rotate(90deg)` : ''}"><div id="gpi" style="left:${left}px;top:${top}px;width:${w}px;height:${h}px"><svg class="g-land" aria-hidden="true">${STARS.map(([x, y, r]) => `<circle cx="${x}%" cy="${y}%" r="${r}" opacity="${n1(.3 + r * .2)}"/>`).join('')}${['LT', 'LB', 'RB', 'RT'].map(back_).join('')}<path class="g-hill" d="${hills(a)}V${h + 60}H-160Z"/><path class="g-line" d="${hills(a)}"/></svg>${['LT', 'LB', 'RB', 'RT'].map(top_).join('')}${stick('L', 'gpStickL', [['W', 0, -49], ['A', -49, 0], ['S', 0, 49], ['D', 49, 0]])}<svg class="g-round" role="img" aria-label="${esc(t('gpRound'))}" style="${circle(a.D)}" viewBox="0 0 120 120"><path d="M36 60L60 36L84 60L60 84Z"/>${ROUND.map(arm).join('')}<circle cx="60" cy="60" r="8"/>${ROUND.map(other).join('')}</svg>${['Y', 'X', 'B', 'A'].map(round).join('')}${stick('R', 'gpStickR', [[t('gpMouse'), 0, 49]])}${little('View', 'view')}${little('Menu', 'lines')}${bar}</div>${asks ? settingsHtml() : one ? choiceHtml() : ''}</div>`;
     paint(box); tell(); moved();
@@ -92,7 +92,7 @@ const pads = (() => {
     if (O.up(e.pointerId)) setTimeout(changed, 150); changed();
   });
   // Nothing of it is for the browser: no magnifier, no scrolling, no way back by a swipe.
-  for (const k of ['touchstart', 'touchmove']) box.addEventListener(k, e => { if (e.cancelable && !e.target.closest('.g-box,.g-veil,.g-bar button')) e.preventDefault(); }, { passive: false });
+  for (const k of ['touchstart', 'touchmove']) box.addEventListener(k, e => { if (e.cancelable && (e.target.closest('#gps') || !e.target.closest('.g-box,.g-veil,.g-bar button'))) e.preventDefault(); }, { passive: false });
   box.addEventListener('contextmenu', e => e.preventDefault());
 
   /* ---- what opens on it ---- */

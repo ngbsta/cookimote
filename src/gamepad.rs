@@ -31,6 +31,7 @@ const FAR: f64 = 0.38;
 /// Silence for so long: nothing is held any more. And for so long: it is no longer there.
 const SILENT: Duration = Duration::from_millis(500);
 const AWAY: Duration = Duration::from_secs(20);
+const GIVES: Duration = Duration::from_secs(2);
 /// While the mouse moves, and while there is only the time to watch.
 const STEP: Duration = Duration::from_millis(8);
 const WATCH: Duration = Duration::from_millis(60);
@@ -181,6 +182,10 @@ pub fn state(s: &Session, letter: &str) {
         None => {
             // It plays the other way from now on.
             if let Some(i) = all.hands.iter().position(|h| h.who == who) {
+                all.hands.remove(i).rest(&outs);
+            }
+            // Whoever has the keyboard and says nothing any more does not keep it from others.
+            if let Some(i) = all.hands.iter().position(|h| h.pad.is_none() && kind != "x" && h.seen.elapsed() > GIVES) {
                 all.hands.remove(i).rest(&outs);
             }
             match join(&all, &who, kind == "x") {
