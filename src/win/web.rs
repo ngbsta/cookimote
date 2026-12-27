@@ -13,7 +13,7 @@ use windows::Win32::System::Com::CoTaskMemFree;
 use windows::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryExW, LOAD_WITH_ALTERED_SEARCH_PATH};
 use windows::Win32::System::Registry::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WOW64_32KEY};
 use windows::Win32::UI::Shell::FOLDERID_LocalAppData;
-use windows::Win32::UI::Input::KeyboardAndMouse::GetFocus;
+use windows::Win32::UI::Input::KeyboardAndMouse::{GetActiveWindow, GetFocus};
 use windows::Win32::UI::WindowsAndMessaging::GetClientRect;
 
 type Create = unsafe extern "system" fn(i32, i32, PCWSTR, *mut core::ffi::c_void, *mut core::ffi::c_void) -> HRESULT;
@@ -112,10 +112,11 @@ impl Web {
             let _ = unsafe { c.SetIsVisible(on) };
         }
     }
-    /// Its window can be seen again. Windows may have given that the keyboard a moment before, when the page could not take it yet.
+    /// Its window can be seen again. Windows may have put that in front a moment before, when it was still small and nothing in it could take the keyboard.
     pub fn back(&self, h: HWND) {
         self.visible(true);
-        if unsafe { GetFocus() } == h {
+        let has = unsafe { GetFocus() };
+        if has == h || has.is_invalid() && unsafe { GetActiveWindow() } == h {
             self.focus();
         }
     }
