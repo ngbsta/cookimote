@@ -40,6 +40,9 @@ const pageWay = (p, way) => ({
   },
 });
 
+/* Android asks early whether this may go to the home screen. The page of the PC wants to know, see web/host.js. */
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); if (!window.WAY) window.INSTALL = e; });
+
 (async () => {
   /* Where the page has moved to, if it ever does. Every phone that opens this one then takes its permission along to the new address. */
   const MOVED = '%MOVED%';

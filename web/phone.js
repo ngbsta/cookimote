@@ -195,18 +195,30 @@ on.settled = how => {
   addHint();
 };
 function addHint() {
-  if (host.home || !host.kind || store.get('add', 0) || !settled) return;
+  if (host.home || !host.kind || added() || store.get('add', 0) || !settled) return;
   setTimeout(() => { if (live && !goes() && !store.get('add', 0) && !app.classList.contains('sheet') && !typing()) { store.set('add', 1); addSheet(host.menu); } }, 1600);
 }
-/* How to get there: `menu` says where the way begins in this browser, see host.js. */
+/* Is it there already? An iPhone keeps that from its browser, but the PC knows whether this phone has come as an icon lately. On Android the page and the icon share what they know. */
+const added = () => host.droid ? !!store.get('icon', 0) : !!info.iconed;
+if (host.droid && host.home) store.set('icon', 1);
+host.onadd = yes => { store.set('icon', yes ? 1 : 0); if (yes && sheetId === 'add') chosen(); };
+/* The question of Android itself, if it has one. Otherwise how to get there: `menu` says where the way begins in this browser, see host.js. */
 function addSheet(menu, then) {
-  const [mark, first, second] = { '': ['share', 'add1', 'add2'], c: ['share', 'add1_c', 'add2'], a: ['dots', 'add1_a', 'add2_a'], s: ['lines', 'add1_a', 'add2_s'] }[menu];
-  sheet(() => `<h2>${esc(t('addT'))}</h2><p>${esc(t('addB'))}</p><ol class="steps"><li><span data-i="${mark} 24"></span>${LAY ? LAY.step(t(first)) : esc(t(first))}</li><li><span data-i="addbox 24"></span>${esc(t(second))}</li></ol>${settled === 'ip' ? `<p class="note">${esc(t('addIp'))}</p>` : ''}<button class="btn main wide" id="ok">${esc(t('done'))}</button>`,
-    () => { $('ok').onclick = () => chosen(); carry(); }, then, 'add');
+  const own = host.asks(), low = menu === '' && host.share() === 'low r0', at = own || !['', 'c'].includes(menu) ? '' : host.share();
+  const l = { '': [...(low ? [['dots', 'add0']] : []), ['share', 'add1'], ['addbox', 'add2']], c: [['share', 'add1_c'], ['addbox', 'add2']], a: [['dots', 'add1_a'], ['addbox', 'add2_a']], s: [['lines', 'add1_a'], ['addbox', 'add2_s']] }[menu];
+  const steps = `<ol class="steps">${l.map(([i, k]) => `<li><span${low && i === 'dots' ? ' class="flat"' : ''} data-i="${i} 24"></span>${LAY ? LAY.step(t(k)) : esc(t(k))}</li>`).join('')}</ol>`;
+  sheet(() => `<h2>${esc(t('addT'))}</h2><p>${esc(t('addB'))}</p>${own ? '' : steps}${settled === 'ip' ? `<p class="note">${esc(t('addIp'))}</p>` : ''}<button class="btn main wide" id="ok">${esc(t(own ? 'addT' : 'done'))}</button>`,
+    () => { $('ok').onclick = () => own ? addNow() : chosen(); arrow(at); carry(); }, then, 'add');
 }
+/* It points at the button in the browser, right beside the edge of this page, and goes with the instructions. */
+function arrow(at) {
+  let e = $('here'); if (!e) { e = document.createElement('i'); e.id = 'here'; e.ariaHidden = 'true'; app.append(e); }
+  e.className = at; $('sheet').classList.toggle('under', at.startsWith('low')); e.innerHTML = at && icon(at[0] === 'a' ? 'up' : 'down', 44);
+}
+async function addNow() { buzz(); if (await host.add()) { store.set('icon', 1); chosen(); } }
 /* Whether there is an icon to be made from here, and how: with the instructions, or, from an icon that only works at home, by the page that works everywhere. */
-const iconRow = () => host.kind && (!host.home || (way.home && host.ios && info.wide));
-function iconSheet() { if (!host.home) return addSheet(host.menu); going = 'icon'; ask({ t: 'wider' }); }
+const iconRow = () => host.kind && (!host.home && !added() || (way.home && host.ios && info.wide));
+function iconSheet() { if (!host.home) return host.asks() ? addNow() : addSheet(host.menu); going = 'icon'; ask({ t: 'wider' }); }
 /* An iPhone keeps what an icon knows apart from Safari, and all it takes along is the address. So in Safari the address always carries an invitation for one, good for one time and one day,
    whether the instructions are open or not. The PC gives the same one for half a day and then a new one; it is asked again now and then, and at once when an icon has used it. */
 function carry() { if (!way.home && !host.home && host.ios && live) ask({ t: 'icon' }); }
@@ -214,7 +226,7 @@ let ticket = '', noted = 0;
 const inscribe = () => { if (ticket) host.page.hold(ticket + '&s=' + encodeURIComponent(JSON.stringify(S))); };
 on.icon = v => { if (v.i) { ticket = v.i.replace(/^i=/, 'm='); inscribe(); } };
 on.saved = () => { clearTimeout(noted); noted = setTimeout(inscribe, 400); };      // what is set here goes along with it
-on.iconed = carry; setInterval(carry, 36e5);
+on.iconed = () => { info.iconed = true; if (sheetId === 'add') chosen(); carry(); }; setInterval(carry, 36e5);
 on.live = v => { dress(v.skin, true); if (covOf !== covOn) covOf = '';      // a cover that was on its way when the connection broke is asked for again
   if (S.lang) { if (!v.lang) ask({ t: 'lang', v: v.lang = S.lang }); delete S.lang; save(); }      // until 3.0 every phone had a language of its own. It counts if nobody has chosen one on the PC
   if (v.lang !== store.get('pclang', '')) on.lang({ v: v.lang }); if (on.info) on.info(v); if (on.favs) on.favs(); on.files({ l: v.files || [] }); if (settled) addHint(); else settle(); on.wide({ v: v.wide }); carry(); beginBoards(); };

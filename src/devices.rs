@@ -74,9 +74,22 @@ pub struct Device {
     /// Where it was last, to know it again: network card and address together. Behind some repeaters several phones share a card.
     pub mac: String,
     pub ip: String,
+    /// When it came last as an icon on its home screen, by way of the page on the internet. An iPhone does not tell its browser that there is one.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub icon: u64,
     /// Only if it is a PC: how we come to it. Kept in a file of its own, see mates.rs.
     #[serde(skip)]
     pub pc: Option<Mate>,
+}
+fn is_zero(n: &u64) -> bool {
+    *n == 0
+}
+/// An icon that nobody has used for so long is probably gone, and may be offered again.
+const ICON: u64 = 21 * 24 * 3600 * 1000;
+impl Device {
+    pub fn has_icon(&self) -> bool {
+        self.icon + ICON > crate::util::unix_ms()
+    }
 }
 /// For the settings: all but the PCs.
 pub fn phones<S: Serializer>(l: &[Device], s: S) -> Result<S::Ok, S::Error> {
@@ -293,6 +306,22 @@ impl App {
         self.save();
     }
     /// Gives it the name, or the nearest one that is free, and tells everybody who shows it.
+    /// It has come by its icon. Written down once a day at most.
+    pub fn came_as_icon(&self, id: &str) {
+        let new = {
+            let mut c = self.cfg.get();
+            let Some(d) = c.devices.iter_mut().find(|d| d.id == id) else { return };
+            let now = unix_ms();
+            let new = d.icon + 24 * 3600 * 1000 < now;
+            if new {
+                d.icon = now;
+            }
+            new
+        };
+        if new {
+            self.save();
+        }
+    }
     pub fn rename(&self, id: &str, want: &str) {
         let name = {
             let mut c = self.cfg.get();

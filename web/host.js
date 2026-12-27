@@ -21,7 +21,16 @@ const host = (() => {
   let film = null, want = false, lock = null, gave = 0, asked = null;      // gave: when a file was handed to the browser last. asked: the whole screen, until the browser has answered
   const play = () => film.play().catch(() => {});      // refused without a touch: the next one tries again
   for (const k of ['touchend', 'click']) document.addEventListener(k, () => { if (want && film && film.paused) play(); }, { passive: true });
+  /* Android asks by itself whether the page may go to the home screen, but only on a page with https, and only if it is not there yet. The page from the internet may have heard of it before this one was here. */
+  let ask = window.INSTALL || null; delete window.INSTALL;
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; if (host.onadd) host.onadd(false); });
+  addEventListener('appinstalled', () => { ask = null; if (host.onadd) host.onadd(true); });
   return {
+    onadd: null, asks: () => !!ask,
+    /* Android's own question. It counts for one time. True if it was answered with yes. */
+    async add() { const q = ask; ask = null; if (!q) return false; q.prompt(); return (await q.userChoice).outcome === 'accepted'; },
+    /* Where the button is that the instructions speak of: at which edge of the page, and how far along it. Only for Safari and for Chrome on an iPhone, where it is always the same. */
+    share: () => !pad && kind !== 'iPhone' || /EdgiOS|FxiOS|OPT\//.test(ua) ? '' : pad ? 'above r1' : /CriOS/.test(ua) || innerWidth > innerHeight ? 'above r0' : CSS.supports('anchor-name', '--a') ? 'low r0' : 'low mid',
     /* Where this page stands: the address to knock at first, whether the PC there has sent this very page, and what the link carried. An app has the page
        itself, so `own` is false there, `at` is the PC it was connected to last or the one in the link, and it is never sent anywhere else. */
     page: {

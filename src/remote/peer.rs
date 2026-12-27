@@ -685,6 +685,7 @@ impl Peer {
         (self.session, self.heard) = (Some(ses.clone()), Some(tx));
         let new = app().device(&self.job.device).is_some_and(|d| d.made + 60_000 > unix_ms() && d.keys.is_empty() && d.far.len() < 2);
         let icon = app().remote.untried(&self.job.slot);
+        let iconed = app().device(&self.job.device).is_some_and(|d| d.has_icon());
         let (device, slot, road) = (self.job.device.clone(), self.job.slot.clone(), self.road().name());
         let carries = self.job.carries;
         let _ = std::thread::Builder::new().name("far".into()).stack_size(512 << 10).spawn(move || {
@@ -694,7 +695,7 @@ impl Peer {
             let _ = if carries {
                 session::carry(ses, &mut ear, last, json!({"road": road, "mate": mate, "v": v, "min": min}))
             } else {
-                session::serve(ses, &mut ear, last, json!({"road": road, "new": new, "icon": icon, "mate": mate, "v": v, "min": min}))
+                session::serve(ses, &mut ear, last, json!({"road": road, "new": new, "icon": icon, "iconed": iconed, "mate": mate, "v": v, "min": min}))
             };
         });
     }

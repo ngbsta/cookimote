@@ -216,6 +216,10 @@ a.btn{color:inherit;text-decoration:none;text-align:center}a.btn.main{color:var(
 #hapt{position:fixed;left:-200px;top:0;opacity:0;pointer-events:none}
 
 .wide{display:grid;width:100%;height:54px;margin-top:20px;border-radius:18px;font-size:17px}
+/* where the button is, at the edge of the page that is next to it */
+#here{display:none;position:absolute;z-index:40;color:var(--milk);pointer-events:none;filter:drop-shadow(0 2px 4px #000c);animation:here .9s ease-in-out infinite alternate}#app.sheet:has(#sheet[data-of=add]) #here:not([class=""]){display:block}
+#here.low{bottom:2px}#here.above{top:2px}#here.r0{right:10px}#here.r1{right:84px}#here.mid{left:50%;margin-left:-22px}#sheet.under[data-of=add] #sheetb{padding-bottom:58px}.steps .flat .i{transform:rotate(90deg)}
+@keyframes here{from{transform:translateY(-4px)}to{transform:translateY(5px)}}
 .steps{list-style:none;padding:0;margin:18px 0 0;display:grid;gap:10px}.steps li{display:flex;align-items:center;gap:14px;font-weight:550}.steps span{flex:none;width:46px;height:46px;display:grid;place-items:center;border-radius:14px;background:var(--key)}
 #sheetb>h2{text-wrap:balance}#sheetb p{color:var(--moon);text-wrap:pretty}.note{margin-top:16px;padding:12px 14px;border-radius:15px;background:var(--warn-bg);color:#f6c9d1!important;font-size:15px}
 

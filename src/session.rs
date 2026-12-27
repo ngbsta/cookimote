@@ -615,7 +615,12 @@ impl Session {
             "move" if self.road() != Road::Home => self.out.json(&json!({"t": "move", "i": app().remote.moving(&self.device, true)})),
             "icon" if self.road() != Road::Home => self.out.json(&json!({"t": "icon", "i": app().remote.moving(&self.device, false)})),
             // What the phone says about itself, and what went wrong on it, also while there was no connection.
-            "agent" => log::line("phone", &format!("{} is {}{}", log::who(&self.device), log::browser(text("v")), if v["home"] == true { ", from its home screen" } else { "" })),
+            "agent" => {
+                if v["home"] == true && self.road() != Road::Home {
+                    app().came_as_icon(&self.device);
+                }
+                log::line("phone", &format!("{} is {}{}", log::who(&self.device), log::browser(text("v")), if v["home"] == true { ", from its home screen" } else { "" }));
+            }
             "oops" => {
                 for x in v["l"].as_array().into_iter().flatten().take(12) {
                     log::line("phone", &format!("{}, {} s ago: {}", log::who(&self.device), x[0].as_u64().unwrap_or(0), log::harmless(x[1].as_str().unwrap_or(""))));
