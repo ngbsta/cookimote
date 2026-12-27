@@ -72,5 +72,5 @@ function markNow() {
   const mid = e => (e.offsetLeft + e.offsetWidth / 2 - (from + to - w) / 2) + 'px'; m.style.setProperty('--one', mid(l[0])); m.style.setProperty('--two', mid(l.at(-1)));
 }
 const markFull = () => getComputedStyle($('mark')).getPropertyValue('--full').trim() === '1';
-new ResizeObserver(fitTabs).observe($('tabs'));
+new ResizeObserver(fitTabs).observe($('tabs')); document.fonts.addEventListener('loadingdone', fitTabs);      // other letters are of another width
 on.language = () => { menuWas = boardWas = ''; if (live) beginBoards(); drawMenu(); drawBoard(); drawKey(); drawPower(); showMode(); };
