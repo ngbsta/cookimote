@@ -13,7 +13,7 @@ on.now = v => {
   P = v.on ? v : null; web = !!v.web; pAt = now();
   app.classList.toggle('idle', !P);
   $('bplay').innerHTML = icon(P && P.play ? 'pause' : 'play', 32);
-  $('bsub').hidden = !(P ? P.subs || P.langs : web); $('bfull').hidden = !(P ? P.full : web);
+  $('bsub').hidden = !(P ? P.subs || P.langs : web); $('bfull').hidden = !(P ? P.full : web); $('bintro').hidden = !(P && P.intro);
   $('bb10').disabled = $('bf10').disabled = !(P ? P.seek || P.skip : web);
   if (!P) { cover(''); ['bmix', 'bloop', 'brate'].forEach(k => { $(k).hidden = true; }); few(); trackSheet(true); $('bprev').disabled = $('bnext').disabled = false; return; }
   $('ttl').textContent = P.title || P.app || t('unknown');
@@ -104,6 +104,7 @@ $('srcb').addEventListener('click', askSource);
 /* ---- subtitles and languages: where there is no more to it than on and off, the button does it at once ---- */
 const askSub = only => { buzz(); if (P && ((P.langs && only !== 'sub') || (P.subs && (P.subs.step || P.subs.l)))) trackSheet(false, only); else act('Psub,t'); };
 press($('bsub'), () => askSub());
+press($('bintro'), () => { buzz(); act('Pintro'); });
 press($('bfull'), () => { buzz(); act('Pfull'); });
 /* "tur<tab>Forced": a player that knows the language only as a code leaves its name to us. */
 function trackName(n, i) {

@@ -24,6 +24,8 @@ pub enum Cmd {
     Subs(Pick),
     Lang(Pick),
     Full,
+    /// On, past the beginning of an episode.
+    Intro,
     Volume(u8),
     Mute,
     /// The phone wants to know where the sound can go, and which programs make some.
@@ -48,6 +50,7 @@ impl Cmd {
             Cmd::Subs(_) => "subtitles",
             Cmd::Lang(_) => "language",
             Cmd::Full => "full screen",
+            Cmd::Intro => "past the intro",
             _ => "sound",
         }
     }
@@ -129,6 +132,8 @@ pub struct Show {
     pub subs: Tracks,
     pub langs: Tracks,
     pub full: bool,
+    /// It can jump over the beginning of an episode.
+    pub intro: bool,
     /// Changes when the cover does; empty when there is none.
     pub art: String,
     /// A setting of the player that would make more possible. The phone says so once.
@@ -350,7 +355,7 @@ impl Told {
         json!({
             "t": "now", "on": true, "src": id, "list": list, "app": app, "title": s.title, "by": s.artist, "album": s.album, "play": s.playing, "pos": s.pos, "dur": s.dur, "rate": s.rate,
             "seek": s.can_seek, "skip": s.can_skip, "next": s.can_next, "prev": s.can_prev, "rates": s.can_rate, "mix": s.shuffle, "loop": s.repeat,
-            "subs": s.subs.json(), "langs": s.langs.json(), "full": s.full, "art": s.art, "hint": s.hint,
+            "subs": s.subs.json(), "langs": s.langs.json(), "full": s.full, "intro": s.intro, "art": s.art, "hint": s.hint,
         })
     }
 }

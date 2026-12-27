@@ -167,7 +167,7 @@ function on_() {
   const view = S.view, first = !page.dataset.live, was = up() ? sheetId : ''; stops.forEach(f => f()); app.classList.remove('sheet');
   app.append(shed); for (const id of ['clicks', 'keys', 'xport', 'opts', 'besc', 'chips', 'tabs']) put($(id), shed);
   const thumb = $('thumb'); put($('bkb'), thumb, thumb.firstChild); thumb.prepend(key); $('bkb').after(line, down);
-  put($('v-play'), $('sheet'), $('sheetb')); put($('v-board'), $('sheet'), $('sheetb')); $('seek').before(list); $('art').append(bare); $('v-play').append(acts); for (const id of ['bprev', 'bnext', 'bb10', 'bf10', 'bfull']) put($(id), acts); acts.append(more); $('scr').append(float);
+  put($('v-play'), $('sheet'), $('sheetb')); put($('v-board'), $('sheet'), $('sheetb')); $('seek').before(list); $('art').append(bare); $('v-play').append(acts); for (const id of ['bprev', 'bnext', 'bb10', 'bf10', 'bintro', 'bfull']) put($(id), acts); acts.append(more); $('scr').append(float);
   $('none').firstElementChild.innerHTML = cookie('ck', 84); height = -1; trail = []; const n = store.get('hands', 0); store.set('hands', n + 1); app.classList.toggle('told', n > 2); $('pad').classList.remove('used');
   if (S.view !== 'scr' || first) go('pad'); else measure();
   boardWas = ''; drawBoard(); if (was) (ANEW[was] || closeSheet)(); else if (IN.includes(view) && (!first || view === 'board')) go(view);

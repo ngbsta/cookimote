@@ -619,7 +619,7 @@ impl Desk {
         Some(Show {
             title: s("title"), artist: s("by"), album: s("album"), playing: b("play"), pos: Self::pos(n, p.at), dur: n["dur"].as_i64().unwrap_or(0), rate: n["rate"].as_f64().unwrap_or(1.0),
             can_seek: b("seek"), can_skip: b("skip"), can_next: b("next"), can_prev: b("prev"), can_rate: b("rates"), shuffle: n["mix"].as_bool(), repeat: n["loop"].as_u64().map(|v| v as u8),
-            subs: n.get("subs").map_or(Tracks::Switch, tracks), langs: tracks(&n["langs"]), full: n.get("full").is_none_or(|f| f == true), art, hint: if n["hint"] == "kodi" { "kodi" } else { "" },
+            subs: n.get("subs").map_or(Tracks::Switch, tracks), langs: tracks(&n["langs"]), full: n.get("full").is_none_or(|f| f == true), intro: b("intro"), art, hint: if n["hint"] == "kodi" { "kodi" } else { "" },
         })
     }
     pub fn called(&self, _: &str) -> &'static str {

@@ -31,6 +31,8 @@ mod power;
 mod remote;
 mod send;
 mod session;
+#[cfg_attr(not(windows), allow(dead_code))]
+mod sites;
 mod stream;
 mod tally;
 mod themes;

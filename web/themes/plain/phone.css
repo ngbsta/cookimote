@@ -95,7 +95,7 @@ html.plain #none{position:static;padding:20px 24px 36px;gap:8px}html.plain #none
 html.plain #p-acts{flex:none;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:var(--g);height:var(--h);margin:16px 0 0}
 html.plain #p-acts>button{position:relative;display:grid;place-items:center;height:100%;border-radius:var(--r);background:var(--key);color:var(--milk);font-size:16px;font-weight:600}html.plain #p-acts>button:is(.dn,:active,.on){background:var(--down)}html.plain #p-acts>button.on::after{display:none}
 html.plain #p-acts :is(button:disabled,[hidden]){display:none!important}html.plain #app.song #p-acts :is(#bb10,#bf10,#bfull),html.plain #app:not(.song) #p-acts :is(#bprev,#bnext){display:none}
-html.plain #p-acts :is(#bprev,#bnext) .i{width:30px;height:30px}html.plain #bfull .i{width:29px;height:29px}html.plain #bfull span{display:none}html.plain #p-acts small{font-size:10px;padding-top:2px}html.plain :is(#bb10,#bf10) .i{width:38px;height:38px}
+html.plain #p-acts :is(#bprev,#bnext) .i{width:30px;height:30px}html.plain #bfull .i{width:29px;height:29px}html.plain #bfull span,html.plain #bintro .i{display:none}html.plain #bintro span{font-size:13.5px;line-height:1.2}html.plain #p-acts small{font-size:10px;padding-top:2px}html.plain :is(#bb10,#bf10) .i{width:38px;height:38px}
 html.plain #app.idle:not(.web) #p-acts{display:none}
 html.plain #p-list{display:none;flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;margin-bottom:4px;scrollbar-width:none}html.plain #p-list::-webkit-scrollbar{display:none}
 html.plain #v-play.listed #p-list{display:block}html.plain #app #v-play.listed :is(#art,#meta,#none){display:none}

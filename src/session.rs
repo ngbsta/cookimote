@@ -506,6 +506,7 @@ impl Session {
                     "loop" => Cmd::Repeat(n.clamp(0.0, 2.0) as u8),
                     "rate" => Cmd::Rate(n.clamp(0.25, 4.0)),
                     "full" => Cmd::Full,
+                    "intro" => Cmd::Intro,
                     "sub" | "lang" => match Pick::read(x) {
                         Some(p) if c == "sub" => Cmd::Subs(p),
                         Some(p) => Cmd::Lang(p),

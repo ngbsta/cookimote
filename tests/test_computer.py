@@ -50,8 +50,14 @@ def slides(p, s, c):
     s.set(wins=[[60, 'LibreOffice', 'Plan.odp - LibreOffice Impress', 'exe=soffice.bin']]); p.until("boards.said.to==='LibreOffice Impress'"); c('LibreOffice', rows() == ['start', 'startHere'], rows()); s.set(wins=[[61, 'LibreOffice', 'LibreOffice 26', 'exe=soffice.bin full'], [60, 'LibreOffice', 'Plan.odp - LibreOffice Impress', 'exe=soffice.bin']]); p.until("boards.said.on"); c('  … has no laser', 'laser' not in rows() and 'black' in rows(), rows()); k = shot('prev'); c('  … its slides stand in a window of another name', k == [[33]] and s.log('front') == [], s.log())
     s.set(wins=[[62, 'LibreOffice', 'Letter.odt - LibreOffice Writer', 'exe=soffice.bin']]); p.until("boards.said.to===''"); c('a letter is no talk', True); p.ev('closeBoard()'); s.set(wins=[])
 
+def sites(p, s, c):
+    """What a page for films has besides, in the row with speed, subtitles and full screen."""
+    F = dict(src='c', list=[['c', 'Chrome', 'x']], app='Chrome', title='The Boat', play=True, pos=60000, dur=3600000, seek=True, next=False, prev=False, rate=1.0, rates=True, full=True, subs=None, mix=None, loop=None, intro=True)
+    s.set(shows=[F]); p.ev("go('play')"); p.until("P&&P.title==='The Boat'"); p.wait(500); n = lambda: p.ev("$$('#opts .k:not([hidden])').map(e=>e.id)"); c('"Skip intro" where the page knows it, and no subtitles where it does not', n() == ['brate', 'bintro', 'bfull'], n()); s.clear(); p.tap('#bintro'); p.wait(200); c('  … it is asked for', 'Intro' in json.dumps(s.log()), s.log())
+    s.set(shows=[{**F, 'subs': dict(off=True)}]); p.until("!$('bsub').hidden"); p.wait(300); r = p.ev("$$('#opts .k:not([hidden])').map(e=>{const r=e.getBoundingClientRect();return [r.left>=0&&r.right<=innerWidth,e.scrollWidth<=e.clientWidth+1]})"); c('  … four in one row, and none of them too wide', len(r) == 4 and all(a and b for a, b in r), r); s.set(shows=[{**F, 'intro': False}]); p.until("$('bintro').hidden"); c('gone with the page', True); s.set(shows=[], clear=1); p.ev("go('pad')")
+
 def main():
-    c = Check(); parts = [a for a in sys.argv[1:] if a in ('programs', 'tasks', 'monitor', 'slides')] or ['programs', 'tasks', 'monitor', 'slides']
+    c = Check(); parts = [a for a in sys.argv[1:] if a in ('programs', 'tasks', 'monitor', 'slides', 'sites')] or ['programs', 'tasks', 'monitor', 'slides', 'sites']
     with sync_playwright() as pw:
         with Server(2738) as s:
             p = Phone(pw, s).on(); p.ev("closeSheet()")
