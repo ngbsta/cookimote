@@ -103,8 +103,8 @@ fn plain(s: &str) -> String {
 
 pub fn pc() -> Arc<Page> {
     kept("window", |t| {
-        let css = [web!("base.css"), web!("pc.css"), web!("theme.css")];
-        build(web!("pc.html"), &css, &[web!("shared.js"), web!("words.js"), web!("store.js"), web!("theme.js")], &web!("pc.js"), "window", t, false)
+        let css = [web!("base.css"), web!("window/window.css"), web!("theme.css")];
+        build(web!("window/window.html"), &css, &[web!("shared.js"), web!("words.js"), web!("store.js"), web!("theme.js")], &web!("window/window.js"), "window", t, false)
     })
 }
 
