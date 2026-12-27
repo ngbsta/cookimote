@@ -259,6 +259,7 @@ impl Session {
                 (None, false) => return,
             }
         };
+        // Somebody at this PC may have touched them since.
         if let Some((caps, num)) = self.locks.get().filter(|_| down) {
             plat::locks(caps, num);
         }
@@ -377,7 +378,11 @@ impl Session {
                     (code, down) => self.key(code, down == Some("1"), l.next().and_then(|n| n.parse().ok()).filter(|n| (1..255).contains(n))),
                 }
             }
-            'L' => *self.locks.get() = Some((a.starts_with('1'), a.ends_with('1'))),
+            'L' => {
+                let (caps, num) = (a.starts_with('1'), a.ends_with('1'));
+                *self.locks.get() = Some((caps, num));
+                plat::locks(caps, num);
+            }
             't' => {
                 plat::text(a);
                 self.barred(Aim::Keys);
