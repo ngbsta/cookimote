@@ -40,10 +40,15 @@ def tidy():
     """A machine that has just been set up asks things, and is not to be disturbed in its first hour."""
     for p in ('WWAHost', 'UserOOBEBroker', 'CloudExperienceHostBroker', 'SystemPropertiesPerformance', 'mmc', 'wsl'): subprocess.run(['taskkill', '/f', '/im', p + '.exe'], capture_output=True)
     subprocess.run(['netsh', 'advfirewall', 'firewall', 'add', 'rule', 'name=Cookimote in the tests', 'dir=in', 'action=allow', 'program=' + exe], capture_output=True); time.sleep(1.5); print('      quiet:', quiet())
-    h = centre(); shot('note-quiet'); l = things(h) if h else []; print('      the notification centre:', h, [t for t in l if t[1]][:12])
-    # The bell is what the keyboard is at when it opens.
-    if any('Do not disturb is on' in t[1] for t in l) or not l: key(0x20)
-    time.sleep(1); shot('note-loud'); away()
+    for i in range(4):
+        subprocess.run(['taskkill', '/f', '/im', 'wsl.exe'], capture_output=True); h = centre(); l = things(h) if h else []; on = any('Do not disturb is on' in t[1] for t in l); shot('note-loud' if h and not on else 'note-quiet'); print('      the notification centre:', h, [t for t in l if t[1]][:12] if on or not h else 'nobody is kept from disturbing')
+        if h and not on: break
+        # The bell: with the mouse, and if nothing can be found with the keyboard, which is at it when the centre opens.
+        b = next((t for t in l if t[0] == 'Button' and t[1].lower() == 'do not disturb'), None)
+        if b: click(b[2] + b[4] / 2, b[3] + b[5] / 2)
+        elif h: key(0x20)
+        time.sleep(1.2); away()
+    away()
 def toast(sec=10):
     """The notification on the screen: where its text stands, and what it says. Its window stays when nothing is in it any more."""
     def look(): return next((l for h in cores('New notification') if len(l := [t for t in things(h) if t[0] == 'Text' and t[1]]) > 1), None)
