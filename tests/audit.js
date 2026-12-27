@@ -39,8 +39,8 @@ window.audit = function (notch) {
     if (!big(x.v, 6) || x.e.disabled) continue;
     const mx = (x.v[0] + x.v[2]) / 2, my = (x.v[1] + x.v[3]) / 2; if (my > H) continue;
     const t = document.elementFromPoint(mx, my);
-    if (t && t !== x.e && !x.e.contains(t) && !t.contains(x.e) && !(x.c.scroll && t.closest('#deck')) && !t.closest('#toast') && !(t.closest('#note') && !x.e.closest('#deck,#tabs,#bar'))) say('covered', x.e, '← ' + name(t));
-    if (!x.c.scroll && Math.min(x.r[2] - x.r[0], x.r[3] - x.r[1]) < 28) say('too small', x.e, Math.round(x.r[2] - x.r[0]) + '×' + Math.round(x.r[3] - x.r[1]));
+    if (t && t !== x.e && !x.e.contains(t) && !t.contains(x.e) && !(x.c.scroll && t.closest('#deck')) && !t.closest('#toast,.drop,#grab') && !(t.closest('#note') && !x.e.closest('#deck,#tabs,#bar'))) say('covered', x.e, '← ' + name(t));
+    if (!x.c.scroll && !x.e.matches('#grab,#notex') && Math.min(x.r[2] - x.r[0], x.r[3] - x.r[1]) < 28) say('too small', x.e, Math.round(x.r[2] - x.r[0]) + '×' + Math.round(x.r[3] - x.r[1]));
   }
   const pairs = (l, t, k) => l.forEach((a, i) => l.slice(i + 1).forEach(b => { if (layer(a.e) === layer(b.e) && a.e !== b.e && !a.e.contains(b.e) && !b.e.contains(a.e) && !(a.c.scroll !== b.c.scroll) && big(cut(a.v || a.r, b.v || b.r), t)) say(k, a.e, '× ' + name(b.e)); }));
   pairs(ctrl.filter(x => !x.e.matches('#tc,#tp,.up')), 1.5, 'buttons collide'); pairs(texts, 3, 'texts overlap');

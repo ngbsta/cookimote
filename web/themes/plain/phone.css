@@ -105,7 +105,7 @@ html.plain .row.app>span:first-child{font-size:1em}html.plain .app .ib{margin:0 
 
 /* ---- the menu ---- */
 html.plain .p-top{display:flex;align-items:center;gap:6px;margin:0 0 7px}html.plain .p-top>[data-go]:not(.ib){display:grid;place-items:center;flex:none;height:40px;padding:0 var(--pad,11px);border-radius:13px;background:var(--key);font-size:var(--size,14.5px);font-weight:600}html.plain .p-top>[aria-pressed=true]{background:#606060!important}html.plain .p-top>:active{background:var(--down)}html.plain .p-top i{flex:1}
-html.plain .p-top .ib{display:flex;align-items:center;justify-content:center;flex:none;gap:5px;width:auto;min-width:34px;height:40px;padding:0 4px;border-radius:13px;color:var(--dim)}html.plain .p-top .ib small{max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:600;color:var(--yel)}
+html.plain .p-top .ib{display:flex;align-items:center;justify-content:center;flex:none;gap:5px;width:auto;min-width:34px;height:40px;padding:0 4px;border-radius:13px;color:var(--dim)}html.plain .p-top .ib small{max-width:96px;white-space:normal;text-align:start;line-height:1.1;font-size:12.5px;font-weight:600;color:var(--yel)}
 html.plain #sheet[data-of=menu]{max-height:calc(100% - var(--st) - 2px)}html.plain #sheet[data-of=menu] #sheetb{padding:0}html.plain #sheet[data-of=menu]::after{top:auto;bottom:var(--dk);height:44px;background:linear-gradient(#0000,var(--bg))}
 html.plain .card{min-height:50px;border-radius:17px;background:var(--key);font-size:16px}html.plain .card small{font-size:13.5px;color:var(--dim)}html.plain .card:active{background:var(--down)}html.plain .card.main{background:var(--milk);color:#1b1b1b}html.plain .card.main small{color:inherit}html.plain .card.main:active{background:#fff}
 html.plain .mh{margin:5px 0 4px 3px}html.plain .mh h2{font-size:15px;font-weight:650}html.plain .mh button{height:30px;font-size:14px;font-weight:400;color:var(--dim)}
@@ -170,7 +170,7 @@ html.plain #note div{align-self:start}html.plain #note .th{width:48px;height:48p
 html.plain #lost{inset:0 0 max(120px,var(--dk));padding:0 24px}html.plain #app.slow:not(.out) #lost:not([data-hint]){display:none}
 html.plain #app #lost::before{min-height:calc(var(--st) + 34px)}html.plain #app #lost::after{min-height:14px}html.plain #app #lost{-webkit-mask-image:linear-gradient(#0000 calc(var(--st) + 26px),#000 calc(var(--st) + 38px),#000 calc(100% - 14px),#0000);mask-image:linear-gradient(#0000 calc(var(--st) + 26px),#000 calc(var(--st) + 38px),#000 calc(100% - 14px),#0000)}html.plain #lostc .ck{width:96px;height:96px}html.plain #lost h1{font-size:22px;font-weight:700}html.plain :is(#lostb,#lostw){color:var(--dim);font-size:16px;line-height:1.4;max-width:330px}
 html.plain #losto .btn{border-radius:16px;background:var(--key);color:var(--milk)}html.plain #losto .btn.main{background:var(--milk);color:var(--ink)}html.plain #losto .btn.ghost{background:none;color:var(--dim)}html.plain #lost .dev{border-radius:var(--r)}html.plain #lost .dk{background:var(--night)}html.plain #lost .dev.no{background:none;box-shadow:inset 0 0 0 1.5px var(--down)}html.plain .tip{border-radius:var(--r);background:var(--key)}html.plain .tip span{color:var(--dim)}
-html.plain #app.out #deck{display:grid}html.plain #code{height:60px;border-radius:var(--r);background:var(--key);box-shadow:none;font-weight:700}html.plain #code:focus{box-shadow:inset 0 0 0 2px var(--down)}html.plain #code::placeholder{color:var(--dim)}
+html.plain #app.out #deck{display:grid}html.plain #code{height:60px}html.plain :is(#code.n,#codep){height:54px}html.plain :is(#code,#codep){border-radius:var(--r);background:var(--key);box-shadow:none;font-weight:700}html.plain :is(#code,#codep):focus{box-shadow:inset 0 0 0 2px var(--down)}html.plain :is(#code,#codep)::placeholder{color:var(--moon);font-weight:500}
 html.plain #app.kb:not(.typing) #deck{display:none}html.plain #app.kb:not(.typing){--dk:14px}
 
 /* ---- a narrow phone, or a low one ---- */
@@ -203,7 +203,7 @@ html.plain #app.kb:not(.typing) #deck{display:none}html.plain #app.kb:not(.typin
   html.plain #p-board{height:46px;margin:0 8px;width:calc(100% - 16px);max-width:420px;align-self:center;justify-self:center}
 }
 @media (orientation:landscape) and (max-height:599.98px){
-  html.plain #sheet[data-of=menu]{width:min(740px,calc(100% - max(var(--m),var(--sl)) - max(var(--m),var(--sr))));max-height:calc(100% - var(--foot) - 76px)}html.plain #sheet[data-of=menu] #sheetb{display:grid;grid-template-columns:1fr 1fr;gap:0 26px;align-items:start}html.plain #sheet[data-of=menu] :is(.p-top,.r,.row){grid-column:1/-1}
+  html.plain #sheet[data-of=menu]{width:min(740px,calc(100% - max(var(--m),var(--sl)) - max(var(--m),var(--sr))));max-height:calc(100% - var(--foot) - 76px)}html.plain #sheet[data-of=menu] #sheetb{display:grid;grid-template-columns:1fr 1fr;gap:0 26px;align-items:start}html.plain #sheet[data-of=menu] :is(.p-top,.r,.row){grid-column:1/-1}html.plain #sheet[data-of=menu] #fits{margin-bottom:10px}
   html.plain #sheet[data-in=board]{height:calc(100% - var(--foot) - 76px);width:min(440px,56%)}html.plain #p-board small,html.plain #p-board>.i:last-child{display:none}
 }
 /* a phone held sideways: the player takes the whole width, the cover beside the words */
@@ -231,3 +231,6 @@ html.plain #app.kb:not(.typing) #deck{display:none}html.plain #app.kb:not(.typin
   html.plain #app #art{flex:none;height:198px;margin-top:12px}html.plain #app.song #art{height:260px}html.plain #p-acts{margin-bottom:0}
   html.plain #bar{top:calc(var(--st) + 10px)}html.plain #app #note{top:calc(var(--st) + 10px)}html.plain #app.sheet #toast{top:calc(var(--st) + 14px)}
 }
+html.plain .kinds .btn{padding:0 2px}
+/* the name of an open remote is always there in full */
+@media (orientation:landscape) and (max-height:599.98px) and (max-width:600px){html.plain #p-board{padding:0 6px;gap:5px}html.plain #p-board b{white-space:normal;overflow:visible;font-size:12px;line-height:1.15;hyphens:auto}html.plain .eat b{font-size:13px}}

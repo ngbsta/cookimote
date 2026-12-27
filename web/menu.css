@@ -32,6 +32,8 @@
 #tabs.tiny{padding:0 9px 0 12px}
 @media (orientation:portrait) and (max-height:600px) and (max-width:599.98px){#tabs{height:40px}#tabs>[data-v]{height:40px}#mark{bottom:4px}}
 
+/* too narrow for four names side by side */
+@media (max-width:339.98px),(orientation:landscape) and (max-height:599.98px) and (max-width:600px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}.tiles.favs{grid-template-columns:none;grid-auto-columns:calc(33.4% - 3px)}}
 /* a phone held sideways: the groups in two columns */
 @media (orientation:landscape) and (max-height:599.98px){
   #tabs{margin-left:var(--sl);height:46px}#mark{bottom:4px}[data-count]:not([data-count=""])::after{top:-4px}

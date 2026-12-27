@@ -11,7 +11,7 @@ html.oven #app:not(.v-play) #ov-card,html.oven #app.idle #ov-card,html.oven #app
 html.oven #pad>.fd{display:none}
 /* ---- top ---- */
 html.oven .ib{color:var(--milk)}html.oven .ib:is(:active,.dn){background:none;color:var(--milk-big);transform:translateY(1px)}
-html.oven #stt{font-weight:600}html.oven #ms{color:#e2f1ea;font-weight:600}
+html.oven #stt{font-weight:600}html.oven #ms{color:#e2f1ea;font-weight:600}@media (max-width:339.98px),(orientation:landscape) and (max-height:599.98px){html.oven #app.afar #stt{font-size:14.5px}html.oven #app.afar #ms{font-size:12.5px;letter-spacing:-.2px}html.oven #app.afar #st{gap:4px}}
 
 /* the pilot light stands under the place that is on */
 
@@ -79,9 +79,9 @@ html.oven #app [data-count]:not([data-count=""])::after{background:linear-gradie
 html.oven body #app :is(.b-field,.words.large){background:#08211f;box-shadow:inset 0 2px 6px #000000b3,0 1px 0 #ffffff21}html.oven body #app :is(.b-field:focus-within,.words.large:focus){box-shadow:inset 0 2px 6px #000000b3,0 0 0 1.5px #e8b264}
 html.oven #app #menu{background:#0a2c2a;box-shadow:inset -1px 0 0 #ffffff1c}
 /* what is written into or chosen from is pressed into the enamel */
-html.oven :is(.fld input,.note2,#typef,#code,.seg,#pwc,textarea.got){background:#08211f;box-shadow:inset 0 2px 6px #000000b3,0 1px 0 #ffffff21}
-html.oven .drop{background:#0d3533;box-shadow:inset 0 0 0 2px #e8b264}html.oven :is(.fld input:focus,.note2:focus-within,#typef:focus-within,#code:focus){box-shadow:inset 0 2px 6px #000000b3,0 0 0 1.5px #e8b264}
-html.oven #code{border-radius:14px;color:#ffb052;text-shadow:0 0 10px #ff7a1e80}html.oven #code::placeholder{color:#6f8f86}
+html.oven :is(.fld input,.note2,#typef,#code,#codep,.seg,#pwc,textarea.got){background:#08211f;box-shadow:inset 0 2px 6px #000000b3,0 1px 0 #ffffff21}
+html.oven .drop{background:#0d3533;box-shadow:inset 0 0 0 2px #e8b264}html.oven :is(.fld input:focus,.note2:focus-within,#typef:focus-within,#code:focus,#codep:focus){box-shadow:inset 0 2px 6px #000000b3,0 0 0 1.5px #e8b264}
+html.oven :is(#code,#codep){border-radius:14px;color:#ffb052;text-shadow:0 0 10px #ff7a1e80}html.oven :is(#code,#codep)::placeholder{color:#8fb0a6;text-shadow:none}
 html.oven .seg button.on{background:linear-gradient(#e6d7b1,#bda77c);box-shadow:inset 0 1px 0 #fff8e499,0 1px 3px #000000a6;color:var(--ink)}html.oven .seg button{color:#c4dcd2}
 html.oven #app.corr #bcorr span{background:linear-gradient(#e6d7b1,#bda77c);border-color:#0000;box-shadow:inset 0 1px 0 #fff8e499,0 1px 3px #000000a6}html.oven #bcorr span{border-color:#4f8a80}
 html.oven .sl::before{top:17px;height:10px;border-radius:5px;background:linear-gradient(#061d1b,#0f3b38);box-shadow:inset 0 2px 3px #000000b3,0 1px 0 #ffffff1f}
@@ -111,7 +111,7 @@ html.oven #note::after{content:"";position:absolute;left:-6px;right:-6px;top:-4p
 html.oven #notes{color:#5d3a22}html.oven #note.bad #notes{color:#8c220c}
 html.oven .th{border-radius:5px;background:linear-gradient(#0f3b38,#08211f);box-shadow:inset 0 2px 4px #00000099,0 1px 0 #ffffff21;color:#d6e9e0}html.oven .th:has(img){box-shadow:0 0 0 3px #fbf1dc,0 2px 5px 3px #0000004d}
 html.oven #note .th{transform:rotate(-2deg)}html.oven #note .th:not(:has(img)){background:linear-gradient(#c9b27f4d,#b79f764d);box-shadow:inset 0 0 0 1.5px #6b45265c;color:#5d3a22}
-html.oven .busy>.pr{height:6px;border-radius:3px;background:linear-gradient(90deg,#b3300c,#ff6a1c 60%,#ffb347) 0 0/calc(var(--p,0)*100%) 100% no-repeat,linear-gradient(#061d1b,#0f3b38);box-shadow:inset 0 1px 2px #000000b3}html.oven #note.busy .pr{left:14px;right:14px;bottom:7px}html.oven #note.busy{padding-bottom:20px}html.oven .got1.busy .pr{height:5px}
+html.oven .busy>.pr{height:6px;border-radius:3px;background:linear-gradient(90deg,#b3300c,#ff6a1c 60%,#ffb347) 0 0/calc(var(--p,0)*100%) 100% no-repeat,linear-gradient(#061d1b,#0f3b38);box-shadow:inset 0 1px 2px #000000b3}html.oven #note.busy .pr{left:14px;right:14px;bottom:7px}html.oven #note.busy{padding-bottom:36px}html.oven #note.busy #notex{bottom:13px}html.oven .got1.busy .pr{height:5px}
 
 /* nobody there: the oven goes out and the kitchen with it */
 html.oven #app:not(.on) #deck::before{filter:brightness(.34) saturate(.7)}html.oven #app:not(.on) #deck>*:not(#hz){opacity:.26}
@@ -142,7 +142,7 @@ html.oven #type{background:linear-gradient(180deg,#8c8478 0,#efe6d6 14%,#a99b88 
 html.oven #app #strip .k{font-size:12.8px;letter-spacing:-.15px}
 @media (orientation:landscape) and (max-height:339px){#ov-card img{width:calc(29px*var(--w)/var(--h));height:29px;margin:0 auto}html.oven #meta,html.oven #app:not(.art) #meta,html.oven #app.art #meta{padding-bottom:0}html.oven #app #ttl,html.oven #app:not(.art) #ttl{-webkit-line-clamp:2}html.oven #app:not(.art) #ttl.lng{-webkit-line-clamp:4}}
 @media (orientation:landscape) and (max-height:599.98px) and (max-width:640px){html.oven #art,html.oven #app:not(.art) #art{width:116px}#ov-card,#ov-card.slip{padding:8px 7px 0}#ov-card img{display:none}#ov-card span,#ov-card.slip span{font-size:15px}html.oven #app #ttl,html.oven #app:not(.art) #ttl{font-size:13px;line-height:17px;-webkit-line-clamp:4}html.oven #app #ttl.lng{font-size:12px;line-height:15px;-webkit-line-clamp:5}html.oven #app.v-play #deck::before{background:radial-gradient(120% 90% at 50% -8%,#e4d5b4 0,#cfbe99 38%,#ad9c79 72%,#8b7b5d 100%)}}
-@media (orientation:landscape) and (max-height:599.98px){html.oven #app #lost h1{font-size:19px;line-height:26px}html.oven #app.afar #stt{font-size:15px}html.oven #app.afar #st{gap:5px}}
+@media (orientation:landscape) and (max-height:599.98px){html.oven #app #lost h1{font-size:19px;line-height:26px}}
 /* the smallest phones */
 @media (max-width:350px){
   html.oven #app :is(#none h1,#lost h1){font-size:18px;line-height:25px}html.oven #app #nonef{gap:8px 5px}html.oven #app #nonef .btn{padding:0 11px;font-size:14px}
