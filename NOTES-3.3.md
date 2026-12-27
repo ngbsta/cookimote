@@ -8,7 +8,7 @@ How the tests are run, and what GitHub's machines are like: `git show origin/wor
 | Step | |
 | --- | --- |
 | Before | done: branch, the two commits of work-3.2, access to the repository. 3.2.1 is the latest release, main is at 57a3f4d |
-| 1 Core, proof for iOS and Android, notifications, three trials, plan | done. The empty Android app works, the one for the iPhone is being tried |
+| 1 Core, proof for iOS and Android, notifications, three trials, plan | done. Both empty apps work |
 | 2 Main window, pairing, list | written and tried (`test_pairing.py`, `test_window.py` in all languages, themes and sizes, `test_settings.py`) |
 | 3 Window with the remote screen | written and tried (`test_session.py`, `test_far.py`, `tests/windows/far.py`) |
 | 4 Mouse and keyboard | written and tried (the same, and `tests/windows/there.py`) |
@@ -105,7 +105,9 @@ line in the log of a real one.
 the four parts of a platform themselves (`app.js`). The app carries the letters to the introduction service and says of none where it comes from, so the service lets it in without being changed.
 
 - Android: pairs, connects, touchpad, live screen, and knows the PC when it is opened again. `crypto.subtle`, WebRTC and the store work at `https://appassets.androidplatform.net`.
-- iPhone: (being tried)
+- iPhone (simulator, iOS 26): the same, at `cookimote://app`. WebKit locks the keys of a page with one of its own that it keeps in the keychain, so an app that is not signed for anybody cannot
+  keep them: the page then says "no direct connection". With `keychain-access-groups` and "Sign to Run Locally" it works. Nobody was asked about the local network there; a real iPhone will ask once
+  (`NSLocalNetworkUsageDescription`).
 
 ## Notifications
 - The old kind (a balloon out of the icon beside the clock), tried with the code of 3.2.1 on windows-latest: a click on the one for a single file came and opened the folder, with nothing selected. For

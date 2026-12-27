@@ -116,7 +116,7 @@ Press **Connect** in the list. The screen of the other PC opens in a window of i
 - As long as another PC controls this one, a small sign at the top of the screen says which, with a button that ends it.
 - Only one PC controls another at a time. If one is there already, the list says which, and you can take over.
 
-This works at home and from anywhere, as with a phone. At home, two PCs that are paired find each other without the internet as well. A locked PC cannot be unlocked from afar, and one that sleeps cannot be woken.
+This works at home and from anywhere, as with a phone. At home, two PCs that are paired find each other without the internet as well. A locked PC cannot be unlocked from afar, one that sleeps cannot be woken, and windows that were opened as administrator, such as Task Manager, take neither mouse nor keys from there.
 
 ## At home and away
 
