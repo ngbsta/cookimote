@@ -20,14 +20,14 @@ function menuHtml_() {
   const n = (info.favs || []).length, pc = groupHtml('pc');
   return `<div id="inbox"></div><div id="ups"></div>${fitsHtml()}
     <div class="mcol">${headHtml('favs', n < 12 && ['add', 'add'], n && [editing ? 'editDone' : 'edit', 'edit'])}${n ? `<div class="tiles favs">${favTiles()}</div>` : ''}
-    ${headHtml('gRemotes')}<div class="tiles">${groupHtml('remotes')}</div></div>
+    ${headHtml('gRemotes', ['add', 'make'])}<div class="tiles">${groupHtml('remotes')}</div></div>
     <div class="mcol">${pc && headHtml('gPc') + `<div class="tiles">${pc}</div>`}
     ${headHtml('gSend')}<div class="tiles">${tile('pick', 'photo', icon('photo', 26), t('photo'))}${tile('pick', 'file', icon('file', 26), t('file'))}${groupHtml('send')}</div></div>`;
 }
 /* In a list that scrolls, a button answers when the finger lifts: otherwise every scroll would press something. */
 function bindMenu(e) {
   const each = (what, f) => $$(`[data-${what}]`, e).forEach(b => { b.onclick = () => { buzz(); f(b.dataset[what]); }; });
-  each('board', openBoard); each('pick', k => pick(k === 'photo')); each('m', k => { if (k === 'add') return editFav(-1); editing = !editing; drawMenu(); });
+  each('board', openBoard); each('pick', k => pick(k === 'photo')); each('m', k => { if (k === 'add') return editFav(-1); if (k === 'make') return makeRemote(''); editing = !editing; drawMenu(); });
   each('fav', i => { if (editing) return editFav(+i); store.set('last', +i); ask({ t: 'open', i: +i }); });
   if (LAY) LAY.binds(e); drawInbox(); drawUps(); goesOn();
 }

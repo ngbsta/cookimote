@@ -40,6 +40,13 @@ impl Mine {
         s.out.json(&json!({"t": "boards", "l": super::list(lang)}));
         soon();
     }
+    /// The list has changed.
+    pub fn again(&self, s: &Session) {
+        let lang = self.0.get().lang.clone();
+        if !lang.is_empty() {
+            self.speak(s, &lang);
+        }
+    }
     /// It shows this one now, or none.
     pub fn show(&self, id: &str, chosen: &str) {
         let mut m = self.0.get();
@@ -88,7 +95,7 @@ impl Mine {
 fn fits(windows: &[Open]) -> Value {
     let Some(w) = windows.iter().find(|w| w.front) else { return json!({"t": "fits"}) };
     let of = |p: &&Program| p.is(w);
-    let l: Vec<(&str, &Program)> = all().iter().filter_map(|b| Some((b.id.as_str(), b.programs.iter().find(of)?))).collect();
+    let l: Vec<(&str, &Program)> = super::own::all().into_iter().chain(all()).filter_map(|b| Some((b.id.as_str(), b.programs.iter().find(of)?))).collect();
     let best = l.iter().find(|x| !x.1.title.is_empty()).or(l.first());
     match best {
         Some((id, p)) => json!({"t": "fits", "id": id, "name": p.name}),

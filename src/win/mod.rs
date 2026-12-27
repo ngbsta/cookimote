@@ -35,7 +35,7 @@ pub use far::{close_far, open_far, show_far, size_far, small_far};
 pub use input::{button, keyboard, keys, locks, move_by, move_to, press, text, touch, touch_ready, wheel};
 pub use desk::{barred, bring, open_programs, window};
 pub use media::Desk;
-pub use run::{end, load, program_icon, programs};
+pub use run::{end, has_program, load, program_icon, programs, start_program};
 pub use screens::{dark, screens, set_light, show_on};
 pub use slides::slide;
 pub use shell::{fetch, in_cloud, open_shared, row, row_tip, set_row, thumb};

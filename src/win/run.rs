@@ -58,6 +58,16 @@ pub fn program_icon(id: &str) -> Option<(&'static str, Vec<u8>)> {
     }
 }
 
+/// Whether a program can be started by the name of its file, as in the box "Run" of Windows.
+pub fn has_program(exe: &str) -> bool {
+    use windows::Win32::System::Registry::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ};
+    let path = format!("SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\{exe}.exe");
+    [HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE].into_iter().any(|root| super::Reg::open(root, &path, KEY_READ).is_some())
+}
+pub fn start_program(exe: &str) -> bool {
+    super::sys::open(&format!("{exe}.exe"))
+}
+
 // ---- what is running ----
 
 /// How long everything has been busy, at the last look: the whole PC, and every program that has a window.

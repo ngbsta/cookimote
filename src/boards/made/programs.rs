@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 /// Somebody may have installed something meanwhile.
 const FRESH: Duration = Duration::from_secs(60);
 /// What Windows starts a program from this list with.
-const FROM: &str = "shell:AppsFolder\\";
+pub const FROM: &str = "shell:AppsFolder\\";
 
 pub struct App {
     pub key: String,
@@ -85,6 +85,10 @@ pub fn press(s: &Session, button: &str, arg: &str) {
         }
         _ => {}
     }
+}
+/// All of them, as a phone that chooses one needs it.
+pub fn short() -> Value {
+    list().map_or(Value::Null, |l| l.iter().map(|a| json!([a.key, a.name])).collect())
 }
 /// Its picture, for a phone that shows it right now.
 pub fn icon(key: &str) -> Option<(&'static str, Vec<u8>)> {

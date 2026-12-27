@@ -567,6 +567,12 @@ impl Session {
             "view" => stream::configure(self, v),
             // The remotes: which there are, in its language; the one it shows now; the menu is open or not.
             "boards" => self.board.speak(self, text("lang")),
+            // One that somebody makes, changes or throws away.
+            "own" => {
+                if boards::speak_own(v, |v| self.out.json(&v)) {
+                    app().phones().iter().for_each(|s| s.board.again(s));
+                }
+            }
             "board" => self.board.show(text("id"), text("to")),
             "menu" => self.board.menu(v["v"] == true),
             "keyboard" => self.tell_keyboard(),

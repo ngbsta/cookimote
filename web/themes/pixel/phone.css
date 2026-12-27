@@ -116,3 +116,4 @@ html.pixel #pl{inset-block-start:4px}
 html.pixel #road svg{width:15px;height:15px}
 @media (max-width:260px){}
 html.pixel body #app .b-item .th:has(img){background:none;box-shadow:none;border:0}html.pixel .b-meter i{border-radius:0}
+html.pixel #sheetb :is(.kinds,.mods) .btn.main{--fc:#ffc35f;--hi:#ffeab8;--lo:#c9793a;color:var(--ink)}

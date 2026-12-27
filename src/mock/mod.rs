@@ -79,9 +79,11 @@ struct Pc {
     way: &'static str,
     modern: bool,
     slide: Option<Slide>,
+    /// Programs that can be started by the name of their file.
+    paths: Vec<String>,
 }
 
-static PC: Mutex<Pc> = Mutex::new(Pc { log: Vec::new(), t0: None, x: 960.0, y: 540.0, text: String::new(), rest: String::new(), bar: Vec::new(), all: false, down: Vec::new(), places: Vec::new(), shows: Vec::new(), at: None, apps: Vec::new(), wins: Vec::new(), shut: "", web: false, boot: "", vol: (40, false, String::new()), mons: Vec::new(), auto: false, wall: String::new(), touch_error: 0, held: Vec::new(), fingers: Vec::new(), tired: false, nets: Vec::new(), card: None, clip: ("", Vec::new(), false), tip: String::new(), locked: Vec::new(), cloud: Vec::new(), picks: Vec::new(), row: false, seen: false, keyboard: String::new(), locks: (false, true), programs: Vec::new(), loads: 0, light: Vec::new(), way: "", modern: false, slide: None });
+static PC: Mutex<Pc> = Mutex::new(Pc { log: Vec::new(), t0: None, x: 960.0, y: 540.0, text: String::new(), rest: String::new(), bar: Vec::new(), all: false, down: Vec::new(), places: Vec::new(), shows: Vec::new(), at: None, apps: Vec::new(), wins: Vec::new(), shut: "", web: false, boot: "", vol: (40, false, String::new()), mons: Vec::new(), auto: false, wall: String::new(), touch_error: 0, held: Vec::new(), fingers: Vec::new(), tired: false, nets: Vec::new(), card: None, clip: ("", Vec::new(), false), tip: String::new(), locked: Vec::new(), cloud: Vec::new(), picks: Vec::new(), row: false, seen: false, keyboard: String::new(), locks: (false, true), programs: Vec::new(), loads: 0, light: Vec::new(), way: "", modern: false, slide: None, paths: Vec::new() });
 
 impl Pc {
     fn note(&mut self, v: Value) {
@@ -373,6 +375,13 @@ pub fn open_programs() -> Vec<Open> {
 }
 pub fn slide() -> Option<Slide> {
     PC.get().slide.clone()
+}
+pub fn has_program(exe: &str) -> bool {
+    PC.get().paths.iter().any(|p| p == exe)
+}
+pub fn start_program(exe: &str) -> bool {
+    PC.get().note(json!({"start": exe}));
+    true
 }
 pub fn programs() -> Vec<(String, String)> {
     PC.get().programs.iter().map(|n| (format!("Test.{n}!App"), n.clone())).collect()
@@ -721,6 +730,7 @@ pub fn test(path: &str, q: &Request) -> String {
                 "wins" => p.wins = x.as_array().into_iter().flatten().map(|w| (w[0].as_u64().unwrap_or(0), w[1].as_str().unwrap_or("").into(), w[2].as_str().unwrap_or("").into(), w[3].as_str().unwrap_or("").into())).collect(),
                 "web" => p.web = x == true,
                 "nets" => p.nets = x.as_array().into_iter().flatten().map(|n| (n[0].as_str().unwrap_or("").into(), n[1].as_str().unwrap_or("").into())).collect(),
+                "paths" => p.paths = x.as_array().into_iter().flatten().filter_map(|s| Some(s.as_str()?.to_string())).collect(),
                 "programs" => p.programs = x.as_array().into_iter().flatten().filter_map(|s| Some(s.as_str()?.to_string())).collect(),
                 "light" => p.light = x.as_array().into_iter().flatten().map(|l| l.as_u64().unwrap_or(0) as u8).collect(),
                 "way" => p.way = ["only", "same", "more", "second"].into_iter().find(|w| x == w).unwrap_or(""),

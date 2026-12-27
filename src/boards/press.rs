@@ -6,6 +6,7 @@
 //! | `=Numpad7` | The key in this place of a real keyboard, by the name that web standards have for it. |
 //! | `'%` | Writes what follows. |
 //! | `{}` | Writes what somebody has typed on the phone. |
+//! | `!https://…` | Opens an address, a file or a program on the PC. Only remotes that somebody has made for himself have that. |
 //! | `@outs` | Opens something on the phone, and does nothing here. |
 use super::{find, made, seen, Does, Goes};
 use crate::geom::Aim;
@@ -22,6 +23,7 @@ pub(super) enum Step<'a> {
     Place(u16),
     Write(&'a str),
     Typed,
+    Start(&'a str),
     Opens(&'a str),
 }
 /// None if nobody understands it.
@@ -29,6 +31,7 @@ fn step(s: &str) -> Option<Step<'_>> {
     Some(match s.chars().next()? {
         '@' => Step::Opens(&s[1..]),
         '\'' => Step::Write(&s[1..]),
+        '!' => Step::Start(&s[1..]),
         '=' => Step::Place(keys::place(&s[1..])?),
         '{' => (s == "{}").then_some(Step::Typed)?,
         _ => {
@@ -61,6 +64,11 @@ pub fn press(s: &Session, what: &str) {
     if let Some(which) = board.made() {
         return made::press(which, s, button, typed);
     }
+    if button == "+" {
+        let ok = super::own::start(board, typed);
+        s.out.json(&json!({"t": "started", "ok": ok}));
+        return seen::soon();
+    }
     let windows = plat::open_programs();
     let goes = board.goes(&windows, &s.board.chosen(id));
     let Some(steps) = board.does_in(&goes).get(button).and_then(does) else { return };
@@ -90,6 +98,10 @@ fn take(s: &Session, step: &Step, typed: &str) {
         }
         Step::Write(t) => plat::text(t),
         Step::Typed => plat::text(typed),
+        Step::Start(what) => {
+            let ok = plat::open(what);
+            s.out.json(&json!({"t": "started", "ok": ok}));
+        }
         Step::Opens(_) => {}
     }
 }

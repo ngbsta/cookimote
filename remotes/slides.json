@@ -25,6 +25,7 @@
     {
       "name": "Google Slides",
       "title": ["google slides", "google präsentationen", "google slaytlar", "google prezentace", "google prezentácie", "prezentacje google", "presentaciones de google", "google presentaciones"],
+      "page": "https://docs.google.com/presentation",
       "at_it": "full",
       "source": "https://support.google.com/docs/answer/1696717",
       "does": {

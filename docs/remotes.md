@@ -104,3 +104,11 @@ asks before it does something: the word for that stands there, and a second tap 
 
 `cargo test` says if a remote names an icon or a key that does not exist, or a word that one language lacks. `tests/test_menu.py` presses every button of every remote on a pretend PC and looks at what arrives.
 On a real Windows `tests/windows/boards.py` does the same with a window that writes down its keys, and with the programs themselves where they can be installed.
+
+## Remotes made on a phone
+
+"Add" beside "Remotes" in the menu makes one there (`web/make.js`): a name, up to 24 buttons, and if wanted the program that it is offered for. The PC keeps them in `remotes.json` beside its settings and shows them on every paired phone (`src/boards/own.rs`). A button is a key combination, a text, a program from the list of the PC, a file or an address.
+
+- Keys are chosen from a list, and a program is sent as its number in that list. The phone never names a path for a program.
+- An entry of the file that makes no sense is passed over. The others stay.
+- With a program the keys only go to that. If it is not open, the remote offers to open it.

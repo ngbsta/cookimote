@@ -3,7 +3,7 @@
 mod monitor;
 mod programs;
 mod tasks;
-pub use programs::icon;
+pub use programs::{find as program, icon, short as programs, FROM};
 
 use super::Words;
 use crate::session::Session;

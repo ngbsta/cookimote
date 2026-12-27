@@ -2,9 +2,11 @@
 //! The phone gets a description of it, in its own language, draws that, and says which button was pressed. What the button does is only known here.
 //! In the code a remote is a board, because `remote` is already the way from afar.
 mod made;
+mod own;
 mod press;
 mod seen;
 pub use made::icon;
+pub use own::speak as speak_own;
 pub use press::press;
 #[cfg(test)]
 use press::does;
@@ -51,6 +53,9 @@ pub struct Board {
     #[serde(default)]
     pub does: HashMap<String, Does>,
     pub shows: Vec<Row>,
+    /// Somebody has made it on a phone, see own.rs.
+    #[serde(skip)]
+    pub own: bool,
 }
 /// A program that a remote fits, and what its buttons do there. A button that is missing here is not shown for this program.
 #[derive(Clone, Deserialize)]
@@ -107,7 +112,7 @@ pub struct Row {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub buttons: Vec<Button>,
 }
-#[derive(Clone, Deserialize, Serialize)]
+#[derive(Clone, Default, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Button {
     pub id: String,
@@ -160,7 +165,7 @@ fn read(id: &str, text: &str) -> Board {
     b
 }
 pub fn find(id: &str) -> Option<&'static Board> {
-    all().iter().find(|b| b.id == id)
+    all().iter().find(|b| b.id == id).or_else(|| own::all().into_iter().find(|b| b.id == id))
 }
 
 /// The words of one language.
@@ -189,7 +194,9 @@ impl Words {
 /// What stands in the menu.
 pub fn list(lang: &str) -> Value {
     let w = Words::of(lang);
-    all().iter().map(|b| json!({"id": b.id, "text": w.say(&b.name), "icon": b.icon, "group": b.group})).collect()
+    // Those that somebody has made come last, under the name that they were given.
+    let own = own::all();
+    all().iter().chain(own.iter().copied()).map(|b| json!({"id": b.id, "text": if b.own { b.name.clone() } else { w.say(&b.name) }, "icon": b.icon, "group": b.group})).collect()
 }
 
 /// The remote for browsers knows them all.
@@ -283,8 +290,11 @@ impl Board {
         let head = if to.is_empty() { w.say(if self.head.is_empty() { &self.name } else { &self.head }) } else { String::new() };
         let does = self.does_in(&goes);
         let now = self.shows.iter().filter(|r| r.when.is_empty() || (r.when == "on") == at_it);
+        if matches!(goes, Goes::Nowhere) && !self.programs.is_empty() {
+            return json!({"t": "board", "id": self.id, "to": "", "head": w.say(&self.name), "all": [], "on": false, "own": self.own, "rows": own::starters(self, &w)});
+        }
         let rows: Vec<Value> = now.filter_map(|r| if r.row == "note" { Some(note(&to, &w)) } else { r.with(does, &w).map(|r| json!(r)) }).collect();
-        json!({"t": "board", "id": self.id, "to": to, "head": head, "all": open, "on": at_it, "clock": self.clock && at_it, "rows": rows})
+        json!({"t": "board", "id": self.id, "to": to, "head": head, "all": open, "on": at_it, "clock": self.clock && at_it, "own": self.own, "rows": rows})
     }
 }
 /// The slide, and what its author wanted to say about it. Only PowerPoint tells.
