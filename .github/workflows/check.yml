@@ -152,7 +152,7 @@ jobs:
       - shell: powershell
         run: tests\windows\second.ps1; Set-DisplayResolution -Width 1920 -Height 1080 -Force | Out-Null
       - run: |
-          bad=0; again() { taskkill //f //im Cookimote.exe > /dev/null 2>&1; taskkill //f //im Other.exe > /dev/null 2>&1; rm -rf "$APPDATA/Cookimote" "$APPDATA/Cookimote Two"; sleep 2; }
+          bad=0; again() { taskkill //f //im Cookimote.exe > /dev/null 2>&1 || true; taskkill //f //im Other.exe > /dev/null 2>&1 || true; rm -rf "$APPDATA/Cookimote" "$APPDATA/Cookimote Two"; sleep 2; }
           python -u tests/windows/far.py out/Cookimote/Cookimote.exe out/Other.exe pictures || bad=1; again
           python -u tests/windows/there.py out/Cookimote/Cookimote.exe pictures || bad=1; again
           python -u tests/windows/far.py out/Cookimote/Cookimote.exe out/Other.exe pictures mons || bad=1; exit $bad
