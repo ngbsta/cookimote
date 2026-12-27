@@ -340,6 +340,21 @@ pub fn shut_down() -> bool {
     PC.get().note(json!("off"));
     !PC.get().tired
 }
+pub fn can_hibernate() -> bool {
+    !PC.get().modern
+}
+pub fn hibernate() -> bool {
+    PC.get().note(json!("hibernate"));
+    !PC.get().tired
+}
+pub fn lock_up() -> bool {
+    PC.get().note(json!("lock"));
+    true
+}
+pub fn sign_out() -> bool {
+    PC.get().note(json!("signout"));
+    !PC.get().tired
+}
 pub fn restart() -> bool {
     PC.get().note(json!("restart"));
     !PC.get().tired

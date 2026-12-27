@@ -6,7 +6,7 @@ const pwOpen = () => app.classList.contains('sheet') && !!$('pwbox');     // the
 function drawPower() {
   const e = $('pwc'), l = wLeft(), show = !!(W && W.timer); e.hidden = !show;
   if (show) { e.querySelector('span').innerHTML = cookie('ch' + clamp(Math.floor((1 - l / wAll) * 4), 0, 3), 26); e.querySelector('b').textContent = span(l); }
-  const b = $('pwleft'); if (b && W) b.textContent = t({ sleep: 'willSleep', restart: 'willAgain' }[W.do] || 'willShut', span(l));
+  const b = $('pwleft'); if (b && W) b.textContent = t({ sleep: 'willSleep', restart: 'willAgain', hibernate: 'willDeep', signout: 'willSign' }[W.do] || 'willShut', span(l));
   if (LAY) LAY.timer();
 }
 const drawEnd = () => { const e = $('pwend'); if (e) e.textContent = when('shutAt', new Date(Date.now() + wMin * 60000)); };      // the time the ring leads to
@@ -47,6 +47,8 @@ function ring(e, set) {
 const soonHtml = () => W ? `<div class="soon">${cookie('ch' + clamp(Math.floor((1 - wLeft() / wAll) * 4), 0, 3), 54)}<div><b id="pwleft"></b>${W.timer ? `<small>${esc(when('at', new Date(Date.now() + wLeft())))}</small>` : ''}</div><button class="btn main" id="pwno">${esc(t('keep'))}</button></div>` : '';
 const eatHtml = (what, name, more) => `<button class="eat" data-do="${what}">${cookie('ch0', 54)}<span><b${name ? '' : ' id="pwend"'}>${name && esc(t(name))}</b>${more ? `<small>${esc(t(more))}</small>` : ''}</span></button>`;
 const againHtml = more => eatHtml('restart', 'again', info.boot ? (info.boot === 'hand' ? 'bootHand' : 'bootAsk') : more);
+/* What is wanted less often. The lock says before somebody holds it that no phone opens it again. */
+const lessHtml = more => `<div class="eats less">${eatHtml('lock', 'lock', 'lockN')}${eatHtml('signout', 'signOut', more)}${info.deep ? eatHtml('hibernate', 'deepS', more) : ''}</div>`;
 const dialHtml = () => `<div class="dial"><button class="btn" id="pwless">−${esc(t('hours', 1))}</button><div id="pwring" role="slider" tabindex="0" aria-valuemin="1" aria-valuemax="${DAY}" data-a="pick"><svg viewBox="-88 -88 176 176"><circle class="way" r="74"/>${[...Array(12)].map((_, i) => `<circle class="dot" r="1.7" cy="-74" transform="rotate(${i * 30})"/>`).join('')}<circle class="arc" r="74" transform="rotate(-90)"/></svg>${cookie('ckb', 34)}<span id="pwdur"></span></div><button class="btn" id="pwplus">+${esc(t('hours', 1))}</button></div>`;
 const pwFar = () => info.road === 'far' ? `<p class="note">${esc(t('pwFar'))}</p>` : '';
 function powerSheet() {
@@ -54,7 +56,7 @@ function powerSheet() {
   sheet(() => `<div id="pwbox"></div><h2>${esc(t('pwT'))}</h2>${pwFar()}${soonHtml()}
     <div class="eats">${eatHtml('sleep', 'sleep', 'hold')}${eatHtml('off', 'shut', 'hold')}
     ${againHtml('hold')}
-    <div class="timer">${eatHtml('timer', '', 'hold')}${dialHtml()}</div></div><p class="foot">${esc(t('unsaved'))}</p>`, bindPower, null, 'power');
+    <div class="timer">${eatHtml('timer', '', 'hold')}${dialHtml()}</div></div>${lessHtml('hold')}<p class="foot">${esc(t('unsaved'))}</p>`, bindPower, null, 'power');
 }
 function bindPower(b) {
   if ($('pwring')) ring($('pwring'), drawEnd);

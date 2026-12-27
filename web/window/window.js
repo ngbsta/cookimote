@@ -127,7 +127,7 @@ function renderAlert(q) {
 $('alertb').onclick = () => tell({ power: { t: 'cancel' }, wall: { t: 'wall' }, net: { t: 'net', v: true }, old: { t: 'get' } }[notice]);
 function tick() {
   if (!st || !st.power) return;
-  $('alertt').textContent = t({ sleep: 'sleeps', restart: 'restarts' }[st.power.do] || 'ends', span(Math.max(0, st.power.left - (performance.now() - at))));
+  $('alertt').textContent = t({ sleep: 'sleeps', restart: 'restarts', hibernate: 'deeps', signout: 'signs' }[st.power.do] || 'ends', span(Math.max(0, st.power.left - (performance.now() - at))));
 }
 
 /* ---- the tabs ---- */

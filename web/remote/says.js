@@ -4,7 +4,7 @@
 const says = (() => {
   const LONG = 15000, QUICK = 500;
   /* The other PC has said why it goes. It comes back by itself. */
-  const LEAVES = { sleep: 'sleepT', shut: 'shutT', again: 'againT' };
+  const LEAVES = { sleep: 'sleepT', shut: 'shutT', again: 'againT', signed: 'signedT' };
   /* It is over, and somebody has to want to come back, if that is possible at all. */
   const GONE = ['goneT', 'goneB', ''], OVER = { ended: ['endT', '', 'rejoin'], taken: ['takenT', '', 'rejoin'], gone: GONE, key: GONE, refused: GONE, used: GONE };
   /* Another PC has the place there, or that PC controls one itself. */

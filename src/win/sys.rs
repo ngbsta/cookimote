@@ -352,6 +352,21 @@ pub fn sleep() -> bool {
     may_shut_down();
     unsafe { SetSuspendState(false, false, false) }
 }
+/// Sleep that keeps everything on the disk and needs no power. Not every PC has it switched on.
+pub fn can_hibernate() -> bool {
+    let mut c = windows::Win32::System::Power::SYSTEM_POWER_CAPABILITIES::default();
+    unsafe { windows::Win32::System::Power::GetPwrCapabilities(&mut c) && c.SystemS4 && c.HiberFilePresent }
+}
+pub fn hibernate() -> bool {
+    may_shut_down();
+    unsafe { SetSuspendState(true, false, false) }
+}
+pub fn lock_up() -> bool {
+    unsafe { LockWorkStation() }.is_ok()
+}
+pub fn sign_out() -> bool {
+    leave_windows(EWX_LOGOFF)
+}
 /// Never forces programs to close: with unsaved work Windows asks first and the PC stays on.
 fn leave_windows(how: EXIT_WINDOWS_FLAGS) -> bool {
     may_shut_down();

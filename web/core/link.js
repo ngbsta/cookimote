@@ -103,7 +103,7 @@ function lost() {
   if (coded('far') || resting || phase === 'pair') return;
   if (was) { tries = 0; seek(); }
   tries++;
-  if (tries > 2 || why === 'sleep' || why === 'shut' || why === 'again') state('off', why);
+  if (tries > 2 || why === 'sleep' || why === 'shut' || why === 'again' || why === 'signed') state('off', why);
   clearTimeout(again);
   again = setTimeout(connect, host.hidden() ? 4000 : [80, 400, 900, 1600][tries - 1] || 2200);
 }
@@ -200,6 +200,6 @@ on.road = v => { info.road = v.v; view.road(v.v); };
 on.bye = v => {
   clearTimeout(byeT);
   if (v.why === 'failed') { why = ''; return; }
-  why = { sleep: 'sleep', restart: 'again' }[v.why] || 'shut';
+  why = { sleep: 'sleep', hibernate: 'sleep', restart: 'again', signout: 'signed' }[v.why] || 'shut';
   byeT = setTimeout(() => { if (live) lost(); }, 1500);
 };

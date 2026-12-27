@@ -24,7 +24,7 @@ const off = (() => {
     net: ['netT', 'netB', 'again home'], hub: ['hubT', 'hubB', 'again home'], busy: ['busyT', 'busyB', 'again home'], faroff: ['farOffT', 'farOffB', 'again home pcs new'],
     direct: ['directT', '', 'tips again home pcs new'], oldPc: ['oldT', 'oldPc', 'again pcs new'], oldPhone: ['oldT', 'oldPhone', 'again pcs new'], fake: ['fakeT', 'fakeB', 'again pcs new'],
     key: ['keyT', 'keyB', 'new'], ask: ['netAskT', 'netAskB', 'again'], blocked: ['waitT', '', 'again'], box: ['boxT', 'boxB', 'again'],
-  }, SLEEPS = { sleep: 'sleepT', shut: 'shutT', again: 'againT' };
+  }, SLEEPS = { sleep: 'sleepT', shut: 'shutT', again: 'againT', signed: 'signedT' };
   let is = '', more = {}, was = '', drawn = '', seen = {}, rows = [], slow = 0, busy = 0, door = '', empty = 0, bad = false;
   const me = { at: {}, get why() { return is; }, get more() { return more; } }, note = s => { $('lostw').textContent = s; $('lostw').hidden = !s; };
   /* With the name of the PC. As long as nobody knows that, some texts have another form. */
@@ -64,7 +64,7 @@ const off = (() => {
     new() { was = is; me.at.rest(); me.at.turn('pair', { back: true }); if (!me.at.take) $('code').focus({ preventScroll: true }); },
     /* What the QR code brings is an invitation, as if somebody had opened its link here. */
     scan() { scan.open(i => { me.at.turn('wait'); me.at.take(i); }); },
-    back() { busy++; if (more.back.call) return more.back(); me.at.turn(was); if (/^(late|away|sleep|shut|again|net|hub|busy|direct|faroff|ask)$/.test(was)) me.at.again(); },
+    back() { busy++; if (more.back.call) return more.back(); me.at.turn(was); if (/^(late|away|sleep|shut|again|signed|net|hub|busy|direct|faroff|ask)$/.test(was)) me.at.again(); },
     beg() {
       me.at.rest(); me.at.turn('wait'); let over = false; const end = f => (...a) => { if (!over) { over = true; f(...a); } }, stop = end(() => { back_(); me.at.turn('gone'); });
       const back_ = me.at.beg({ wait: n => { if (!over) me.at.turn('asks', { n, stop }); }, yes: end(() => { me.at.turn('wait'); me.at.again(); }),

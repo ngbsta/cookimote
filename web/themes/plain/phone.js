@@ -74,7 +74,7 @@ const layout = {
   },
   /* ---- pages that are the page's own ones, put together in another way ---- */
   settings() { sheet(() => `<h2>${esc(t('settings'))}</h2>` + setRows('skin', 'lang', 'speed', 'scroll') + rowSw('buzz', 'buzz') + row('hands', say('hands')) + row('rest', say('rest')), b => { bindSets(b); bind(b); }, null, 'settings'); },
-  power() { sheet(() => `<div id="pwbox"></div><h2>${esc(t('pwT'))}</h2>${soonHtml()}${pwFar()}<p>${esc(t('hold'))}</p><div class="eats">${eatHtml('sleep', 'sleep')}${eatHtml('off', 'shut')}${againHtml('')}</div>${row('dial', say('later'), duration(wMin))}`, b => { bindPower(b); bind(b); }, null, 'power'); },
+  power() { sheet(() => `<div id="pwbox"></div><h2>${esc(t('pwT'))}</h2>${soonHtml()}${pwFar()}<p>${esc(t('hold'))}</p><div class="eats">${eatHtml('sleep', 'sleep')}${eatHtml('off', 'shut')}${againHtml('')}</div>${lessHtml('')}${row('dial', say('later'), duration(wMin))}`, b => { bindPower(b); bind(b); }, null, 'power'); },
 };
 /* An open page once more, because something on it has changed. */
 const again = (...ids) => { const p = trail[trail.length - 1]; if (p && ids.some(at)) sheet(p.make, p.ready, p.gone, p.id); };
