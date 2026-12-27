@@ -12,8 +12,8 @@ How the tests are run, and what GitHub's machines are like: `git show origin/wor
 | 2 Main window, pairing, list | done and tried (`test_pairing.py`, `test_window.py` in all languages, themes and sizes, `test_settings.py`) |
 | 3 Window with the remote screen | done and tried (`test_session.py`, `test_far.py`, `tests/windows/far.py`) |
 | 4 Mouse and keyboard | done and tried (the same, and `tests/windows/there.py`) |
-| 5 First pre-release | out as 3.3.0 (builds 27 and 28) from the branch `v3.3`: the tree of this branch without this file, one commit on top of main, and one more for every renewal. The owner tries it; nothing goes on before he says so |
-| 6 Sound, clipboard, files | not begun |
+| 5 First pre-release | out as 3.3.0 (builds 27 and 28) from the branch `v3.3`: the tree of this branch without this file, one commit on top of main, and one more for every renewal. The owner tries it; he said on 27 December to go on to the end without waiting at the stops. main still needs his word |
+| 6 Sound, clipboard, files | written and tried with two pretend PCs (`test_sound.py`, `test_share.py`), and on windows-latest without a loudspeaker (`tests/windows/far.py carry`). See "Sound, clipboard, files" |
 | 7 Menu, remotes, gamepad, second pre-release | not begun |
 | 8 Texts of the phone, 16 languages | not begun |
 | 9 Security look, all tests, report | not begun |
@@ -123,6 +123,35 @@ the four parts of a platform themselves (`app.js`). The app carries the letters 
 - GitHub's machines are in their first hour after signing in, in which Windows shows no old notifications and "Do not disturb" is on: the test (`tests/windows/note.py`) presses the bell first.
   windows-latest: everything, on the screen and in the notification centre. Windows 11 for ARM: that machine shows nothing on its screen, so only the notification centre could be tried, and that works.
 
+## Sound, clipboard, files
+
+**Sound**, with two pretend PCs on one machine:
+
+| | |
+| --- | --- |
+| From the loudspeaker of one PC to that of the other, at home | 73 to 87 ms (the goal was 150) |
+| From afar, packed (AAC, Windows' own) | 16 KB a second; at home, as it is, 192 |
+| There and back for a key, without and with sound | 4.1 ms both; 60 pictures a second both |
+| Nothing plays, or nobody wants to hear it | not a byte |
+
+A Windows without its packer (the N editions) sends none from afar and the options of the window say why; in one house it needs none. The sound never waits: what cannot go at once is thrown away, and the
+loudspeaker here starts later if there were gaps.
+
+**Clipboard.** Ctrl+V, Ctrl+C and Ctrl+X only, and the clipboard is looked at then and at no other time; when the window comes to the front only its number is, to know which of the two is newer. Whoever has copied
+something over there with the mouse gets that with Ctrl+V, not what lay here before. While something large goes over, keys and clicks wait in their order; Esc gives up. From afar with 12 Mbit/s a picture of 5 MB takes 4 s.
+Files on the clipboard over there stay there (they are mostly meant for another folder there).
+
+**Files.** With the window that is open in either direction, or without any: then a page that nobody sees makes the connection, and the other PC counts as nothing but a place for files (no sign, nobody's place is taken).
+If that PC is off, it is tried again after 1, 2, 5, 10 and then every 15 minutes, and in the same house within 20 seconds after it is back. A file goes on where it was when the connection breaks or changes.
+
+| | |
+| --- | --- |
+| Keys there and back while a large file goes, at home | 4.1 ms without, 5.8 with one going there, 4.1 with one coming; the file 35 MB a second, pictures 60 a second |
+| From afar, 40 Mbit/s, 20 ms | 25 ms without, 33 with one in either direction; the file 4.3 and 4.1 MB a second, pictures 60 a second |
+| 5 GB there (`test_share.py huge`) | 171 s, byte for byte; memory of the two programs 41 and 22 MB before and after, of the browser 1225 and 1254 |
+
+Two faults only showed with 5 GB: a browser keeps every Blob a page makes until it tidies up, and stops at 2 GB; and it keeps everything that went out with a request until the answer has been read to its end.
+
 ## Plan
 
 **The way.** A PC that controls another one is to it what a phone is: it calls with `web/core/`, brings screens of its own and says so in its letters (`talk`), and besides `mate: 1`, the number of
@@ -170,6 +199,11 @@ the conversation between PCs. Whoever does not say that is older than 3.3. Nothi
 - check-pages and check-phones at ed3c532: everything but what stands below. Both files and touchpad are good on iOS 26 (iPhone and iPad), on the simulator of iOS 27 two jobs are not: one needed more than 12 s
   for its first page (it gets 40 now), and in the other the page had no words when the test looked at it, for files of 190 and 210 MB. It looks like that machine, as with 3.2; to be looked at in step 9.
 - The setup with all its pages in Turkish: 6:18 minutes; 3.2 took 4:44, 5:09 and 6:16 on such machines.
+
+## Left out because it was not allowed
+
+- A job on GitHub that installs a pretend sound card (LABSN/sound-ci-helpers) and a test that listens to it: the tool that watches over this work said no. So taking the sound off the loudspeaker
+  (`src/win/hear.rs`) is compiled and read, but was never heard on a real Windows. The owner has to say yes to that job, or to listen himself.
 
 ## Known, for later
 
