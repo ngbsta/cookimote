@@ -125,8 +125,8 @@ def names(pw):
 
 def older(pw):
     """A PC that is older than this kind of pairing: it says who has to update, and nothing is left. And the one who goes back to 3.2.1 and returns."""
-    old = '/home/claude/tools/exe/cookimote-3.2.1' if os.path.exists('/home/claude/tools/exe/cookimote-3.2.1') else os.environ.get('COOKIMOTE_321')
-    if not old: return print('      (no 3.2.1 here: COOKIMOTE_321)')
+    old = os.environ.get('COOKIMOTE_321')
+    if not old: return print('      (COOKIMOTE_321 does not say where a 3.2.1 is)')
     import common
     w = Two(pw); A, B = w.A, w.B; w.pair(); keep = json.load(open(B.home + '/pcs.json'))
     B.off(); new, common.EXE = common.EXE, old
