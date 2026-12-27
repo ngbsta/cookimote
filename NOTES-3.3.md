@@ -9,10 +9,14 @@ How the tests are run, and what GitHub's machines are like: `git show origin/wor
 | --- | --- |
 | Before | done: branch, the two commits of work-3.2, access to the repository. 3.2.1 is the latest release, main is at 57a3f4d |
 | 1 Core, proof for iOS and Android, notifications, three trials, plan | done. Both empty apps work |
-| 2 Main window, pairing, list | written and tried (`test_pairing.py`, `test_window.py` in all languages, themes and sizes, `test_settings.py`) |
-| 3 Window with the remote screen | written and tried (`test_session.py`, `test_far.py`, `tests/windows/far.py`) |
-| 4 Mouse and keyboard | written and tried (the same, and `tests/windows/there.py`) |
-| 5 First pre-release | not begun |
+| 2 Main window, pairing, list | done and tried (`test_pairing.py`, `test_window.py` in all languages, themes and sizes, `test_settings.py`) |
+| 3 Window with the remote screen | done and tried (`test_session.py`, `test_far.py`, `tests/windows/far.py`) |
+| 4 Mouse and keyboard | done and tried (the same, and `tests/windows/there.py`) |
+| 5 First pre-release | out as 3.3.0 from the branch `v3.3`: the tree of this branch without this file, one commit on top of main, and one more for every renewal. The owner tries it; nothing goes on before he says so |
+| 6 Sound, clipboard, files | not begun |
+| 7 Menu, remotes, gamepad, second pre-release | not begun |
+| 8 Texts of the phone, 16 languages | not begun |
+| 9 Security look, all tests, report | not begun |
 
 ## 3.2.1, measured once, to compare with at the end
 
@@ -146,3 +150,21 @@ the conversation between PCs. Whoever does not say that is older than 3.3. Nothi
 - WebView2 may slow the timers of a page that nobody sees while it connects. To be measured.
 - The free service: a code that is always there costs calls. Only while it can be seen, and not for longer than 15 minutes without a touch.
 - Two PCs of one release may be of two builds: `mate` counts up whenever the conversation changes.
+
+## Decided on the way, for the report
+
+- The first pairing needs the internet and says so: the six digits are exchanged in rooms of the introduction service. If the codes of both PCs begin with the same two digits (1 in 100), the first one moves on to another.
+- Only clicks and keys count for the 15 minutes after which the code is no longer renewed. A window that is completely covered counts as not seen and shows no code.
+- The quality is "Sharp" at first and remembered for each PC. The pointer is never smaller than usual; one larger than 32 pixels is drawn in the page. It is there without a mouse as well.
+- Up to twelve PCs in one house have a numbered name, then each gets one of its own.
+- Volume, players and Print Screen stay on the PC one sits at. Esc goes over when it is let go, because holding it leads to the bar.
+- What the page of the program asks the web view for is answered by the program: what it needs yes, everything else no. No question ever comes up.
+- The phone's list of devices shows what each of them is in every theme. In 3.2 the pictures were there and could only be seen in Plain.
+- "Copy link" is only in the menu of the icon beside the clock.
+
+## Known, for later
+
+- Brave on Android 15 and 16: the bar for typing stands 32 pixels too high. The code is that of 3.2.1 (`host.free`), so 3.2.1 will have it too. For step 9.
+- `layout-oven` for an iPhone SE of the first kind: "Connected" and the time beside it do not fit their button, by a few pixels, as in 3.2. For step 9.
+- No monitor because the lid of a laptop is closed: tried with the pretend PC only.
+- Windows Defender with the signatures of 27 December finds nothing in the Setup and the program, nor in those of 3.2.1.
