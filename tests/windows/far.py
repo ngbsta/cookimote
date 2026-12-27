@@ -264,7 +264,7 @@ def looks(A, B, h, r):
     def take(n): time.sleep(1.2); s = find('TwomoteSign'); W.SetWindowPos(P(s), None, *at_, 0, 0, 0x15); time.sleep(.4); c = rect(s); ImageGrab.grab(bbox=(c[0] - 16, c[1] - 12, c[0] + c[2] + 16, c[1] + c[3] + 16)).save(os.path.join(OUT, 'sign-' + n + '.png')); return c
     a = take('milk'); [take(k) for k in ('oven', 'pixel', 'plain') if g.evaluate("v => { tell({ t: 'skin', v }); return true; }", k)]; g.evaluate("tell({ t: 'lang', v: 'tr' })"); take('plain-tr'); g.evaluate("v => tell({ t: 'rename', id: v[0], v: v[1] })", [id, 'DESKTOP-7K2QF9L Werkstatt der Familie Müller im Erdgeschoss']); b = take('plain-long'); check('a long name is cut short', a[2] < b[2] < SCREEN()[0] * .6, (a, b)); g.evaluate("tell({ t: 'skin', v: 'milk' })"); take('milk-long')
     if scale(0, 150) == 150: c = take('milk-150'); check('at 150 % it is half as large again', abs(c[3] - b[3] * 1.5) < 3, (b, c)); scale(0, 100); time.sleep(1); d = take('milk-back'); check('  … and back', d[2:] == b[2:], (b, d))
-    g.evaluate("v => tell({ t: 'rename', id: v[0], v: v[1] })", [id, name(h)]); g.evaluate("tell({ t: 'lang', v: 'en' })"); W.PostMessageW(P(find('TwomoteWindow')), 0x10, 0, 0)
+    g.evaluate("v => tell({ t: 'rename', id: v[0], v: v[1] })", [id, 'Masaüstü']); take('milk-tr'); g.evaluate("v => tell({ t: 'rename', id: v[0], v: v[1] })", [id, name(h)]); g.evaluate("tell({ t: 'lang', v: 'en' })"); W.PostMessageW(P(find('TwomoteWindow')), 0x10, 0, 0)
 
 def large(A, B, h, r):
     """A pointer that is larger than a browser would draw it. The real mouse stays outside of the window: this machine has only one for both PCs. Its size is chosen before the session."""

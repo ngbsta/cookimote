@@ -69,7 +69,14 @@ def shut(): ps("(New-Object -ComObject Shell.Application).Windows() | % { $_.Qui
 def stands(names, what):
     """The folder is there, in front, with just these selected. In the list the Explorer may leave the ending of a name out."""
     want = sorted(names); bare = sorted(os.path.splitext(n)[0] for n in names); r = until(lambda: next((r for r in shown() if r[0].lower() == INBOX.lower() and r[1] in (want, bare)), None), 10); shot('note-' + re.sub(r'\W+', '-', what)[:40]); check(what, r, shown())
-    check('  … in front of everything else', until(lambda: kind(W.GetForegroundWindow()) == 'CabinetWClass', 3), (kind(W.GetForegroundWindow()), title(W.GetForegroundWindow()))); shut()
+    check('  … in front of everything else', until(lambda: kind(first()) == 'CabinetWClass', 3), (kind(first()), title(first()))); shut()
+def first():
+    """The window in front. The one that one of the machines opens by itself again and again does not count: then it is the one behind it."""
+    h = W.GetForegroundWindow(); W.GetWindow.restype = ctypes.c_void_p; own = lambda h: kind(h) == 'CASCADIA_HOSTING_WINDOW_CLASS' and 'wsl' in title(h)
+    while h and own(h):
+        h = W.GetWindow(ctypes.c_void_p(h), 2)
+        while h and (not W.IsWindowVisible(ctypes.c_void_p(h)) or cloaked(h) or not title(h)): h = W.GetWindow(ctypes.c_void_p(h), 2)
+    return h or 0
 def put(f, name, data=b'hello'): return json.loads(f.http('/up?n=' + urllib.parse.quote(name), data))['name']
 def fetch(text):
     """The one in the notification centre that says this."""
@@ -80,10 +87,13 @@ def run():
 
 # ---- the parts ----
 LOW = False
-# Windows shows nothing on the screen on some machines that have just been set up, whatever the bell says. What waits in the notification centre can be tried there all the same.
+# The Windows 11 at GitHub has just been set up and shows nothing on the screen, whatever the bell says. What waits in the notification centre can be tried there all the same.
 BANNERS = True
 def one(f):
-    mark = os.path.join(INBOX, 'was-run.txt'); n = put(f, 'evil & more.cmd', f'echo x > "{mark}"'.encode()); t = toast(); check('one file: a notification with its name', t and n in t[1] and 'iPhone' in t[1], t)
+    global BANNERS
+    mark = os.path.join(INBOX, 'was-run.txt'); n = put(f, 'evil & more.cmd', f'echo x > "{mark}"'.encode()); t = toast(); BANNERS = bool(t) or sys.getwindowsversion().build <= 26100
+    if not BANNERS: return print('      this machine shows nothing on the screen, so only what waits in the notification centre is tried')
+    check('one file: a notification with its name', t and n in t[1] and 'iPhone' in t[1], t)
     if t: press(t[0]); stands([n], 'a click on it: the folder, with the file selected'); check('  … which is not run', not os.path.exists(mark))
 def many(f):
     n = [put(f, f'photo {i}.txt') for i in range(5)]; t = toast(); check('five files: one notification for all of them', t and '5' in t[1] and 'photo' not in t[1], t); time.sleep(1); check('  … and only one is on the screen', len(cores('New notification')) == 1)
@@ -114,16 +124,11 @@ def other(f):
     p.kill(); time.sleep(1); LOW = True; f = run(); print('      with other rights than the desktop:', flush=True)
     for part in (many, timer, window): part(f)
 
-def banners(f):
-    global BANNERS
-    put(f, 'first.txt'); BANNERS = bool(toast(12)); until(lambda: not toast(0), 20)
-    if not BANNERS: print('      this machine shows nothing on the screen, so only what waits in the notification centre is tried')
 ALL = dict(one=one, many=many, later=later, moved=moved, closed=closed, timer=timer, window=window, other=other)
 if __name__ == '__main__':
     print('Windows', sys.getwindowsversion()); tidy(); run()
     try:
         for n, part in ALL.items():
-            if n == 'one': banners(f)
-            if (n in PARTS or not PARTS) and (BANNERS or n in ('later', 'closed')): print(f'-- {n}', flush=True); part(f)
+            if (n in PARTS or not PARTS) and (BANNERS or n in ('one', 'later', 'closed')): print(f'-- {n}', flush=True); part(f)
     finally: p.kill(); subprocess.run(['taskkill', '/f', '/im', os.path.basename(exe)], capture_output=True)
     print(f'{pc.bad} failed'); sys.exit(1 if pc.bad else 0)
