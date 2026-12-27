@@ -339,8 +339,8 @@ unsafe extern "system" fn proc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT
                 let _ = SetWindowPos(h, None, r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_NOZORDER | SWP_NOACTIVATE);
                 window_icons(h);
             }
-            // Alt and the space bar would open the menu of this window. They are meant for the other PC.
-            WM_SYSCOMMAND if w.0 as u32 & 0xfff0 == SC_KEYMENU && l.0 == b' ' as isize => app().far_say(&f.id, &json!({"t": "space"})),
+            // Alt and the space bar would open the menu of this window. They are meant for the other PC, and the page hears the end of them, see web/remote/keys.js.
+            WM_SYSCOMMAND if w.0 as u32 & 0xfff0 == SC_KEYMENU && l.0 == b' ' as isize => {}
             WM_CLOSE => leave(&f.id),
             WM_TIMER if w.0 == T_END => close(&f.id),
             _ => return DefWindowProcW(h, m, w, l),

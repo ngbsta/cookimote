@@ -93,8 +93,6 @@ const HEARS = {
   looks: dress,
   name: v => called(v),
   again(v) { if (!live) rejoin(v.take); },
-  /* Alt and the space bar, which Windows keeps from the page. Alt itself is over there already. */
-  space() { if (says.open()) keys.tap('Space'); },
   /* The layout of the keyboard on this PC, as it is right now. */
   keyboard: v => keys.mine(v.v),
   /* This PC is locked, or no longer. */

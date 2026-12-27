@@ -11,6 +11,7 @@ const keys = (() => {
   let mine = '', theirs = '';                 // the layouts
   let ctrl = 0, esc = 0, locks = '';          // a Ctrl that may not be one, an Esc that is held, and what was said last about the two locks
   let dead = false, whole = false;            // an accent waits for its letter; every key comes here, also those that Windows would take
+  let done = false;                           // the last key has gone over as a key: whatever else it writes here is nothing new
   const same = () => !!mine && mine === theirs;
 
   /* ---- what goes over ---- */
@@ -64,7 +65,8 @@ const keys = (() => {
   addEventListener('keydown', e => {
     if (!says.open() || OWN.test(e.key) || OWN.test(e.code)) return;
     if (!at()) return bar.key(e);
-    if (forField(e)) { before(); dead = e.key === 'Dead'; return; }
+    done = !forField(e);
+    if (!done) { before(); dead = e.key === 'Dead'; return; }
     e.preventDefault();
     dead = false;
     if (LOCKS.includes(e.code)) return lock(e);
@@ -80,6 +82,7 @@ const keys = (() => {
     // Of Alt and the space bar only the end gets here.
     if (e.code === 'Space' && e.altKey && down.has('AltLeft') && !down.has(e.code)) tap(e.code);
     if (at()) e.preventDefault();
+    done = false;
     key(e.code, false);
   }, true);
   /* Esc goes over when it comes up again. Held for a moment it leads away from the other PC: out of the whole screen, or up to the bar. */
@@ -88,12 +91,13 @@ const keys = (() => {
     esc = setTimeout(() => { esc = 0; bar.out(); }, HOLD);
   }
 
-  /* ---- the field ---- */
+  /* ---- the field ----
+     An accent and a letter that do not go together are two letters, and only the first can be kept from the field. */
   function take() {
     const s = field.value;
     field.value = '';
     dead = false;
-    if (says.open()) text(s);
+    if (says.open() && !done) text(s);
   }
   field.addEventListener('input', e => { if (!e.isComposing) take(); });
   field.addEventListener('compositionend', take);

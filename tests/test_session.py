@@ -101,9 +101,11 @@ def keyboard(pw):
     # what the browser would do itself
     for name, keyname, vk in (('F5', 'F5', 116), ('F11', 'F11', 122)): k.tap(name, keyname, vk); a = keys(A); c(f'{name}: only over there', a == [name + '+', name + '-'] and r.evaluate("live"), a)
     for m, code, key, vk in ((2, 'KeyW', 'w', 87), (2, 'KeyP', 'p', 80), (2, 'KeyF', 'f', 70), (1, 'F4', 'F4', 115)): k.tap(code, key, vk, mods=m); a = keys(A); c(f'{"Ctrl" if m == 2 else "Alt"} and {key}: only over there', a == [code + '+', code + '-'], a)
+    k.key('AltLeft', 'Alt', 18, mods=1); k.key('Space', ' ', 32, down=False, mods=1); k.key('AltLeft', 'Alt', 18, down=False); a = keys(A); c('Alt and the space bar, of which only the end gets here: the same', a == ['AltLeft+', 'Space+', 'Space-', 'AltLeft-'], a)
     k.tap('AudioVolumeUp', 'AudioVolumeUp', 175); k.tap('MediaPlayPause', 'MediaPlayPause', 179); a = keys(A); c('volume and players stay here', a == [], a)
     k.key('MetaLeft', 'Meta', 91, mods=4); k.tap('KeyD', 'd', 68, mods=4); k.key('MetaLeft', 'Meta', 91, down=False, mods=0); a = keys(A); c('so does the Windows key, as long as it is a window', a == [], a)
     # Esc
+    k.key('KeyA', 'a', 65); k.cdp.send('Input.insertText', dict(text='x')); k.key('KeyA', 'a', 65, down=False); a = keys(A); c('what a key writes here besides is nothing new', a == ['KeyA+', 'KeyA-'], a)
     r.keyboard.press('Escape'); a = keys(A); c('Esc, short', a == ['Escape+', 'Escape-'], a); r.keyboard.down('Escape'); time.sleep(.75); r.keyboard.up('Escape'); a = keys(A); c('Esc, held: up to the bar', a == [] and r.evaluate("$('bar').contains(document.activeElement)"), a); r.keyboard.press('ArrowRight'); r.keyboard.press('a'); a = keys(A); c('  … where the keys belong to it', a == [], a); r.keyboard.press('Escape'); r.keyboard.press('a'); a = keys(A); c('  … and Esc leads back', a == ['KeyA+', 'KeyA-'], a)
     r.click('#optb'); r.click('#alttab'); a = keys(A); c('"Send Alt+Tab"', a == ['AltLeft+', 'Tab+', 'Tab-', 'AltLeft-'], a); r.click('#optb'); r.click('#winkey'); a = keys(A); c('"Send Windows key"', a == ['MetaLeft+', 'MetaLeft-'], a); r.keyboard.press('a'); c('  … and the keyboard is back over there', keys(A) == ['KeyA+', 'KeyA-'])
     # the locks
