@@ -319,7 +319,10 @@ pub fn free_space(p: &Path) -> Option<u64> {
 
 /// Opens a web address, a program, a folder or something like steam://open/main, the way a double click would.
 pub fn open(target: &str) -> bool {
-    let t = crate::util::address(target);
+    open_path(&crate::util::address(target))
+}
+/// The same for something that is a path and nothing else.
+pub fn open_path(t: &str) -> bool {
     super::input::nothing();
     unsafe {
         // Some of the programs Windows may hand this to need it.

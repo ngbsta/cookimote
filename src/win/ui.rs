@@ -115,6 +115,10 @@ pub fn window_seen() -> bool {
 pub fn pick_files() {
     post(M_PICK, 0, 0);
 }
+/// A folder that phones may look into from now on.
+pub fn pick_folder() {
+    post(M_PICK, 1, 0);
+}
 /// Says something where it is seen without the window. A click on it brings what it is about.
 pub fn notify(id: &str, args: &[&str]) {
     note(id, crate::lang::tray(app().lang(), id, args), id.to_string());
@@ -430,9 +434,9 @@ unsafe extern "system" fn host_proc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LR
             M_PICK => {
                 if !UI.with(|u| std::mem::replace(&mut u.borrow_mut().picks, true)) {
                     let owner = UI.with(|u| u.borrow().win).filter(|_| window_seen());
-                    let l = shell::pick(owner);
+                    let l = shell::pick(owner, w.0 == 1).unwrap_or_default();
                     UI.with(|u| u.borrow_mut().picks = false);
-                    shell::chosen(l.unwrap_or_default());
+                    if w.0 == 1 { shell::share(l) } else { shell::chosen(l) }
                 }
             }
             M_NOTE => {

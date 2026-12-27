@@ -68,7 +68,7 @@ html.oven #ver{font-weight:600}
 html.oven #deep{color:var(--ink);background:linear-gradient(#f3e6ca00 18%,#f3e6ca80 100%),var(--panel)}
 html.oven #deep>div{scrollbar-color:#8a6b43 transparent}
 html.oven #deep :is(p,small){color:#3a1f0f;font-weight:600}
-html.oven #deep :is(#pass .r b,label){color:var(--ink);font-weight:700}
+html.oven #deep :is(#pass .r b,#shared b,label){color:var(--ink);font-weight:700}
 html.oven #deep #passw.bad{color:#7a1504}
 html.oven :is(#deepx,#langs button,#skins button){color:var(--ink);font-weight:600;background:linear-gradient(#efdfbd,#dcc598);box-shadow:inset 0 1px 0 #fff6e0,0 0 0 1px #6a4a2659,0 2px 4px #1d0c0540}
 html.oven :is(#deepx,#langs button,#skins button):not([aria-selected=true],[aria-checked=true]):hover{background:linear-gradient(#f6e9cb,#e6d2a6)}

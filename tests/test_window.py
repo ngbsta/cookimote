@@ -59,6 +59,7 @@ TINY = """[...document.querySelectorAll('#pc *')].filter(e => e.checkVisibility(
   .map(e => 'letters too small: ' + (e.id || e.className || e.tagName) + ' ' + getComputedStyle(e).fontSize)"""
 def dot(i): return f'.dev:nth-of-type({i}) [data-do=menu]'
 STATES = {
+    'shared folders': dict(tab='files', more=dict(shares=[{'id': 'videos', 'on': True}, {'id': 'music', 'on': True}, {'id': 'pictures', 'on': False}, {'id': 'downloads', 'on': False}, {'id': 'a1', 'on': True, 'name': 'Holidays and other things from the year 2026', 'path': 'D:\\Archive\\Pictures of the family\\Holidays and other things from the year 2026'}, {'id': 'b2', 'on': False, 'name': 'E:', 'path': 'E:\\'}]), click=['#shareb']),
     # what stands above
     'nobody yet': dict(),
     'nobody here': dict(devices=MANY),

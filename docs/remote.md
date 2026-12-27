@@ -110,7 +110,13 @@ It has nothing to do with web pages: no browser can knock there.
 as safe as the account that can write to this repository. It has an address of its own, because other pages under the same one could not read the keys, but they could use them. Until 3.0 it was at
 `ngbsta.github.io/cookimote`. The page there takes its phones along to the new address, so nobody has to give permission again.
 
-**Files from the PC.** A file goes only to the device it was chosen for on the PC. A phone hears its name, its size and a small picture, never its folder, and it cannot ask for anything else: there is no list of files, and no request takes a path. From
+**Shared folders.** The remote "Files" only sees folders that were switched on in the window of the PC (`src/shares.rs`). At first none is. A phone cannot switch them, and another PC does not see them at all.
+- A phone says the number of a list that it was given and the number of a thing in it, never a name or a path. The PC then follows every link on the way and only goes on if the real place is inside the shared folder.
+- Links and junctions, hidden files and those of the system are not listed. Of files only films, music, pictures and documents are, by a list of what is allowed. Playlists are not, because they can lead anywhere.
+- All that can be done is to open a file on the PC, with its own program. Nothing is sent to the phone, deleted or moved.
+- A folder that is switched off is gone from every phone at the same moment.
+
+**Files from the PC.** A file goes only to the device it was chosen for on the PC. A phone hears its name, its size and a small picture, never its folder, and it cannot ask for anything else: no request takes a path. From
 outside, and at home by the little page, a file travels inside the encrypted connection. What a page cannot hold in its hands goes another way, at home only, see below. The names are neither in the log nor written down anywhere.
 
 **A lost phone.** Taken off the list it is out at once, everywhere, and so is what it had for an icon. If it asks to come back, say no: that is for good. Every other paired phone can do that too, from anywhere.

@@ -38,12 +38,12 @@ pub use media::Desk;
 pub use run::{end, has_program, load, program_icon, programs, start_program};
 pub use screens::{dark, screens, set_light, show_on};
 pub use slides::slide;
-pub use shell::{fetch, in_cloud, open_shared, row, row_tip, set_row, thumb};
+pub use shell::{fetch, is_hidden, open_file, own_folder, in_cloud, open_shared, row, row_tip, set_row, thumb};
 pub use sign::sign;
 pub use sys::{addresses, autostart, boot, can_hibernate, hibernate, lock_up, sign_out, card_behind, card_of, clock, firewall, fix_firewall, free_space, inbox, monitors, networks, open, pc_name, restart, seal, set_autostart, show_files, shut_down, sleep, system, system_lang, unseal, Awake};
 pub use unseen::{close_unseen, open_unseen};
 pub use wire::Wire;
-pub use ui::{came, language_changed, main, notify, pick_files, show_window, skin_changed, status_changed, window_seen};
+pub use ui::{came, language_changed, main, notify, pick_files, pick_folder, show_window, skin_changed, status_changed, window_seen};
 
 use windows::core::{HSTRING, PCWSTR};
 use windows::Win32::System::Registry::*;

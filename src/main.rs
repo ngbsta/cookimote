@@ -31,6 +31,7 @@ mod power;
 mod remote;
 mod send;
 mod session;
+mod shares;
 #[cfg_attr(not(windows), allow(dead_code))]
 mod sites;
 mod stream;

@@ -85,7 +85,7 @@
 #tabs [role=tab]:hover{color:var(--milk)}
 #tabs [aria-selected=true]{color:var(--milk);font-weight:650}
 #tabs [aria-selected=true]::after{content:"";position:absolute;left:50%;bottom:3px;width:24px;height:3px;margin-left:-12px;border-radius:2px;background:var(--milk)}
-#pc:not(.tab-devs) #devs,#pc:not(.tab-files) :is(#files,#inbox),#pc:not(.tab-set) #set,#pc:not(.whom) #tod,#pc.whom #tabs{display:none}
+#pc:not(.tab-devs) #devs,#pc:not(.tab-files) :is(#files,#inbox,#shareb),#pc:not(.tab-set) #set,#pc:not(.whom) #tod,#pc.whom #tabs{display:none}
 #pc.whom #land{grid-template-rows:minmax(0,1fr)}
 #pc .lk{height:40px;padding:0 17px;border-radius:13px;font-size:15.5px}
 #pc .lk.main{padding:0 20px}
@@ -141,7 +141,16 @@ button.dev:focus-visible{outline-offset:-2px;border-radius:12px}
 #deepx{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:var(--key)}
 #deepx:hover{background:var(--big)}
 #deep>div{display:none;min-height:0;margin:0 -8px;padding:4px 8px 28px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--press) transparent}
-#deep[data-is=langs] #langs,#deep[data-is=skins] #skins,#deep[data-is=pass] #pass{display:block}
+#deep[data-is=langs] #langs,#deep[data-is=skins] #skins,#deep[data-is=pass] #pass,#deep[data-is=shared] #shared{display:block}
+#shadd{flex:none}
+#deep:not([data-is=shared]) #shadd{display:none}
+#shared>p{max-width:62ch;margin-bottom:20px;color:var(--moon);font-size:16.5px;line-height:1.45}
+#shared .r{height:auto;min-height:64px;padding:8px 0;gap:14px}
+#shared .r:last-child{border-bottom:1px solid var(--hair)}
+#shared .r>.i{flex:none;margin:0 3px}
+#shared .r>span{flex:1}
+#shared b{display:block;color:var(--milk);font-size:17.5px;font-weight:550;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#shared small{display:block;margin-top:2px;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--moon)}
 /* in columns from top to bottom, each under its own name */
 #langs>div{display:grid;grid-auto-flow:column;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(var(--n3),60px);gap:10px 12px}
 #langs button{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 18px 0 20px;border-radius:16px;background:var(--key);font-size:17.5px;font-weight:550;text-align:left;white-space:nowrap}
@@ -238,3 +247,16 @@ button.dev:focus-visible{outline-offset:-2px;border-radius:12px}
 }
 #pc.told #show{height:196px}
 #pc.told #moon .ck{transform:scale(.7)}
+/* a word of warning needs its place, and what to do with a QR code everybody knows */
+@media (max-height:640px){
+  #pc.told #addp{display:none}
+  #addgo{padding:0 5px}
+  #deep h2{font-size:26px}
+}
+/* a narrow window: two buttons beside three tabs, in every language */
+@media (max-width:719.98px){
+  #tabs{gap:6px}
+  #tabs>div{gap:20px}
+  #pc #tabs .lk{padding:0 11px;font-size:14px;white-space:nowrap}
+  #pc #files .lk{padding:0 11px;font-size:14px}
+}

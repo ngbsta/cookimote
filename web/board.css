@@ -2,7 +2,7 @@
 #app.v-board #v-board{visibility:inherit}
 #v-board{display:flex;flex-direction:column}
 #bhead{flex:none;display:flex;align-items:center;gap:4px;min-height:44px;padding:4px 7px 0 17px}
-#bto{display:flex;align-items:center;gap:5px;min-width:0;min-height:40px;margin-right:auto;text-align:left}#bto b{overflow:hidden;text-overflow:ellipsis;font-size:20px;white-space:nowrap}#bto .i{color:var(--far)}#bto:disabled{cursor:default}
+#bup{flex:none;margin:0 0 0 -10px}#bto{display:flex;align-items:center;gap:5px;min-width:0;min-height:40px;margin-right:auto;text-align:left}#bto b{overflow:hidden;text-overflow:ellipsis;font-size:20px;white-space:nowrap}#bto .i{color:var(--far)}#bto:disabled{cursor:default}
 #bsay{flex:none;min-height:40px;font-variant-numeric:tabular-nums;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14.5px;color:var(--moon)}#bhead .ib{width:42px;height:42px;border-radius:13px}
 #board{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:none;padding:8px 12px 20px}
 #board>*{flex:none}#board>.fill{flex:1 0 auto}
@@ -23,12 +23,12 @@
 .b-key.large{min-height:min(136px,20vh);font-size:17px}.b-key.large .i{width:36px;height:36px}
 /* making a remote */
 .b-key.new{background:none;box-shadow:inset 0 0 0 1.5px var(--press)}#sheetb>.b-title{margin-top:16px}
-.mods{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:14px}.mods .btn{padding:0 4px}.kinds{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin-top:14px}.kinds .btn{grid-column:span 2;min-height:44px;padding:0 6px;font-size:15px}.kinds .btn:nth-child(n+4){grid-column:span 3}#sheetb>.b-keys+.b-text{margin-top:10px}#sheetb>.b-title{margin-bottom:8px}
+.mods{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:14px}.mods .btn{padding:0 4px}.kinds{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}.kinds .btn{flex:1 1 98px;min-width:0;min-height:44px;padding:0 4px;font-size:15px}#sheetb>.b-keys+.b-text{margin-top:10px}#sheetb>.b-title{margin-bottom:8px}
 .keys2{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:5px;max-height:200px;margin-top:10px;overflow-y:auto;overscroll-behavior:contain}.keys2 button{min-height:44px;padding:0 3px;border-radius:12px;background:var(--key);font-size:13.5px;font-weight:550;overflow:hidden;text-overflow:ellipsis}.keys2 [aria-checked=true]{background:var(--milk-big);color:var(--ink)}
 #sheetb .pick[hidden]{display:none}#sheetb .pick small{display:block;margin-top:1px;font-size:14px;font-weight:400;color:var(--moon)}
 /* a list: programs, what is running, files. The open one shows its buttons below it */
 .b-list{display:grid;align-content:start;margin:0 2px}.b-list.nobody::after{content:attr(data-none);padding:8px 2px;font-size:14.5px;color:var(--moon)}
-.b-item{display:flex;align-items:center;gap:13px;width:100%;min-width:0;min-height:58px;padding:6px 4px;border-top:1px solid var(--line);text-align:left}.b-item[hidden]{display:none}.b-list>.b-item:first-child{border-top:0}
+.b-item{display:flex;align-items:center;gap:13px;width:100%;min-width:0;min-height:58px;padding:6px 4px;border-top:1px solid var(--line);text-align:left}.b-item[hidden]{display:none}.b-item>.i{flex:none;color:var(--moon)}.b-item[data-v*='.']{content-visibility:auto;contain-intrinsic-size:auto 58px}.b-list>.b-item:first-child{border-top:0}
 .b-item .th{flex:none;width:42px;height:42px;border-radius:12px;font:650 17px/1 inherit;font-style:normal}.b-item .th:has(img){background:none;border-radius:0}.b-item>span{flex:1;min-width:0}.b-item b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;font-weight:600;line-height:1.35}.b-item small{display:block;font-size:14px;line-height:1.35;color:var(--moon)}.b-item.bad small{color:var(--warn)}
 .b-item:active{opacity:.7}.b-more{padding:2px 0 12px}.b-win{margin:8px 4px 5px;font-size:14.5px;font-weight:550;line-height:1.3;overflow-wrap:anywhere}.b-more .b-text{margin:0 4px 6px}.b-more .b-win:first-child{margin-top:0}
 .b-key.hold{background-image:linear-gradient(90deg,#ffffff42 0 0);background-repeat:no-repeat;background-size:0 100%;animation:holding 1.1s linear}@keyframes holding{to{background-size:100% 100%}}

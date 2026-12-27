@@ -4,6 +4,7 @@
 Object.assign(view, {
   boards() { store.set('boards', boards.list); drawMenu(); drawKey(); if (S.board && boards.list.length && !boards.find(S.board)) closeBoard(); },
   board: () => drawBoard(),
+  items(l) { const e = $$('#board .b-list')[0]; if (!e) return; e.insertAdjacentHTML('beforeend', l.map(itemHtml).join('')); liven(e); bindItems(e, l, boards.said); boardWas = boardHtml(boards.said); endOf(e); },
   part: k => ({ box: textHtml, clip: panesHtml }[k] || String)(''),
 });
 boards.list = store.get('boards', []); boards.id = S.board || '';      // so that everything is in its place before the PC has said anything
@@ -11,17 +12,17 @@ const boardSeen = () => live && !document.hidden && shows('board');
 function openBoard(id) {
   if (S.view !== 'board') S.back = S.view; S.board = id; editing = false; boards.see(true); boards.open(id); if (!LAY) closeSheet(); go('board'); drawKey(); drawMenu();      // a layout may show it where the menu was
 }
-function closeBoard() { S.board = ''; boards.open(''); if (S.view === 'board') go(S.back || 'pad'); drawKey(); drawMenu(); save(); }
+function closeBoard() { if (boards.said && boards.said.back) act(boards.letter('top')); S.board = ''; boards.open(''); if (S.view === 'board') go(S.back || 'pad'); drawKey(); drawMenu(); save(); }
 /* What a button opens here. */
 const OPENS = { outs: () => askOuts() };
 const opens = k => { if (OPENS[k]) OPENS[k](); else openBoard(k); };
 
 let boardWas = '';
 function drawBoard() {
-  const v = boards.said, b = boards.find(S.board), e = $('board'); if (!v || !b) { boardWas = e.textContent = ''; $('bed').hidden = true; $('bto').textContent = b ? b.text : ''; $('bsay').textContent = ''; return; }
+  const v = boards.said, b = boards.find(S.board), e = $('board'); if (!v || !b) { boardWas = e.textContent = ''; $('bed').hidden = $('bup').hidden = true; $('bto').textContent = b ? b.text : ''; $('bsay').textContent = ''; return; }
   // On top stands where the buttons go: what the remote is called is said by the button of the menu. A layout without that button says both.
-  const to = v.to || v.head, many = v.all.length > 1; $('bto').innerHTML = `<b>${esc(LAY ? b.text : to)}</b>${many ? icon('drop', 15) : ''}`; $('bto').disabled = !many; $('bsay').textContent = LAY ? v.to : ''; $('bsay').setAttribute('aria-label', v.clock ? t('clockB') : '');
-  $('bed').hidden = !v.own; clockIs(v); const is = boardHtml(v); if (is === boardWas) return liven(e); const typed = $$('[data-find]', e)[0], find = same_(e, v) && typed ? typed.value : ''; const same = boardWas && e.dataset.of === v.id, y = e.scrollTop; boardWas = is; e.dataset.of = v.id; e.innerHTML = is; liven(e); bindBoard(e, v); if (find) { const f = $$('[data-find]', e)[0]; f.value = find; f.oninput(); } e.scrollTop = same ? y : 0;
+  const to = v.to || v.head, many = v.all.length > 1; $('bto').innerHTML = `<b>${esc(LAY && !v.back ? b.text : to)}</b>${many ? icon('drop', 15) : ''}`; $('bto').disabled = !many; $('bsay').textContent = LAY ? v.to : ''; $('bsay').setAttribute('aria-label', v.clock ? t('clockB') : '');
+  $('bed').hidden = !v.own; $('bup').hidden = !v.back; clockIs(v); const is = boardHtml(v); if (is === boardWas) return liven(e); const typed = $$('[data-find]', e)[0], find = same_(e, v) && typed ? typed.value : ''; const same = boardWas && e.dataset.of === v.id, y = e.scrollTop; boardWas = is; e.dataset.of = v.id; e.innerHTML = is; liven(e); bindBoard(e, v); if (find) { const f = $$('[data-find]', e)[0]; f.value = find; f.oninput(); } e.scrollTop = same ? y : 0;
 }
 const same_ = (e, v) => e.dataset.of === v.id;
 /* What has changed since the page was made. */
@@ -36,21 +37,27 @@ const picSeen = new IntersectionObserver(l => l.forEach(({ isIntersecting: yes, 
 }), { rootMargin: '200px' });
 const plain = s => s.toLocaleLowerCase(LANG).normalize('NFD').replace(/\p{M}/gu, '');
 function bindList(e, v) {
-  const row = v.rows.find(r => r.row === 'list'); if (!row) return;
+  const row = v.rows.find(r => r.row === 'list'); if (!row) return; bindItems(e, row.items, v); endOf(e);
+  const f = $$('[data-find]', e)[0];
+  if (f) f.oninput = () => { const s = plain(f.value.trim()); let n = 0; $$('.b-item', e).forEach(x => { const is = plain(x.textContent).includes(s); x.hidden = !is; n += is; }); const l = $$('.b-list', e)[0]; l.classList.toggle('nobody', !n); };
+}
+/* The rest of a long list is asked for before somebody comes to the end of this piece. */
+const endSeen = new IntersectionObserver(l => { if (l.some(x => x.isIntersecting)) boards.more(); }, { rootMargin: '900px' });
+function endOf(e) { endSeen.disconnect(); const l = $$('.b-item', e).at(-1); if (l) endSeen.observe(l); }
+function bindItems(e, l, v) {
+  const row = v.rows.find(r => r.row === 'list'), of = new Map(l.map(i => [i.v, i]));
   $$('.b-item', e).forEach(x => {
-    const it = row.items.find(i => i.v === x.dataset.v); let k = 0;
+    const it = of.get(x.dataset.v); let k = 0; if (!it) return;
     if (it.more) { x.onclick = () => { buzz(); boards.item = boards.item === it.v ? '' : it.v; drawBoard(); }; return; }
     x.onclick = () => { buzz(); act(boards.letter(it.id, it.v)); };
     // Held for a while it says what else can be done with it.
     if (row.keep) { const off = () => { if (k > 0) { clearTimeout(k); k = 0; } }; x.addEventListener('touchstart', () => { k = setTimeout(() => { k = -1; buzz(); }, 550); }, { passive: true }); x.addEventListener('touchend', v => { if (k !== -1) return; k = 0; v.preventDefault(); keepIt(it, row.keep); }); for (const w of ['touchmove', 'touchend', 'touchcancel']) x.addEventListener(w, off, { passive: true }); x.oncontextmenu = c => { c.preventDefault(); if (!('ontouchstart' in window)) keepIt(it, row.keep); }; }
   });
   $$('.b-more [data-b]', e).forEach(x => {
-    const b = row.items.flatMap(i => i.more || []).find(w => w.v === x.dataset.v).buttons.find(y => y.id === x.dataset.b), go = () => act(boards.letter(b.id, x.dataset.v));
+    const b = l.flatMap(i => i.more || []).find(w => w.v === x.dataset.v).buttons.find(y => y.id === x.dataset.b), go = () => act(boards.letter(b.id, x.dataset.v));
     if (b.hold) holdFor(x, b.hold, go); else x.onclick = () => { buzz(); go(); };
   });
   $$('[data-pic]', e).forEach(x => picSeen.observe(x));
-  const f = $$('[data-find]', e)[0];
-  if (f) f.oninput = () => { const s = plain(f.value.trim()); let n = 0; $$('.b-item', e).forEach(x => { const is = plain(x.textContent).includes(s); x.hidden = !is; n += is; }); const l = $$('.b-list', e)[0]; l.classList.toggle('nobody', !n); };
 }
 function keepIt(it, says) { sheet(() => `<h2 class="fname">${esc(it.text)}</h2><button class="btn main wide" id="ok">${esc(says)}</button>`, () => { $('ok').onclick = () => { buzz(); act(boards.letter('fav', it.v)); chosen(); }; }, null, 'keep'); }
 /* Something that cannot be taken back: the finger has to stay on it. A short tap says why. */
@@ -112,6 +119,9 @@ $('bto').onclick = () => {
   sheet(() => `<h2>${esc(t('sources'))}</h2>${v.all.map((n, i) => `<button class="pick" data-n="${i}">${esc(n)}${n === v.to ? icon('check', 22) : ''}</button>`).join('')}`, e => $$('.pick', e).forEach(x => { x.onclick = () => { buzz(); boards.choose(v.all[x.dataset.n]); chosen(); }; }), null, 'programs');
 };
 $('bed').onclick = () => { buzz(); makeRemote(S.board); };
+/* One folder up. Android's gesture for back and Esc do the same. */
+const boardUp = () => { const is = boards.said && boards.said.back; if (is) act(boards.letter('up')); return is; };
+$('bup').onclick = () => { buzz(); boardUp(); };
 $('bx').onclick = () => { buzz(); closeBoard(); };
 on.started = v => { if (!v.ok) toast(t('startNo'), true); }; on.faved = v => toast(t(v.ok ? 'favIn' : 'favNo'), !v.ok);
 on.missed = v => toast(t('winNoFront'), true);

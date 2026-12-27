@@ -48,7 +48,10 @@ impl Mine {
         }
     }
     /// It shows this one now, or none.
-    pub fn show(&self, id: &str, chosen: &str) {
+    pub fn show(&self, s: &Session, id: &str, chosen: &str) {
+        if id == "files" {
+            super::folders_shown(s);
+        }
         let mut m = self.0.get();
         m.id = find(id).map(|b| b.id.clone()).unwrap_or_default();
         m.chosen = chosen.into();
@@ -67,6 +70,9 @@ impl Mine {
         let m = self.0.get();
         if m.id == id { m.chosen.clone() } else { String::new() }
     }
+    pub fn lang(&self) -> String {
+        self.0.get().lang.clone()
+    }
     fn wants(&self) -> bool {
         let m = self.0.get();
         m.menu || !m.id.is_empty()
@@ -74,7 +80,7 @@ impl Mine {
     fn tell(&self, s: &Session, windows: &[Open]) {
         let mut m = self.0.get();
         if let Some(b) = find(&m.id) {
-            let v = b.describe(windows, &m.chosen, &m.lang);
+            let v = b.describe(s, windows, &m.chosen, &m.lang);
             let text = v.to_string();
             if text != m.said {
                 s.out.text(&text);
@@ -95,7 +101,8 @@ impl Mine {
 fn fits(windows: &[Open]) -> Value {
     let Some(w) = windows.iter().find(|w| w.front) else { return json!({"t": "fits"}) };
     let of = |p: &&Program| p.is(w);
-    let l: Vec<(&str, &Program)> = super::own::all().into_iter().chain(all()).filter_map(|b| Some((b.id.as_str(), b.programs.iter().find(of)?))).collect();
+    let own = super::own::all();
+    let l: Vec<(&str, &Program)> = own.iter().map(|b| &**b).chain(all()).filter_map(|b| Some((b.id.as_str(), b.programs.iter().find(of)?))).collect();
     let best = l.iter().find(|x| !x.1.title.is_empty()).or(l.first());
     match best {
         Some((id, p)) => json!({"t": "fits", "id": id, "name": p.name}),

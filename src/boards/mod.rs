@@ -5,7 +5,7 @@ mod made;
 mod own;
 mod press;
 mod seen;
-pub use made::icon;
+pub use made::{folders_changed, folders_shown, icon};
 pub use own::speak as speak_own;
 pub use press::press;
 #[cfg(test)]
@@ -13,10 +13,11 @@ use press::does;
 pub use seen::Mine;
 
 use crate::geom::Open;
+use crate::session::Session;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::HashMap;
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
 /// Every file in remotes/: its name without ".json", and what is in it.
 static FILES: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/boards.rs"));
@@ -164,8 +165,22 @@ fn read(id: &str, text: &str) -> Board {
     }
     b
 }
-pub fn find(id: &str) -> Option<&'static Board> {
-    all().iter().find(|b| b.id == id).or_else(|| own::all().into_iter().find(|b| b.id == id))
+/// One of ours, or one that somebody has made.
+pub enum Found {
+    Ours(&'static Board),
+    Own(Arc<Board>),
+}
+impl std::ops::Deref for Found {
+    type Target = Board;
+    fn deref(&self) -> &Board {
+        match self {
+            Found::Ours(b) => b,
+            Found::Own(b) => b,
+        }
+    }
+}
+pub fn find(id: &str) -> Option<Found> {
+    all().iter().find(|b| b.id == id).map(Found::Ours).or_else(|| own::all().into_iter().find(|b| b.id == id).map(Found::Own))
 }
 
 /// The words of one language.
@@ -187,6 +202,11 @@ impl Words {
         }
         out + rest
     }
+    /// So many bytes.
+    fn size(&self, bytes: u64) -> String {
+        let mb = bytes as f64 / 1048576.0;
+        if mb < 1000.0 { self.fill("mb", &[&format!("{mb:.0}")]) } else { self.fill("gb", &[&format!("{:.1}", mb / 1024.0).replace('.', &self.say("point"))]) }
+    }
     fn say(&self, k: &str) -> String {
         self.0.get(k).and_then(Value::as_str).unwrap_or(k).into()
     }
@@ -196,7 +216,7 @@ pub fn list(lang: &str) -> Value {
     let w = Words::of(lang);
     // Those that somebody has made come last, under the name that they were given.
     let own = own::all();
-    all().iter().chain(own.iter().copied()).map(|b| json!({"id": b.id, "text": if b.own { b.name.clone() } else { w.say(&b.name) }, "icon": b.icon, "group": b.group})).collect()
+    all().iter().chain(own.iter().map(|b| &**b)).map(|b| json!({"id": b.id, "text": if b.own { b.name.clone() } else { w.say(&b.name) }, "icon": b.icon, "group": b.group})).collect()
 }
 
 /// The remote for browsers knows them all.
@@ -273,12 +293,17 @@ impl Board {
         self.shows.iter().find(|r| r.row == "made").map(|r| r.text.as_str())
     }
     /// Its description for a phone.
-    fn describe(&self, windows: &[Open], chosen: &str, lang: &str) -> Value {
-        let w = Words::of(lang);
+    fn describe(&self, s: &Session, windows: &[Open], chosen: &str, lang: &str) -> Value {
         if let Some(which) = self.made() {
-            let m = made::made(which, chosen, &w);
-            return json!({"t": "board", "id": self.id, "to": m.to, "head": if m.to.is_empty() { w.say(&self.head) } else { String::new() }, "all": m.all, "on": false, "rows": m.rows});
+            let w = Words::of(lang);
+            let m = made::made(s, which, chosen, &w);
+            let head = m.head.unwrap_or_else(|| if m.to.is_empty() { w.say(&self.head) } else { String::new() });
+            return json!({"t": "board", "id": self.id, "to": m.to, "head": head, "back": m.back, "all": m.all, "on": false, "rows": m.rows});
         }
+        self.with_programs(windows, chosen, lang)
+    }
+    fn with_programs(&self, windows: &[Open], chosen: &str, lang: &str) -> Value {
+        let w = Words::of(lang);
         let goes = self.goes(windows, chosen);
         let at_it = matches!(goes, Goes::To(p, _) if p.is_at_it(windows));
         let open: Vec<&str> = self.open(windows).iter().map(|x| x.0.name.as_str()).collect();
@@ -401,7 +426,7 @@ mod tests {
     fn what_a_program_cannot_do_is_not_shown() {
         let b = read("x", r#"{"name": "X", "icon": "x", "group": "remotes", "place": 1, "programs": [{"name": "A", "exe": ["a"], "source": "", "does": {"one": ",a", "two": ",b"}}, {"name": "B", "exe": ["b"], "source": "", "like": "A", "does": {"two": ",c"}},
             {"name": "C", "exe": ["c"], "source": "", "at_it": "full", "does": {"one": ",a"}}], "shows": [{"row": "keys", "buttons": [{"id": "one"}, {"id": "two"}]}, {"row": "keys", "when": "on", "buttons": [{"id": "one", "text": "Go on"}]}]}"#);
-        let seen = |l: &[Open]| -> Vec<String> { b.describe(l, "", "en")["rows"].as_array().unwrap().iter().flat_map(|r| r["buttons"].as_array().unwrap()).map(|b| b["text"].as_str().unwrap().into()).collect() };
+        let seen = |l: &[Open]| -> Vec<String> { b.with_programs(l, "", "en")["rows"].as_array().unwrap().iter().flat_map(|r| r["buttons"].as_array().unwrap()).map(|b| b["text"].as_str().unwrap().into()).collect() };
         assert_eq!(seen(&[window("b", "", true)]), ["one", "two"]);
         assert!(matches!(&b.programs[1].does["two"], Does::One(k) if k == ",c") && matches!(&b.programs[1].does["one"], Does::One(k) if k == ",a"));
         let mut c = window("c", "", true);

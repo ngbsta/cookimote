@@ -47,7 +47,7 @@ html.pixel #deepx,html.pixel :is(#langs,#skins) button{--fc:#33215f;--hi:#5a42a4
 html.pixel #deepx:hover,html.pixel :is(#langs,#skins) button:not([aria-selected=true],[aria-checked=true]):hover{--fc:#4a3390}
 html.pixel #langs [aria-selected=true],html.pixel #skins [aria-checked=true]{--fc:#ffc35f;--hi:#ffeab8;color:#1d1140}
 html.pixel #skins img{border-radius:0;box-shadow:none}
-html.pixel #pass .r{border-bottom:0}
+html.pixel #pass .r{border-bottom:0}html.pixel #pc #shared small{color:var(--moon)}
 html.pixel #said{border-radius:0;background:#ffc35f;color:#1d1140}
 html.pixel .dl,html.pixel :is(#log,#deep>div){scrollbar-color:#7d60d4 transparent}
 html.pixel .dev .dk{border-radius:0;background:linear-gradient(#2f1f63 0 0) 50%/calc(100% - var(--u2)) 100% no-repeat,linear-gradient(#2f1f63 0 0) 50%/100% calc(100% - var(--u2)) no-repeat;color:var(--moon)}

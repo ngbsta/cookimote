@@ -48,7 +48,7 @@ pub fn state() -> Value {
         "paired": a.cfg.get().paired, "host": *a.host.get(), "ports": *a.ports.get(), "addr": a.addresses(), "qr": if l.is_empty() { Value::Null } else { qr(&l) }, "local": local, "code": code, "number": a.remote.number(), "off": a.cfg.get().access.off, "power": a.power.json(),
         "auto": plat::autostart(), "wall": plat::firewall(), "remote": a.remote.state(), "net": a.nets.state(),
         "desk": a.cfg.get().devices.iter().filter(|d| d.pc.is_some()).map(|d| (d.id.clone(), a.desk.says(&d.id))).collect::<serde_json::Map<_, _>>(),
-        "sends": crate::send::window(), "came": crate::files::list(), "ask": crate::send::question(), "row": plat::row(), "tip": plat::row_tip(),
+        "shares": crate::shares::window(), "sends": crate::send::window(), "came": crate::files::list(), "ask": crate::send::question(), "row": plat::row(), "tip": plat::row_tip(),
     })
 }
 
@@ -323,6 +323,12 @@ fn command(v: &Value, out: &Arc<Outbox>) {
         }
         // Files for a phone: choose some, say for which device, take one back.
         "pick" => return plat::pick_files(),
+        // Which folders a phone may look into. Nobody else can say that.
+        "share" => match text("do") {
+            "add" => return plat::pick_folder(),
+            "remove" => return crate::shares::remove(text("id")),
+            _ => return crate::shares::turn(text("id"), v["v"] == true),
+        },
         "to" => return crate::send::choose(v["id"].as_str()),
         "unsend" => return crate::send::cancel(v["id"].as_str().unwrap_or_default()),
         "again" => crate::send::again(text("id")),

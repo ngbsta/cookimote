@@ -298,6 +298,21 @@ pub fn pick_files() {
     let l = PC.get().picks.iter().map(PathBuf::from).collect();
     std::thread::spawn(move || crate::send::these(l));
 }
+/// Chosen like files, but one folder.
+pub fn pick_folder() {
+    let l: Vec<PathBuf> = PC.get().picks.iter().map(PathBuf::from).collect();
+    std::thread::spawn(move || l.into_iter().for_each(crate::shares::add));
+}
+pub fn own_folder(id: &str) -> Option<PathBuf> {
+    Some(app().dir.join("own").join(id))
+}
+pub fn is_hidden(name: &std::ffi::OsStr, _: &std::fs::Metadata) -> bool {
+    name.to_string_lossy().starts_with('.')
+}
+pub fn open_file(p: &Path) -> bool {
+    PC.get().note(json!({"file": p.to_string_lossy()}));
+    true
+}
 pub fn row() -> bool {
     PC.get().row
 }

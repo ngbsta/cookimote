@@ -40,7 +40,7 @@ struct Push {
     says: String,
 }
 /// What is in the file, and what has become of it.
-type List = Arc<Vec<(Own, &'static Board)>>;
+type List = Arc<Vec<(Own, Arc<Board>)>>;
 static ALL: Mutex<Option<List>> = Mutex::new(None);
 
 /// None if it is there and cannot be read right now. Then nothing is written over it either.
@@ -58,19 +58,18 @@ fn read() -> Option<Vec<Own>> {
     }
     Some(l)
 }
-/// The boards live as long as the program: there are few of them, and hardly anybody changes one often.
 fn known() -> Option<List> {
     let mut l = ALL.get();
     if l.is_none() {
-        *l = read().map(|l| Arc::new(l.into_iter().filter_map(|o| o.board().map(|b| (o, &*Box::leak(Box::new(b))))).collect()));
+        *l = read().map(|l| Arc::new(l.into_iter().filter_map(|o| o.board().map(|b| (o, Arc::new(b)))).collect()));
     }
     l.clone()
 }
 fn list() -> List {
     known().unwrap_or_default()
 }
-pub fn all() -> Vec<&'static Board> {
-    list().iter().map(|x| x.1).collect()
+pub fn all() -> Vec<Arc<Board>> {
+    list().iter().map(|x| x.1.clone()).collect()
 }
 
 impl Push {

@@ -57,7 +57,7 @@ pub fn made(chosen: &str, w: &Words) -> Made {
         rows.push(text(w.say("monNone")));
     }
     let all: Vec<String> = if s.light.len() > 1 { (1..=s.light.len()).map(|n| format!("{} {n}", w.say("monitor"))).collect() } else { Vec::new() };
-    Made { to: all.get(at).cloned().unwrap_or_default(), all, rows }
+    Made { to: all.get(at).cloned().unwrap_or_default(), all, rows, ..Made::default() }
 }
 pub fn press(chosen: &str, button: &str, arg: &str) {
     match button {

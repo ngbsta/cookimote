@@ -188,16 +188,20 @@ pub fn chosen(files: Vec<PathBuf>) {
         let _ = std::thread::Builder::new().name("send".into()).spawn(move || crate::send::these(files.into_iter().map(real).collect()));
     }
 }
+/// A folder that was chosen for phones to look into. It may be on a disk that has to wake up first.
+pub fn share(l: Vec<PathBuf>) {
+    let _ = std::thread::Builder::new().name("folders".into()).spawn(move || l.into_iter().for_each(crate::shares::add));
+}
 /// Dropped on the window with the screen of that PC.
 pub fn chosen_for(device: &str, files: Vec<PathBuf>) {
     let device = device.to_string();
     let _ = std::thread::Builder::new().name("send".into()).spawn(move || crate::send::drop_on(&device, files.into_iter().map(real).collect()));
 }
-/// The window of Windows in which files are chosen. It belongs to ours, if that is there.
-pub unsafe fn pick(owner: Option<HWND>) -> Result<Vec<PathBuf>> {
+/// The window of Windows in which files are chosen, or one folder. It belongs to ours, if that is there.
+pub unsafe fn pick(owner: Option<HWND>, folder: bool) -> Result<Vec<PathBuf>> {
     unsafe {
         let d: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER)?;
-        d.SetOptions(d.GetOptions()? | FOS_ALLOWMULTISELECT | FOS_FORCEFILESYSTEM | FOS_FILEMUSTEXIST)?;
+        d.SetOptions(d.GetOptions()? | FOS_FORCEFILESYSTEM | if folder { FOS_PICKFOLDERS } else { FOS_ALLOWMULTISELECT | FOS_FILEMUSTEXIST })?;
         d.Show(owner)?;
         let l = d.GetResults()?;
         (0..l.GetCount()?)
@@ -209,6 +213,33 @@ pub unsafe fn pick(owner: Option<HWND>) -> Result<Vec<PathBuf>> {
             })
             .collect()
     }
+}
+
+// ---- folders that phones may look into, see shares.rs ----
+
+/// Where one of the folders is that everybody has. They can have been moved.
+pub fn own_folder(id: &str) -> Option<PathBuf> {
+    let p = super::sys::folder(match id {
+        "videos" => &FOLDERID_Videos,
+        "music" => &FOLDERID_Music,
+        "pictures" => &FOLDERID_Pictures,
+        _ => &FOLDERID_Downloads,
+    });
+    Some(p).filter(|p| !p.starts_with(std::env::temp_dir()))
+}
+pub fn is_hidden(_: &std::ffi::OsStr, m: &std::fs::Metadata) -> bool {
+    use std::os::windows::fs::MetadataExt;
+    m.file_attributes() & (FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM).0 != 0
+}
+/// A file, by its place as `canonicalize` says it. Most programs do not know paths that are written like that.
+pub fn open_file(p: &Path) -> bool {
+    let s = p.to_string_lossy();
+    let plain = match (s.strip_prefix(r"\\?\UNC\"), s.strip_prefix(r"\\?\")) {
+        (Some(net), _) => format!(r"\\{net}"),
+        (_, Some(here)) => here.into(),
+        _ => s.into_owned(),
+    };
+    super::sys::open_path(&plain)
 }
 
 // ---- the files themselves ----

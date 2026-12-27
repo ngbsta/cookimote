@@ -97,7 +97,7 @@ def remembers(pw,c):
 BOX="""()=>{const o={};let n={};for(const e of document.querySelectorAll('button,#seek,.vol,#pad,input,textarea,.sl,.sw,#pwring')){const r=e.getBoundingClientRect(),c=getComputedStyle(e);if(!r.width||c.visibility==='hidden'||r.bottom<0||r.top>innerHeight)continue;const k=(e.closest('#board,#sheetb')?'list ':'')+(e.id||e.dataset.k||e.dataset.x||e.dataset.v||e.dataset.do||e.className||e.tagName);n[k]=(n[k]||0)+1;o[k+(n[k]>1?'#'+n[k]:'')]=[r.left,r.top,r.width,r.height].map(v=>Math.round(v*10)/10)}return o}"""
 def places(pw,c):
     """Every key of the panel, the tabs, the bars and the fields in the same place and of the same size, but for a theme that brings a layout of its own. Words are wider or narrower in other letters, so the little buttons that are as wide as their word may differ in width."""
-    worded=lambda k: k in ('st','tleft','srcb','outb','pad','play','scr','tmenu') or k.startswith(('list ','btn'))
+    worded=lambda k: k in ('st','tleft','srcb','outb','pad','play','scr','tmenu','bto','grab') or k.startswith(('list ','btn'))
     # The smallest phone has too little room for its words. Sideways they decide how wide a tab is, a long title without a cover pushes the bar down, and the favourites stand in two lines in Milk, half below the panel, but in one in narrower letters.
     tight={'SE 1':dict(seek=11,tleft=11,srcb=11,outb=11,**{'btn#3':60}),'SE 1 sideways':dict(pad=11,play=11,scr=11,more=11,**{'btn#3':60})}
     with Server(2773) as s:
@@ -267,7 +267,7 @@ def grid(pw,c):
                 for name,x0,y0,x1,y1 in g.evaluate(WHERE):
                     x0,y0,x1,y1=(round(q*d) for q in (x0,y0,x1,y1)); X=x0+3*u+1; Y=y0+3*u+1; t=4*u
                     for l in (m[Y,x0-1:x0+t],m[Y,x1-t:x1+1],m[y0-1:y0+t,X],m[y1-t:y1+1,X]): n+=1; r=runs(l); bad+=[(v,name[:12],r)] if any(q%u for q in r) else []
-                for name,x0,y0,x1,y1 in g.evaluate(MARKS) if v!='powerSheet()' else []:
+                for name,x0,y0,x1,y1 in g.evaluate(MARKS) if v[-8:] not in ('Sheet()','nMenu()') else []:
                     q=m[round(y0*d):round(y1*d),round(x0*d):round(x1*d)]; n+=1
                     for l in (*q,*q.swapaxes(0,1)):
                         r=runs(l)

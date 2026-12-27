@@ -250,7 +250,7 @@ document.addEventListener('touchstart', () => {}, { passive: true });   // witho
 
 /* ---- Android: the Back button closes what lies on top, one after the other, and leaves only when it is pressed twice ---- */
 function backOut() {
-  if (app.classList.contains('sheet')) chosen(); else if (typing()) closeType(); else if (S.view === 'board') closeBoard(); else if (S.view === 'scr' && live) go('pad'); else return false;
+  if (app.classList.contains('sheet')) chosen(); else if (typing()) closeType(); else if (S.view === 'board') boardUp() || closeBoard(); else if (S.view === 'scr' && live) go('pad'); else return false;
   return true;
 }
 /* Esc on a keyboard at this device does the same. In a field it belongs to what is typed there. */

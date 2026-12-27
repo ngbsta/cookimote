@@ -1,8 +1,10 @@
 //! What stands on a remote that only this PC can know: which programs it has, what is running, what its monitors can do.
 //! Such a remote is a file in remotes/ like every other one, with a row "made" in it that says whose rows come in its place. None of them is asked anything while nobody looks at it.
+mod files;
 mod monitor;
 mod programs;
 mod tasks;
+pub use files::{changed as folders_changed, shown as folders_shown};
 pub use programs::{find as program, icon, short as programs, FROM};
 
 use super::Words;
@@ -16,17 +18,21 @@ pub struct Made {
     /// What can be chosen above the rows, a monitor for example, and what is chosen.
     pub all: Vec<String>,
     pub to: String,
+    /// What stands above it, if that is not always the same, and whether there is a way back from here.
+    pub head: Option<String>,
+    pub back: bool,
 }
 
 #[cfg(test)]
 pub fn known(which: &str) -> bool {
-    matches!(which, "programs" | "tasks" | "monitor")
+    matches!(which, "programs" | "tasks" | "monitor" | "files")
 }
-pub(super) fn made(which: &str, chosen: &str, w: &Words) -> Made {
+pub(super) fn made(s: &Session, which: &str, chosen: &str, w: &Words) -> Made {
     match which {
         "programs" => programs::made(w),
         "tasks" => tasks::made(w),
         "monitor" => monitor::made(chosen, w),
+        "files" => files::made(s, w),
         _ => Made::default(),
     }
 }
@@ -35,6 +41,7 @@ pub(super) fn press(which: &str, s: &Session, button: &str, arg: &str) {
     match which {
         "programs" => programs::press(s, button, arg),
         "tasks" => tasks::press(s, button, arg),
+        "files" => files::press(s, button, arg),
         "monitor" => monitor::press(&s.board.chosen("monitor"), button, arg),
         _ => {}
     }

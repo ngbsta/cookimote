@@ -97,7 +97,7 @@ A step, or a list of steps one after the other:
 | `part` | Something that the phone has itself |
 | `note` | What the program says about itself: the slide, its title and the notes, see `src/win/slides.rs` |
 
-Three remotes are put together by code, because only this PC can fill them: `programs`, `tasks` and `monitor` in `src/boards/made/`. They have rows of their own (`list`, `search`, `meters`, `slider`), and are only asked about
+Four remotes are put together by code, because only this PC can fill them: `programs`, `files`, `tasks` and `monitor` in `src/boards/made/`. They have rows of their own (`list`, `search`, `meters`, `slider`), and are only asked about
 while somebody has them open.
 
 `fill` lets a row take the room that is left. `when` shows a row only while the program is at it (`on`), or only while it is not (`off`).

@@ -1,7 +1,7 @@
 /* ---- what takes the whole window for a while: the languages, the themes, the password of this PC ----
    One of them is open at a time. The arrow, Esc and a choice lead back to where somebody was, and the focus returns to the button that has opened it. */
 const deep = (() => {
-  const TITLE = { langs: 'lang', skins: 'skin', pass: 'pass' };
+  const TITLE = { langs: 'lang', skins: 'skin', pass: 'pass', shared: 'shared' };
   let is = '', from = null;
   function open(k, first) {
     from = document.activeElement;
@@ -27,6 +27,27 @@ const deep = (() => {
   }
   $('deepx').onclick = close;
   return { open, close, draw, get is() { return is; } };
+})();
+
+/* ---- the folders that a phone may look into. The four that everybody has stand there from the start, all of them off. Others can be added and taken off again ---- */
+const shares = (() => {
+  const row = s => `<div class="r">${icon('folder', 21)}<span id="sh-${esc(s.id)}"><b>${esc(s.name || t(s.id))}</b>${s.path ? `<small>${esc(s.path)}</small>` : ''}</span>${s.path ? `<button class="lk" data-off="${esc(s.id)}" aria-describedby="sh-${esc(s.id)}">${esc(t('unshare'))}</button>` : ''}<button class="sw${s.on ? ' on' : ''}" role="switch" data-share="${esc(s.id)}" aria-labelledby="sh-${esc(s.id)}" aria-checked="${s.on}">${cookie('ck', 28)}</button></div>`;
+  function render() {
+    if (!st) return;
+    // A switch that is pressed keeps the focus, and slides over instead of being another one.
+    const is = st.shares.map(s => s.id + (s.name || '')).join() + LANG;
+    if ($('shares').dataset.is !== is) $('shares').innerHTML = st.shares.map(row).join('');
+    $('shares').dataset.is = is;
+    $$('[data-share]', $('shares')).forEach((e, i) => flip(e, st.shares[i].on));
+  }
+  $('shareb').onclick = () => { render(); deep.open('shared'); };
+  $('shadd').onclick = () => tell({ t: 'share', do: 'add' });
+  $('shares').onclick = e => {
+    const { share, off } = (e.target.closest('[data-share], [data-off]') || { dataset: {} }).dataset;
+    if (off) tell({ t: 'share', do: 'remove', id: off });
+    if (share) tell({ t: 'share', id: share, v: !st.shares.find(s => s.id === share).on });
+  };
+  return { render };
 })();
 
 /* A word about what was just done. */

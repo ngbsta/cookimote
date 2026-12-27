@@ -442,7 +442,7 @@ impl Session {
                     self.barred(Aim::Keys);
                 }
             }
-            'B' => boards::press(self, a),
+            'B' if !self.is_pc() => boards::press(self, a),
             'K' => {
                 let mut l = a.split(',');
                 match (l.next().unwrap_or(""), l.next()) {
@@ -565,6 +565,8 @@ impl Session {
                 stream::refresh(self);
             }
             "view" => stream::configure(self, v),
+            // They are there for hands that hold a phone. Another PC has the mouse and the keys of this one, and nothing here that could tell it what is on the disk.
+            "boards" | "own" | "board" | "menu" if self.is_pc() => {}
             // The remotes: which there are, in its language; the one it shows now; the menu is open or not.
             "boards" => self.board.speak(self, text("lang")),
             // One that somebody makes, changes or throws away.
@@ -573,7 +575,7 @@ impl Session {
                     app().phones().iter().for_each(|s| s.board.again(s));
                 }
             }
-            "board" => self.board.show(text("id"), text("to")),
+            "board" => self.board.show(self, text("id"), text("to")),
             "menu" => self.board.menu(v["v"] == true),
             "keyboard" => self.tell_keyboard(),
             "mark" => self.mark(v["n"].as_u64().unwrap_or(0)),

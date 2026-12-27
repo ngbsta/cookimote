@@ -140,6 +140,7 @@ function renderTabs(q) {
   }
   devices.render();
   files.render();
+  shares.render();
   settings.render();
   choices(q);
 }

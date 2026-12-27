@@ -65,7 +65,7 @@ pub fn press(s: &Session, what: &str) {
         return made::press(which, s, button, typed);
     }
     if button == "+" {
-        let ok = super::own::start(board, typed);
+        let ok = super::own::start(&board, typed);
         s.out.json(&json!({"t": "started", "ok": ok}));
         return seen::soon();
     }
