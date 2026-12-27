@@ -11,12 +11,12 @@ html.pixel :is(#stars,#glow,#hz){display:none}
 html.pixel :focus-visible{outline:var(--u) solid var(--milk);outline-offset:var(--u)}
 #px-sky,#px-pad{position:absolute;left:0;top:0;image-rendering:pixelated;pointer-events:none}
 /* ---- a key ---- */
-html.pixel body :is(.k,.t,.btn,.x,.x:disabled,#clicks button,.fav,.cut button,#tongue,#opts .k.on){--fc:#4a3390;--hi:#7d60d4;--lo:#2d1d63;--ol:#0f0822;border-radius:0;color:var(--milk);transition:none;
+html.pixel body :is(.k,.t,.btn,.x,.x:disabled,#clicks button,.tile i,.b-key,.pane,.card,.got1,.up,#tmenu,#tongue,#opts .k.on){--fc:#4a3390;--hi:#7d60d4;--lo:#2d1d63;--ol:#0f0822;border-radius:0;color:var(--milk);transition:none;
   background:linear-gradient(var(--hi) 0 0) left var(--u2) top var(--u)/calc(100% - var(--u4)) var(--u),linear-gradient(var(--hi) 0 0) left var(--u) top var(--u2)/var(--u) calc(100% - var(--u6)),
     linear-gradient(var(--lo) 0 0) left var(--u2) bottom var(--u)/calc(100% - var(--u4)) var(--u2),linear-gradient(var(--lo) 0 0) right var(--u) top var(--u2)/var(--u) calc(100% - var(--u4)),
     linear-gradient(var(--fc) 0 0) left var(--u) top var(--u)/calc(100% - var(--u2)) calc(100% - var(--u2)),
     linear-gradient(var(--ol) 0 0) left var(--u) top 0/calc(100% - var(--u2)) 100%,linear-gradient(var(--ol) 0 0) left 0 top var(--u)/100% calc(100% - var(--u2));background-repeat:no-repeat}
-html.pixel body :is(.k,.t,.btn,.x,#clicks button):is(.dn,:active){--hi:#2d1d63;--lo:#5a40a8;--fc:#3d2a7c;color:#fff;padding-top:var(--u2)}
+html.pixel body :is(:is(.k,.t,.btn,.x,.b-key,.pane,.card,#tmenu,#clicks button):is(.dn,:active),.tile:active i){--hi:#2d1d63;--lo:#5a40a8;--fc:#3d2a7c;color:#fff;padding-top:var(--u2)}
 html.pixel body #app .k{--fc:#3b2877;--hi:#6448b4;--lo:#251654}
 html.pixel body #app :is(.k.lit,.k.on){--fc:#4fc894;--hi:#b6f7d4;--lo:#26856b;color:var(--ink)}
 html.pixel #app #besc{--fc:#c83c57;--hi:#f58ea0;--lo:#862446}html.pixel #app #besc.dn{--fc:#ab3049;--hi:#862446;--lo:#c83c57}

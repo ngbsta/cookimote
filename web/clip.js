@@ -1,5 +1,5 @@
 /* ---- the box for text and links, and the clipboards of both sides ----
-   The same piece stands among the shortcuts and in a sheet that opens from the typing bar. Nobody looks into a clipboard on his own: something
+   The same piece stands in two remotes and in a sheet that opens from the typing bar. Nobody looks into a clipboard on his own: something
    goes from one to the other because the button for it was pressed, to this one device, and nothing of it is kept. */
 let draft = '';
 const HOME = /^(\d+(\.\d+){3}|[\w.-]+\.(local|lan|home|internal))([:/?#]|$)/i;      // what stands at home hardly ever speaks https
@@ -7,14 +7,21 @@ const isLink = s => /^(https?:\/\/)?[\w-]+(\.[\w-]+)+(:\d+)?([/?#]\S*)?$/i.test(
 const openLink = s => ask({ t: 'link', u: /^https?:/i.test(s) ? s : (HOME.test(s) ? 'http://' : 'https://') + s });
 const boxHtml = () => `<div class="note2"><textarea class="words" rows="1" autocapitalize="off" placeholder="${esc(t('noteP'))}"></textarea><div><button class="btn noteE" disabled>${esc(t('writeE'))}</button><button class="btn main noteW" disabled>${esc(t('write'))}</button></div></div>`;
 const clipHtml = () => `<div class="two clip"><button class="btn" data-clip="in">${icon('pcin', 23)}<span>${esc(t('clipPc'))}</span></button><button class="btn" data-clip="out">${icon(host.tablet ? 'tabin' : 'phonein', 23)}<span>${esc(t('clipMe'))}</span></button></div><div class="clipr" role="status" hidden></div>`;
+/* The same two as remotes of their own, where there is more room for them. */
+const textHtml = () => `<textarea class="words large" autocapitalize="off" placeholder="${esc(t('noteP'))}" aria-label="${esc(t('noteP'))}"></textarea><div class="b-keys" data-n="2" style="--n:2"><button class="b-key strong noteE">${esc(t('writeE'))}</button><button class="b-key main noteW">${esc(t('write'))}</button></div><p class="b-text">${esc(t('textB'))}</p>`;
+const paneHtml = (way, pic, k) => `<button class="pane" data-clip="${way}">${icon(pic, 32)}<b>${esc(t(k))}</b><small>${esc(t(k + 'B'))}</small></button>`;
+const panesHtml = () => `<div class="panes">${paneHtml('in', 'pcin', 'paneIn')}</div>${paneHtml('out', host.tablet ? 'tabin' : 'phonein', 'paneOut')}<div class="clipr" role="status" hidden></div>`;
 function bindBox(b) {
   const q = s => b.querySelector(s), n = q('.words'), w = q('.noteW'), e = q('.noteE');
-  const show = () => { draft = n.value; n.style.height = ''; if (n.value) n.style.height = Math.min(n.scrollHeight, 180) + 'px'; const v = n.value.trim(); w.disabled = e.disabled = !v && !LAY; w.textContent = t(isLink(v) ? 'openL' : 'write'); e.textContent = t(isLink(v) ? 'write' : 'writeE'); };
+  const show = () => { draft = n.value; if (!n.classList.contains('large')) { n.style.height = ''; if (n.value) n.style.height = Math.min(n.scrollHeight, 180) + 'px'; } const v = n.value.trim(); w.disabled = e.disabled = !v && !LAY; w.textContent = t(isLink(v) ? 'openL' : 'write'); e.textContent = t(isLink(v) ? 'write' : 'writeE'); };
   const type = enter => { act('t' + n.value + (enter ? '\n' : '')); toast(t('written')); n.value = ''; show(); n.blur(); };
   n.value = draft; n.oninput = show; show();
   w.onclick = () => { buzz(); const v = n.value.trim(); if (!v) return n.focus(); if (isLink(v)) { openLink(v); n.value = ''; show(); n.blur(); } else type(false); };
   e.onclick = () => { buzz(); if (!n.value.trim()) return n.focus(); type(!isLink(n.value.trim())); };
-  if (!q('[data-clip=in]')) return;      // the box alone
+  if (q('[data-clip=in]')) bindClip(b);
+}
+function bindClip(b) {
+  const q = s => b.querySelector(s);
   q('[data-clip=in]').onclick = async () => {
     buzz(); if (!host.clip.read) return pasteHere(b);
     let v; try { v = await host.clip.read(); } catch (x) { return pasteHere(b); }      // the phone said no, and by hand it still goes
@@ -24,7 +31,7 @@ function bindBox(b) {
 }
 /* Only what is meant to scroll does: scrollIntoView would push the whole page as well. */
 function inView(e) {
-  const m = e.closest('.scroll,#sheetb'); if (!m) return;
+  const m = e.closest('#board,#sheetb'); if (!m) return;
   const r = e.getBoundingClientRect(), q = m.getBoundingClientRect(), low = Math.min(q.bottom, $('deck').contains(document.elementFromPoint(r.left + r.width / 2, q.bottom - 9)) ? $('deck').getBoundingClientRect().top : 9999) - 26;
   if (r.top < q.top) m.scrollTop += r.top - q.top - 12; else if (r.bottom > low) m.scrollTop += Math.min(r.bottom - low, Math.max(0, r.top - q.top - 12));
 }
@@ -32,7 +39,7 @@ function inView(e) {
    and what comes in goes on to the PC at once. */
 function pasteHere(b) {
   const n = b.querySelector('.words'), d = document.createElement('div'); let over = false;
-  const seen = () => requestAnimationFrame(() => inView(d)), end = v => { if (over) return; over = true; visualViewport.removeEventListener('resize', seen); const typed = d.innerText.trim(); d.blur(); d.remove(); if (v) toPc(b, v); else if (typed) { n.value = typed; n.oninput(); } };
+  const seen = () => requestAnimationFrame(() => inView(d)), end = v => { if (over) return; over = true; visualViewport.removeEventListener('resize', seen); const typed = d.innerText.trim(); d.blur(); d.remove(); if (v) toPc(b, v); else if (typed && !n) toPc(b, { text: typed }); else if (typed) { n.value = typed; n.oninput(); } };
   d.className = 'drop'; d.contentEditable = 'true'; d.spellcheck = false; d.setAttribute('role', 'textbox'); d.setAttribute('aria-label', d.dataset.say = t('clipHere'));
   d.addEventListener('paste', e => {
     e.preventDefault(); const c = e.clipboardData, s = c.getData('text/plain') || c.getData('text/uri-list'), f = [...c.files].find(x => x.type.startsWith('image/'));
@@ -40,7 +47,7 @@ function pasteHere(b) {
   });
   d.addEventListener('input', e => { if ((e.data || '').length > 1 && d.innerText.trim().length > 1) end({ text: d.innerText.trim() }); });      // Android's keyboards have a clipboard of their own and type what is chosen there, all at once
   d.addEventListener('blur', () => setTimeout(end, 250));
-  b.querySelector('.note2').append(d); d.focus({ preventScroll: true });
+  b.querySelector('.note2,.panes').append(d); d.focus({ preventScroll: true });
   // The keyboard comes up in a moment, sooner or later, and leaves little room. The box has to be in it.
   seen(); visualViewport.addEventListener('resize', seen); setTimeout(seen, 600);
 }
@@ -93,4 +100,4 @@ function shown(v) {
   }, () => { if (u) URL.revokeObjectURL(u); v = null; setTimeout(() => { if (!app.classList.contains('sheet')) $('sheetb').textContent = ''; }, 400); }, 'shown');      // nothing of it stays in the page
 }
 /* From the typing bar */
-const clipSheet = () => sheet(() => `<h2>${esc(t('clip'))}</h2>${boxHtml()}${clipHtml()}`, bindBox, () => drawMore(), 'clip');
+const clipSheet = () => sheet(() => `<h2>${esc(t('clip'))}</h2>${boxHtml()}${clipHtml()}`, bindBox, () => {}, 'clip');

@@ -211,3 +211,38 @@ the conversation between PCs. Whoever does not say that is older than 3.3. Nothi
 - `layout-oven` for an iPhone SE of the first kind: "Connected" and the time beside it do not fit their button, by a few pixels, as in 3.2. For step 9.
 - No monitor because the lid of a laptop is closed: tried with the pretend PC only.
 - Windows Defender with the signatures of 27 December finds nothing in the Setup and the program, nor in those of 3.2.1.
+
+## Where this stands (27 December, 14:10)
+
+**Step 6** is done but for one thing: `exe far(opens carry ends)` has to run once more in the lab. The clipboard and files between two PCs were never tried on a real Windows. Tried with two pretend PCs:
+5 GB both ways, byte for byte, 41 and 40 MB/s, the programs stay at 45 and 25 MB; ten minutes of sound without a gap (after the reserve was raised to 60 ms).
+
+**Step 7, part 1** is done: the menu and the remotes with the 51 old buttons, in all four themes. The tab with the shortcuts is gone.
+Good: `cargo test` 81, `test_menu` 123, `test_clip` 56, `test_player` 93, `test_language` 175, `test_devices` 110, `test_plain` (all three parts), `test_files` (but `page`, whose test was repaired after that).
+Still to be run after the change: `test_trouble`, `test_remote`, `test_skins`, `test_layout` in all themes, `test_webkit`, `test_fuzz`, `test_files page`, the Swift and Android tests on GitHub.
+Still to be cleared away: words of the phone that nobody uses any more.
+
+**Next**, because the owner has asked for it before the rest of step 7: the window of the PC in its new design, a fixed number and a password for adding devices, the notice for a file, the icon on the
+home screen. The service and the little page may change for that, but nothing of it goes online before his yes, and until the service gives numbers the program goes on with the six digits.
+
+## The number and the password: how it is to work
+
+**The service** (`signal/`)
+- A PC that has shown the key of its hub says `number: true` in its `hello`. The answer carries `number`, nine digits, always the same ones. The hub keeps it. A new class `Number`, one object for each
+  number, keeps whose it is: drawn at random, taken only if nobody ever had it, never given back. So nothing is kept but which hub a number belongs to. No name, no password.
+- `open: false` in `hello`: this PC takes nobody by its number.
+- `/2/NUMBER` is where somebody calls who has a number. If a PC is there and open, its letters go to the hub with the slot `number`. If there is none, the object of the number answers like a PC to which
+  a wrong password was given: a random half of a point, after a time that is drawn once per number, then `no`. So nobody learns which numbers exist, nor whether that PC is on.
+- It counts the tries for each number, whether it exists or not, and lets nobody try for a while: 5, 15, 30, 60 seconds and so on up to an hour. A right one sets it back. It is forgotten after a day.
+- Old programs never say `number`, old pages never call `/2/`: nothing changes for them.
+
+**The PC** (`src/remote/code.rs`, a file of its own beside the settings, the password sealed by Windows)
+- CPace as with the six digits, but with the number and the password for the starting point, so a password that is used twice gives nothing away. The answer to the right proof is an invitation of a new
+  kind that needs no question, from wherever. Nothing that is sent can be used to try out passwords later.
+- It counts wrong tries itself, by the same table, as it must not have to trust the service. One wrong proof ends all talks that are open at that moment. Paired devices come by their own slots and never notice.
+- The password at first: twelve random letters and digits. Later: at least ten, and nothing that is easily guessed. Dashes and spaces do not count when it is typed.
+- A device that came in this way is told to the PC and to all paired phones, also to those that come later.
+- Another PC: nobody is asked there, but the one who types is asked, as today, if the other PC may come here as well.
+- The QR code from outside: the PC asks as today. The answer to the phone carries the number, so somebody can type the password there instead of waiting.
+- A page at the address at home cannot do it without help from the browser, so it leads to the page that works everywhere. Without the internet the window shows the six digits, as today.
+- No number from the service: the window shows the six digits, and everything is as in the first pre-release.

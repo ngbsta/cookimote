@@ -26,11 +26,13 @@ def phone(pw,s,out,lang,wide):
     p.tap((x,y)); shot('tap',60); p.wait(500); p.tap('.mod'); shot('ctrl held',60); p.tap('.mod')
     p.ev("openType()"); keyboard(p,kb); shot('typing'); p.ev("(()=>{const e=document.activeElement;e.value+='"+("The film starts at nine" if en else "The film starts at nine")+"';e.dispatchEvent(new InputEvent('input',{bubbles:true}))})()"); shot('typing filled'); p.ev("closeType()"); keyboard(p,0)
     p.ev("go('play')"); shot('player empty'); s.set(now=N); shot('player film',1300); a=p.mid('#seek'); p.touch('touchStart',[a]); p.touch('touchMove',[(a[0]+50,a[1])]); shot('seeking',200); p.touch('touchCancel',[]); s.set(now=M); shot('player song',1300); p.ev("$('srcb').click()"); shot('choosing a source',450); p.ev('closeSheet()'); p.wait(350); s.set(now=dict(M,art='',play=False)); shot('player no cover',1200); s.set(vol=[40,True,'Speakers (Realtek Audio)']); shot('muted',900); s.set(vol=[40,False,'Samsung TV (NVIDIA High Definition Audio)'],now=N)
-    p.ev("go('more')"); shot('shortcuts'); p.ev("$('more').scrollTop=9999"); shot('shortcuts bottom'); p.ev("$('more').scrollTop=0"); p.ev("editing=true;showFavs()"); shot('editing favourites'); p.ev("editFav(1)"); shot('favourite',450); p.ev('closeSheet();editing=false;showFavs()'); p.wait(300)
-    p.ev("ups=[{n:'IMG 2041.jpg',s:'ok',p:1},{n:'"+("Lease agreement 2026 signed copy final.pdf" if en else "Lease agreement 2026 signed copy final.pdf")+"',s:'go',p:.62},{n:'IMG 2042.jpg',s:'wait',p:0},{n:'video.mov',s:'bad',why:'upBad',p:0}];drawUps();$('more').scrollTop="+('60' if wide else '180')); shot('sending'); p.ev("ups=[];drawUps();$('more').scrollTop=0"); p.ev("go('pad')")
+    p.ev("openMenu()"); shot('menu',500); p.ev("editing=true;drawMenu()"); shot('editing favourites'); p.ev("editFav(1)"); shot('favourite',450); p.ev('closeSheet();editing=false'); p.wait(300)
+    for b in p.ev("boards.list.map(b=>b.id)"): p.ev(f"openBoard('{b}')"); shot('remote '+b,600)
+    p.ev('closeBoard();openMenu()')
+    p.ev("ups=[{n:'IMG 2041.jpg',s:'ok',p:1},{n:'"+("Lease agreement 2026 signed copy final.pdf" if en else "Lease agreement 2026 signed copy final.pdf")+"',s:'go',p:.62},{n:'IMG 2042.jpg',s:'wait',p:0},{n:'video.mov',s:'bad',why:'upBad',p:0}];drawUps()"); shot('sending',500); p.ev("ups=[];drawUps();closeSheet();go('pad')"); p.wait(300)
     p.ev('settings()'); shot('settings',450); p.ev("$('sheetb').scrollTop=9999"); shot('settings bottom'); p.ev('closeSheet()'); p.wait(350); p.ev('powerSheet()'); shot('power',450); a=p.mid('.eat[data-do=off]'); p.touch('touchStart',[a]); shot('hold to shut down',680); p.touch('touchEnd',[]); w=Ws('127.0.0.1',s.port,s.key); w.send('{"t":"power","do":"timer","min":60}'); shot('timer',700); p.ev('closeSheet()'); shot('timer on top',400); w.send('{"t":"power","do":"cancel"}'); w.close(); p.wait(200)
     p.ev(f"toast({json.dumps('YouTube: Opened on the PC' if en else 'YouTube: Opened on the PC')})"); shot('toast',250); p.ev("toast(t('openNo'),true)"); shot('error toast',250); p.wait(3800)
-    p.ev("store.set('hints',9);go('scr')"); shot('screen loading',60); shot('screen',1500); p.ev("hint('hTouch')"); shot('screen hint',400); p.ev("$('xmore').click()"); shot('shortcuts on screen',500); p.ev('closeSheet()'); p.wait(400)
+    p.ev("store.set('hints',9);go('scr')"); shot('screen loading',60); shot('screen',1500); p.ev("hint('hTouch')"); shot('screen hint',400); p.ev("$('xmore').click()"); shot('menu on screen',500); p.ev('closeSheet()'); p.wait(400)
     q=p.ev("(()=>{const r=plane.getBoundingClientRect();return [r.left+r.width*.36,r.top+r.height*.4]})()"); p.touch('touchStart',[(q[0]-20,q[1]),(q[0]+20,q[1])])
     for k in range(1,14): p.touch('touchMove',[(q[0]-20-k*4,q[1]),(q[0]+20+k*4,q[1])]); p.wait(12)
     p.touch('touchEnd',[]); shot('screen zoomed',1300); p.ev("unzoom()"); p.ev("openType()"); keyboard(p,kb); shot('typing on screen',500); p.ev("closeType()"); keyboard(p,0); p.ev("ask({t:'view',on:false})"); p.wait(200); p.ev("on.noscreen()"); shot('no screen',300); p.ev("go('pad')")
@@ -48,7 +50,7 @@ def sizes(pw,s,out,lang):
     for z in SIZES+ANDROID+TABLET:
         for wide in (False,True):
             W,H=side(z,wide); p=Phone(pw,s,size=dict(width=W,height=H),safe=dict(top=0,left=z[5],bottom=21 if z[4] else 0,right=z[5]) if wide else dict(top=z[3],left=0,bottom=z[4],right=0),lang=lang,scale=2,browser=b).on(); p.ev("store.set('add',1);store.set('hints',9);0")
-            for v in ('pad','play','more','scr'): p.ev(f"go('{v}')"); p.wait(1100 if v in('play','scr') else 300); p.shot(f"{out}/{lang}-sizes-{z[0]} {'sideways' if wide else 'upright'} {v}.png")
+            for v in ('pad','play','board','scr'): p.ev("openBoard('windows')" if v=='board' else f"go('{v}')"); p.wait(1100 if v in('play','scr') else 300); p.shot(f"{out}/{lang}-sizes-{z[0]} {'sideways' if wide else 'upright'} {v}.png")
             p.close()
     b.close(); print(lang,'sizes',(len(SIZES)+len(ANDROID)+len(TABLET))*8)
 def sheet(out,pre,cols,w,to):

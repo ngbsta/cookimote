@@ -3,6 +3,7 @@
 
 mod app;
 mod asks;
+mod boards;
 mod before;
 mod carry;
 mod clip;

@@ -343,6 +343,20 @@ pub fn boot() -> &'static str {
 pub fn windows() -> Vec<Window> {
     PC.get().wins.iter().enumerate().map(|(i, w)| Window { id: w.0, app: w.1.clone(), title: w.2.clone(), small: w.3.contains("min"), admin: w.3.contains("admin"), front: i == 0 }).collect()
 }
+/// The first one is in front. Behind its title a test may say more about a window: "exe=powerpnt class=screenclass full", and "stuck" for one that does not come to the front.
+pub fn open_programs() -> Vec<Open> {
+    let said = |w: &str, k: &str| w.split(' ').find_map(|x| x.strip_prefix(k)).map(str::to_string);
+    let l = PC.get().wins.clone();
+    l.into_iter().enumerate().map(|(i, (id, name, title, more))| Open { id, exe: said(&more, "exe=").unwrap_or_else(|| name.to_lowercase()), class: said(&more, "class=").unwrap_or_default(), title, name, front: i == 0, full: more.split(' ').any(|x| x == "full") }).collect()
+}
+pub fn bring(id: u64) -> bool {
+    let mut p = PC.get();
+    let Some(i) = p.wins.iter().position(|w| w.0 == id && !w.3.contains("stuck")) else { return false };
+    let w = p.wins.remove(i);
+    p.wins.insert(0, w);
+    p.note(json!({"front": id}));
+    true
+}
 /// Notepad stands for a program with unsaved work: it asks first, and stays open.
 pub fn window(id: u64, what: &str) -> bool {
     let mut p = PC.get();
@@ -692,7 +706,7 @@ pub fn test(path: &str, q: &Request) -> String {
 
 // ---- the pretend screen ----
 
-pub use crate::geom::{Aim, Cursor, CursorImage, Monitor, News, Pointer, Window};
+pub use crate::geom::{Aim, Cursor, CursorImage, Monitor, News, Open, Pointer, Window};
 use crate::cpu::Shot;
 use crate::jpeg::{Planes, Rect};
 use crate::stream::Area;

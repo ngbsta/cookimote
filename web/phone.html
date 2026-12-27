@@ -38,9 +38,9 @@
     <button id="bpw" class="ib" data-a="power" data-i="power"></button>
     <button id="bset" class="ib" data-a="settings" data-i="gear"></button>
   </header>
-  <nav id="tabs" role="tablist">
-    <button data-v="pad" role="tab" data-t="pad"></button><button data-v="play" role="tab" data-t="play"></button><button data-v="scr" role="tab" data-t="scr"></button><button data-v="more" role="tab" data-t="more"></button>
-    <i id="mark"></i>
+  <nav id="tabs">
+    <button data-v="pad" role="tab" data-t="pad"></button><button data-v="play" role="tab" data-t="play"></button><button data-v="scr" role="tab" data-t="scr"></button>
+    <button id="tmenu" aria-haspopup="dialog"></button><i id="mark"></i>
   </nav>
   <main id="views">
     <section id="v-pad" class="view"><div id="pad"><div id="hint"><span data-t="hint"></span><span data-t="hint2"></span><span data-t="hint3"></span></div></div></section>
@@ -50,7 +50,7 @@
       <div id="times"><span id="tpos"></span><button id="tleft" data-a="left_total"></button></div>
       <div id="chips"><button id="srcb"></button><button id="outb"></button></div></div>
       <div id="none"><span data-c="ckl 116"></span><h1 data-t="noneT"></h1><p data-t="noneB"></p><div id="nonef"></div></div></section>
-    <section id="v-more" class="view"><div id="more" class="scroll"></div></section>
+    <section id="v-board" class="view"><header id="bhead"><button id="bto"></button><span id="bsay"></span><button id="bx" class="ib" data-a="close" data-i="x 22"></button></header><div id="board"></div></section>
     <!--OFF-->
   </main>
   <footer id="deck">
@@ -68,13 +68,14 @@
       <button id="bplay" class="t" data-a="playpause"></button>
     </div>
   </footer>
+  <aside id="menu" data-a="menu"></aside>
   <section id="scr">
     <div id="vbox"><div id="plane"></div><div id="near"></div><div id="cur"></div><div id="vp"></div><div id="vt"></div></div>
     <div id="smsg" hidden><span id="smsgi"></span><b id="smsgt"></b><p id="smsgb"></p></div>
     <div id="shint"><span></span></div>
     <button id="zoomx" data-a="unzoom"></button>
     <div id="side"><button id="xesc" class="t" data-k="esc">Esc</button><div id="xvol" class="vol" role="slider" aria-valuemin="0" aria-valuemax="100" data-a="vol" tabindex="0"><i></i><span class="end" data-i="minus 22"></span><b></b><span class="end" data-i="plus 22"></span></div><button id="xplay" class="t" data-a="playpause"></button></div>
-    <div id="sbar"><button id="xout" class="ib" data-a="exit" data-i="x 25"></button><button id="xkb" class="ib" data-a="kbd" data-i="kbd 26"></button><button id="xmode" class="ib"></button><button id="xmore" class="ib" data-a="more" data-i="keys 23"></button><button id="xset" class="ib" data-a="settings" data-i="gear 23"></button><small id="fps"></small></div>
+    <div id="sbar"><button id="xout" class="ib" data-a="exit" data-i="x 25"></button><button id="xkb" class="ib" data-a="kbd" data-i="kbd 26"></button><button id="xmode" class="ib"></button><button id="xmore" class="ib" data-a="menu" data-i="keys 23"></button><button id="xset" class="ib" data-a="settings" data-i="gear 23"></button><small id="fps"></small></div>
   </section>
   <section id="type">
     <div id="typef">
@@ -91,7 +92,7 @@
   </section>
   <div id="conn" role="menu" hidden></div>
   <div id="veil"></div>
-  <section id="sheet" role="dialog" aria-modal="true"><div id="grab"><i></i></div><div id="sheetb"></div></section>
+  <section id="sheet" role="dialog" aria-modal="true"><button id="grab" data-a="close"><i></i></button><div id="sheetb"></div></section>
   <div id="toast" role="status"></div>
   <section id="note" aria-live="polite"><i class="th" id="notep"></i><div><b id="notet"></b><span id="notes"></span></div><p><button class="btn" id="notel"></button><button class="btn main" id="noteg"></button></p><i class="pr"></i></section>
 </div>

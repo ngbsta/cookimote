@@ -1,0 +1,37 @@
+/* ---- an open remote. On top where its buttons go, below that rows of a few kinds. What says "fill" takes the room that is left; what does not fit is scrolled to ---- */
+#app.v-board #v-board{visibility:inherit}
+#v-board{display:flex;flex-direction:column}
+#bhead{flex:none;display:flex;align-items:center;gap:4px;min-height:44px;padding:4px 7px 0 17px}
+#bto{display:flex;align-items:center;gap:5px;min-width:0;min-height:40px;margin-right:auto;text-align:left}#bto b{overflow:hidden;text-overflow:ellipsis;font-size:20px;white-space:nowrap}#bto .i{color:var(--far)}#bto:disabled{cursor:default}
+#bsay{flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14.5px;color:var(--moon)}#bhead .ib{width:42px;height:42px;border-radius:13px}
+#board{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:none;padding:8px 12px 20px}
+#board>*{flex:none}#board>.fill{flex:1 0 auto}
+/* so many side by side as the PC says, and fewer where they would get too narrow for their words */
+.b-keys{--min:0px;display:grid;grid-template-columns:repeat(auto-fill,minmax(max(var(--min),(100% - (var(--n) - 1)*7px)/var(--n) - .01px),1fr));gap:7px}.b-keys[data-n="2"]{--min:96px}.b-keys[data-n="3"]{--min:86px}.b-keys[data-n="4"]{--min:54px}.b-keys.fill{grid-auto-rows:minmax(58px,1fr)}
+.b-key{display:flex;align-items:center;justify-content:center;gap:4px 9px;min-width:0;min-height:50px;padding:5px 7px;border-radius:15px;background:var(--key);font-size:14.5px;line-height:1.2;font-weight:550;text-align:center;transition:background .12s;grid-column:span var(--span,1)}
+.b-key.pic{flex-direction:column}.b-keys:not(.fill):is([data-n="1"],[data-n="2"])>.pic{flex-direction:row}.b-key span{max-width:100%;overflow-wrap:break-word;hyphens:manual}
+.b-key.strong{background:var(--big);font-weight:600}.b-key.main{background:var(--milk-big);color:var(--ink);font-weight:650}.b-key.bad{background:var(--warn-bg);color:var(--warn)}
+.b-key:active,.b-key.dn{background:var(--press)}.b-key.main:active,.b-key.main.dn{background:#fff}.b-key.bad:is(:active,.dn){background:#5b3167}.b-key.sure{background:var(--warn);color:#3a1420}.b-key:disabled{opacity:.4}
+.b-title{margin:12px 2px 1px;font-size:17px;font-weight:600}.b-title:first-child{margin-top:0}
+.b-text{margin:2px 4px 0;font-size:14.5px;line-height:1.4;color:var(--moon);text-wrap:pretty}
+.b-field{display:flex;align-items:center;gap:9px;height:50px;padding:0 13px;border-radius:15px;background:var(--night);box-shadow:inset 0 0 0 1.5px var(--press);color:var(--moon)}.b-field input{flex:1;min-width:0;height:100%;color:var(--milk);-webkit-user-select:text;user-select:text}
+.b-field input::placeholder,.words.large::placeholder{color:var(--moon);opacity:.85}.b-field:focus-within,.words.large:focus{box-shadow:inset 0 0 0 2px var(--milk)}
+.words.large{display:block;width:100%;min-height:132px;padding:13px 15px;border-radius:17px;background:var(--night);box-shadow:inset 0 0 0 1.5px var(--press);line-height:1.4;resize:none;-webkit-user-select:text;user-select:text}
+.pane{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:0 15px;width:100%;min-height:104px;padding:14px 16px;border-radius:19px;background:var(--big);text-align:left}.pane:active{background:var(--press)}.pane .i{grid-row:1/3}.pane b{align-self:end;font-size:17px}.pane small{align-self:start;font-size:14px;line-height:1.35;color:var(--moon)}
+.panes{position:relative}.panes .drop{inset:0;border-radius:19px}
+
+/* only the row that is the same everywhere stays below it */
+#app.v-board #deck{padding-top:14px}
+#app.kb.v-board #deck,#app.low.v-board :is(#bar,#tabs){display:none}      /* the keyboard has taken their room */
+
+@media (orientation:landscape) and (max-height:599.98px){
+  #app.v-board #deck{grid-template-rows:auto}#bhead{min-height:40px;padding:0 6px 0 calc(16px + var(--sl))}#board{padding:4px 12px 12px calc(12px + var(--sl))}
+}
+/* a tablet: upright it takes the place of the player, sideways as well, and the touchpad stays */
+@media (min-width:600px) and (min-height:600px){
+  #app.v-board #v-pad{visibility:inherit}#v-board{bottom:auto;height:var(--share)}#app.v-board #views{--share:56%}
+  #bhead{padding:2px 12px 0 calc(24px + var(--sl))}#board{padding:6px calc(16px + var(--sr)) 14px calc(16px + var(--sl))}
+}
+@media (min-width:600px) and (min-height:600px) and (orientation:landscape){
+  #v-board{height:auto;bottom:0;right:50%}#board{padding-right:13px}
+}

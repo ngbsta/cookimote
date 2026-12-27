@@ -1,0 +1,44 @@
+{
+  "name": "browser",
+  "icon": "globe",
+  "group": "remotes",
+  "place": 15,
+  "programs": [
+    {
+      "name": "Chrome",
+      "exe": ["chrome"],
+      "source": "https://support.google.com/chrome/answer/157179",
+      "does": {
+        "go": ["c,l", "{}", ",del", ",enter"],
+        "back": "a,left",
+        "fwd": "a,right",
+        "reload": ",f5",
+        "tabNew": "c,t",
+        "tabEnd": "c,w",
+        "zOut": "c,minus",
+        "zIn": "c,plus",
+        "full": ",f11"
+      }
+    },
+    { "name": "Edge", "exe": ["msedge"], "source": "https://support.microsoft.com/microsoft-edge/keyboard-shortcuts-in-microsoft-edge-50d3edab-30d9-c7e4-21ce-37fe2713cfad", "like": "Chrome" },
+    { "name": "Firefox", "exe": ["firefox"], "source": "https://support.mozilla.org/kb/keyboard-shortcuts-perform-firefox-tasks-quickly", "like": "Chrome" },
+    { "name": "Opera", "exe": ["opera"], "source": "https://help.opera.com/latest/shortcuts/", "like": "Chrome" },
+    { "name": "Brave", "exe": ["brave"], "source": "https://support.brave.com/hc/articles/360032272171", "like": "Chrome" },
+    { "name": "Vivaldi", "exe": ["vivaldi"], "source": "https://help.vivaldi.com/desktop/shortcuts/keyboard-shortcuts/", "like": "Chrome" }
+  ],
+  "shows": [
+    { "row": "field", "text": "go", "buttons": [
+      { "id": "go", "icon": "find" }
+    ] },
+    { "row": "keys", "wide": 3, "buttons": [
+      { "id": "back", "icon": "left", "look": "strong" },
+      { "id": "fwd", "icon": "right", "look": "strong" },
+      { "id": "reload", "icon": "turn", "look": "strong" },
+      { "id": "tabNew" },
+      { "id": "tabEnd" },
+      { "id": "zOut", "icon": "minus" },
+      { "id": "zIn", "icon": "plus" },
+      { "id": "full", "icon": "full" }
+    ] }
+  ]
+}

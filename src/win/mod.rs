@@ -29,7 +29,7 @@ pub use crypt::{lock, meet as p256_meet, pair as p256_pair, unlock};
 pub use hear::{Ear, Packer};
 pub use far::{close_far, open_far, show_far, size_far, small_far};
 pub use input::{button, keyboard, keys, locks, move_by, move_to, press, text, touch, touch_ready, wheel};
-pub use desk::{barred, window, windows};
+pub use desk::{barred, bring, open_programs, window, windows};
 pub use media::Desk;
 pub use shell::{fetch, in_cloud, open_shared, row, row_tip, set_row, thumb};
 pub use sign::sign;

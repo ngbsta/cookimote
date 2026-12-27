@@ -1,5 +1,5 @@
 /* ---- files from the PC ----
-   Somebody has chosen them there for this phone. They knock at the top of the page, whatever is open, and those that are not wanted right now wait among the shortcuts.
+   Somebody has chosen them there for this phone. They knock at the top of the page, whatever is open, and those that are not wanted right now wait in the menu.
    How something gets from here into the phone's own photos and files is the business of the browser, see host.keep. */
 let inbox = [];             // what the PC has for this phone, the newest first
 /* What has become of it here, by its id. at: "new" it may knock, "later" it waits, "take" it is on its way into this page, "here" it is in it, "out" the browser fetches it by itself.
@@ -124,15 +124,15 @@ function preview(e, x) {
   if (isPic(f) || isFilm(f)) way.src(`/thumb?id=${x.id}&i=0`).then(u => { const i = new Image(); i.alt = ''; i.onload = () => { if (e.dataset.of === x.id) e.replaceChildren(i); }; i.src = u; }, () => {});
 }
 /* What stands below its name. */
-function fileSays(x) {
+function fileSays(x, from) {
   const n = notes[x.id] || {};
-  return bad(x) ? t('file-' + x.s) : n.at === 'take' || (n.at === 'out' && x.s === 'go') ? pct(Math.floor((n.p || 0) * 100)) : waysIn(x) === 'far' ? `${weight(x.size)}. ${t('fileHome')}` : weight(x.size) + (n.odd ? '. ' + t('filmOdd') : '');
+  return bad(x) ? t('file-' + x.s) : n.at === 'take' || (n.at === 'out' && x.s === 'go') ? pct(Math.floor((n.p || 0) * 100)) : waysIn(x) === 'far' ? `${weight(x.size)}. ${t('fileHome')}` : (from ? t('fromS', weight(x.size)) : weight(x.size)) + (n.odd ? '. ' + t('filmOdd') : '');
 }
 
 /* ---- at the top of the page ---- */
 const noteE = $('note'); let noteOf = '', fingers = 0, lifted = 0, soonT = 0;
 for (const k of ['touchstart', 'touchend', 'touchcancel']) document.addEventListener(k, e => { fingers = e.touches.length; if (!fingers) { lifted = now(); knock(); } }, { passive: true, capture: true });
-const rowSeen = () => LAY ? LAY.sees('got') : live && S.view === 'more' && !app.classList.contains('sheet') && !app.classList.contains('kb');
+const rowSeen = () => menuSeen() && !app.classList.contains('kb');
 /* Whose turn it is: what was begun up there, then whatever nobody has seen yet. */
 function knocks() {
   const l = inbox.filter(x => { const n = notes[x.id]; return n.at === 'take' || n.at === 'here'; }).filter(x => x.id === noteOf || !rowSeen() || notes[x.id].back);
@@ -166,16 +166,15 @@ $('noteg').onclick = () => { const x = find(noteOf); buzz(); if (!x) return; if 
 })();
 for (const k of ['fit', 'view', 'state', 'typed']) after(k, () => setTimeout(knock, 0)); after('gone', () => setTimeout(knock, 0));
 
-/* ---- among the shortcuts ---- */
+/* ---- on top of the menu ---- */
 const waitCount = () => inbox.filter(x => waits(x)).reduce((n, x) => n + x.f.length, 0);
 const fileLines = l => l.map(x => `<div class="got1" data-n="${x.id}"><button class="gotb"><i class="th"></i><span><b>${esc(fileTitle(x))}</b><small></small></span></button><button class="btn"></button><i class="pr"></i></div>`).join('');
 function drawInbox() {
-  const c = waitCount(), tab = document.querySelector('#tabs [data-v=more]'); app.classList.toggle('files', c > 0); tab.dataset.c = c > 99 ? '99+' : c || ''; if (c) tab.setAttribute('aria-label', t('more') + ', ' + filesWait(c)); else tab.removeAttribute('aria-label');
-  if (on.inbox) on.inbox(c); if (LAY) LAY.waits(c);
-  const e = $('inbox'); if (!e) return; const is = LANG + inbox.map(x => x.id).join(); if (e.dataset.is !== is) { e.dataset.is = is; e.innerHTML = inbox.length ? `<div class="hd"><h2>${esc(t('clipShow'))}</h2></div>` + fileLines(inbox) : ''; }
+  const c = waitCount(); app.classList.toggle('files', c > 0); drawKey(); if (on.inbox) on.inbox(c); if (LAY) LAY.waits(c);
+  const e = $('inbox'); if (!e) return; const is = LANG + inbox.map(x => x.id).join(); if (e.dataset.is !== is) { e.dataset.is = is; e.innerHTML = fileLines(inbox); }
   $$('.got1', e).forEach(r => {
     const x = find(r.dataset.n), n = notes[x.id], [a, b] = $$('button', r), busy = n.at === 'take', far = waysIn(x) === 'far'; preview(a.firstChild, x);
-    r.classList.toggle('bad', bad(x)); r.classList.toggle('busy', busy || (n.at === 'out' && x.s === 'go')); r.style.setProperty('--p', n.p || 0); a.querySelector('small').textContent = fileSays(x);
+    r.classList.toggle('bad', bad(x)); r.classList.toggle('busy', busy || (n.at === 'out' && x.s === 'go')); r.style.setProperty('--p', n.p || 0); a.querySelector('small').textContent = fileSays(x, true);
     b.hidden = far && !bad(x); b.innerHTML = bad(x) || busy ? icon('x', 19) : esc(n.at === 'here' ? t('saveF') + partNo(x, n.from) : t('take')); b.classList.toggle('sq', bad(x) || busy); if (bad(x) || busy) b.setAttribute('aria-label', t(busy ? 'cancel' : 'del')); else b.removeAttribute('aria-label');
     b.onclick = () => { buzz(); if (bad(x)) over(x.id, 'no'); else if (busy) giveUp(x.id); else take(x.id); }; a.onclick = () => { buzz(); fileSheet(x.id); };
   });

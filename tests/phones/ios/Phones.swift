@@ -100,15 +100,15 @@ final class Phones: XCTestCase {
         check("the keyboard goes", tap("Close") && until(4) { !keys.exists }); shot("7-closed")
 
         // the other views
-        for (n, l) in [("play", "Player"), ("screen", "Screen"), ("more", "Shortcuts")] {
+        for (n, l) in [("play", "Player"), ("screen", "Screen")] {
             check("opens \(l)", tap(l)); rest(2.5); shot("8-\(n)"); if n == "screen" { turning("screen"); shot("9-screen-again"); _ = tap("Leave the screen"); rest(1) } else { turning(n) }
         }
         // the clipboard, on a page Safari does not trust
-        let words = "Grüße 🍪 こんにちは\nsecond line"; _ = tap("Shortcuts"); rest(1); show("To the PC"); clear()
+        let words = "Grüße 🍪 こんにちは\nsecond line"; if !tap("Clipboard") { _ = tap("Menu"); rest(1); check("the menu, and the clipboard in it", tap("Clipboard")) }; rest(1.5); clear()
         ask("/set?j=" + enc("{\"clip\":{\"text\":\"Grüße 🍪 こんにちは\\nsecond line\"}}")); check("the button for it", tap(pad ? "To this tablet" : "To this phone")); rest(1.5); shot("b-clip")
         // The answer may take longer than the finger. Then there is a button.
         if until(6, { self.thing("From the PC").exists }) {
-            // The shortcuts behind the sheet have a "Copy" of their own.
+            // Another remote may have a "Copy" of its own.
             rest(0.6); let l = page.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == 'Copy'")), top = thing("From the PC").frame.maxY, low = page.webViews.firstMatch.frame.maxY
             (0..<l.count).map { l.element(boundBy: $0) }.first { $0.frame.midY > top && $0.frame.midY < low && $0.frame.width > 150 }?.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); rest(1.5); check("the sheet is gone after a tap on Copy", !thing("From the PC").exists)
         }; print("CLIP", ask("/clip")); ask("/set?j=" + enc("{\"clip\":{\"text\":\"something else\"}}"))
@@ -312,8 +312,8 @@ final class Phones: XCTestCase {
         let n = kept.count; give("Nicht jetzt.pdf"); _ = thing("Get").waitForExistence(timeout: 12); rest(1.5); _ = tap("Get"); _ = until(12) { self.menu }; shot("fb1-menu"); shut(); rest(1); shot("fb2-after")
         check("closed without saving: nothing is kept", !menu && kept.count == n); alive("closed without saving")
         // An iPad says "called off" when its bubble has closed before the photo is kept. Then that one goes on waiting too: the page does not know better.
-        let wait = page.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Shortcuts, '")).firstMatch; check("  … and it waits among the shortcuts", wait.waitForExistence(timeout: 5) && (pad || wait.label == "Shortcuts, 1 file waiting"), words()); _ = tap(wait.label); rest(1.5); check("  …   with its name", words().contains("Nicht jetzt.pdf"), words()); shot("fb3-list")
-        _ = tap("Touchpad"); rest(1); let i = icon("Cookimote", "f"); check("there is an icon", i.exists, words(home)); guard i.exists else { return }; safari.terminate(); _ = until(30) { self.far == 0 }; open(i, "fc"); check("the icon is in", until(40) { self.far > 0 }, words(web)); page = web; rest(3); done()
+        let wait = page.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Menu, '")).firstMatch; check("  … and it waits in the menu", wait.waitForExistence(timeout: 5) && (pad || wait.label == "Menu, 1 file waiting"), words()); _ = tap(wait.label); rest(1.5); check("  …   with its name", words().contains("Nicht jetzt.pdf"), words()); shot("fb3-list")
+        if !pad { _ = tap("Close") }; _ = tap("Touchpad"); rest(1); let i = icon("Cookimote", "f"); check("there is an icon", i.exists, words(home)); guard i.exists else { return }; safari.terminate(); _ = until(30) { self.far == 0 }; open(i, "fc"); check("the icon is in", until(40) { self.far > 0 }, words(web)); page = web; rest(3); done()
         _ = tap("Later"); rest(1)
         take("fd", "a photo, from the icon", ["IMG_0001.png"], ["Save Image"], 1)
         take("fe", "30 photos at once", (1...30).map { "Bild \($0).png" }, ["Save 30 Images", "Save 30 Items"], 30)

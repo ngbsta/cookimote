@@ -57,6 +57,21 @@ pub struct Window {
     pub front: bool,
 }
 
+/// A window and its program, for whoever wants to know where buttons can go. The one used last comes first.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Open {
+    pub id: u64,
+    /// The name of its file, in small letters and without ".exe", or the identity of a program from the Store.
+    pub exe: String,
+    pub class: String,
+    pub title: String,
+    /// What the program calls itself.
+    pub name: String,
+    pub front: bool,
+    /// It takes the whole screen, without a frame.
+    pub full: bool,
+}
+
 /// Where something that a phone does ends up.
 #[derive(Clone, Copy, Debug)]
 #[cfg_attr(not(windows), allow(dead_code))]

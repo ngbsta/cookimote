@@ -35,28 +35,28 @@ VOLS.forEach((e, tall) => {
 press($('bplay'), () => { buzz(); act('Pplay'); if (on.toggled) on.toggled(); });
 $('bplay').innerHTML = icon('play', 32);
 
-/* ---- tabs ---- */
-const VIEWS = ['pad', 'play', 'scr', 'more'];
+/* ---- tabs, and in the place of one an open remote (see boards.js) ---- */
+const VIEWS = ['pad', 'play', 'scr', 'board'];
 function go(v) {
-  if (LAY) v = LAY.go(v); const old = S.view; S.view = VIEWS.includes(v) ? v : 'pad'; save();
+  if (LAY) v = LAY.go(v); const old = S.view; S.view = VIEWS.includes(v) && (v !== 'board' || S.board) ? v : 'pad'; save();
   VIEWS.forEach(n => app.classList.toggle('v-' + n, n === S.view));
-  $$('#tabs button').forEach((b, i) => { const s = b.dataset.v === S.view; b.setAttribute('aria-selected', s); if (s) $('mark').style.setProperty('--i', i); });
+  $$('#tabs [data-v]').forEach(b => b.setAttribute('aria-selected', b.dataset.v !== 'scr' && S.view !== 'board' ? shows(b.dataset.v) : b.dataset.v === S.view));
   if (typing() && old !== S.view) closeType();
   if (shows('play')) { fitCover(); drawTime(true); few(); }
   if (on.view) on.view(S.view, old);
   if (LAY) LAY.went(old);
 }
-$$('#tabs button').forEach(b => b.addEventListener('click', () => { buzz(); go(b.dataset.v); }));
+$$('#tabs [data-v]').forEach(b => b.addEventListener('click', () => { buzz(); S.back = b.dataset.v; go(b.dataset.v); }));
 
 /* ---- sheet: comes up from below, goes away with a tap outside or a pull down ---- */
 let sheetGone = null, sheetFill = null, sheetId = '';
 function sheet(make, ready, gone, id) {      // make() gives what stands in it, ready(b) brings it to life. id: the same page again is no new one
-  closeType(); sheetGone = null; sheetId = id || '';
+  closeType(); sheetGone = null; sheetId = $('sheet').dataset.of = id || '';
   const b = LAY ? LAY.opens({ id, make, ready, gone }) : $('sheetb'); sheetFill = () => { b.innerHTML = make(); draw(b); paint(b); if (ready) ready(b); if (LAY) LAY.fills(b); };
   sheetFill(); b.scrollTop = 0; sheetGone = gone || null; app.classList.add('sheet'); if (LAY) LAY.opened();
 }
 /* Something has been chosen in it. The sheet goes away, or `then` comes; a layout with pages behind one another goes one back. */
-const chosen = (then = closeSheet) => LAY ? LAY.back() : then();
+const chosen = then => LAY ? LAY.back(then) : (then || closeSheet)();
 /* The open sheet once more, because the language has changed: at the place where it was, and with what has been typed into it. */
 function sheetAnew() {
   const b = $('sheetb'), y = b.scrollTop, typed = $$('input,textarea', b).map(e => [e.id, e.value]);
@@ -71,7 +71,7 @@ function pulls(g) {      // whatever the sheet can be pulled down by
   const up = () => { s.classList.remove('pull'); if (d > 70) closeSheet(); else s.style.setProperty('--dy', '0px'); };
   g.addEventListener('touchend', up); g.addEventListener('touchcancel', up);
 }
-pulls($('grab'));
+pulls($('grab')); $('grab').onclick = closeSheet;
 let toastT = 0;
 /* `go` is a way out of it: what its button says, and what that does. */
 function toast(m, bad, ms = bad ? 3600 : 2200, go) {
@@ -215,7 +215,7 @@ on.saved = () => { clearTimeout(noted); noted = setTimeout(inscribe, 400); };   
 on.iconed = carry; setInterval(carry, 36e5);
 on.live = v => { dress(v.skin, true); if (covOf !== covOn) covOf = '';      // a cover that was on its way when the connection broke is asked for again
   if (S.lang) { if (!v.lang) ask({ t: 'lang', v: v.lang = S.lang }); delete S.lang; save(); }      // until 3.0 every phone had a language of its own. It counts if nobody has chosen one on the PC
-  if (v.lang !== store.get('pclang', '')) on.lang({ v: v.lang }); if (on.info) on.info(v); if (on.favs) on.favs(); on.files({ l: v.files || [] }); if (settled) addHint(); else settle(); on.wide({ v: v.wide }); carry(); };
+  if (v.lang !== store.get('pclang', '')) on.lang({ v: v.lang }); if (on.info) on.info(v); if (on.favs) on.favs(); on.files({ l: v.files || [] }); if (settled) addHint(); else settle(); on.wide({ v: v.wide }); carry(); beginBoards(); };
 
 /* ---- the keyboard covers part of the page: fit into what is left ----
    The page itself stays as tall as it was: the line about the viewport in its head asks for that, as some browsers would make it lower instead. */
@@ -234,11 +234,13 @@ addEventListener('resize', () => { reshape(); fitCover(); drawTime(true); few();
 document.addEventListener('touchstart', () => {}, { passive: true });   // without one, iOS shows no pressed buttons
 ['gesturestart', 'dblclick', 'contextmenu'].forEach(n => document.addEventListener(n, e => { if (!/INPUT|TEXTAREA/.test(e.target.tagName) && !e.target.closest('.pics')) e.preventDefault(); }));
 
-/* ---- Android: the Back button closes what lies on top, and leaves only when it is pressed twice ---- */
+/* ---- Android: the Back button closes what lies on top, one after the other, and leaves only when it is pressed twice ---- */
 function backOut() {
-  if (app.classList.contains('sheet')) chosen(); else if (typing()) closeType(); else if (S.view === 'scr' && live) go('pad'); else return false;
+  if (app.classList.contains('sheet')) chosen(); else if (typing()) closeType(); else if (S.view === 'board') closeBoard(); else if (S.view === 'scr' && live) go('pad'); else return false;
   return true;
 }
+/* Esc on a keyboard at this device does the same. In a field it belongs to what is typed there. */
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented && !typing() && !/INPUT|TEXTAREA/.test(e.target.tagName) && backOut()) e.preventDefault(); });
 host.back(backOut, () => toast(t('leave'))); host.full(backOut);
 
 /* ---- start ---- */

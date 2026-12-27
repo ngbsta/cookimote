@@ -1,5 +1,8 @@
 //! The languages. One file each under web/lang holds everything the phone, the window and the tray say.
+use crate::util::Lock;
 use serde_json::{json, Map, Value};
+use std::collections::HashMap;
+use std::sync::Mutex;
 
 /// Code, Windows' number for the language, texts. In the order of their own names.
 const ALL: [(&str, u16, &str); 8] = [
@@ -29,6 +32,21 @@ pub fn from_windows(id: u16) -> &'static str {
 fn texts(code: &str, built_in: &str) -> Value {
     let live = crate::util::test_switch("COOKIMOTE_WEB").and_then(|d| std::fs::read_to_string(std::path::Path::new(&d).join(format!("lang/{code}.json"))).ok());
     serde_json::from_str(live.as_deref().unwrap_or(built_in)).unwrap_or_default()
+}
+
+pub type Part = std::sync::Arc<Map<String, Value>>;
+/// One part of one language, for whoever needs many words of it again and again.
+pub fn part(part: &str, code: &str) -> Part {
+    static READ: Mutex<Option<HashMap<String, Part>>> = Mutex::new(None);
+    let key = format!("{part}/{code}");
+    let mut read = READ.get();
+    let read = read.get_or_insert_default();
+    // The tests change the texts while the program runs.
+    if crate::util::test_switch("COOKIMOTE_WEB").is_some() {
+        read.clear();
+    }
+    let l = ALL.iter().find(|l| l.0 == code).unwrap_or(&ALL[2]);
+    read.entry(key).or_insert_with(|| Part::new(texts(l.0, l.2)[part].as_object().cloned().unwrap_or_default())).clone()
 }
 
 /// Every language's name and its texts for one of the pages ("phone", "window" or "remote"), as JavaScript.
@@ -94,7 +112,7 @@ mod tests {
         let en = &all[2].1;
         for (code, l) in &all {
             assert!(l["name"].as_str().is_some_and(|n| !n.is_empty()), "{code}");
-            for part in ["both", "phone", "get", "window", "tray"] {
+            for part in ["both", "phone", "boards", "get", "window", "remote", "tray"] {
                 let (a, b) = (en[part].as_object().unwrap(), l[part].as_object().unwrap());
                 assert_eq!(a.keys().collect::<Vec<_>>(), b.keys().collect::<Vec<_>>(), "{code} {part}");
                 for (k, v) in b {

@@ -33,8 +33,17 @@ fn players() {
     fs::write(Path::new(&env::var("OUT_DIR").unwrap()).join("players.rs"), format!("{mods}pub static ALL: &[&[Card]] = &[{all}];\n")).unwrap();
 }
 
+/// Every file in remotes/ is a remote, found in the same way.
+fn boards() {
+    let mut l: Vec<_> = fs::read_dir(env::current_dir().unwrap().join("remotes")).unwrap().map(|e| e.unwrap().path()).filter(|p| p.extension().is_some_and(|e| e == "json")).collect();
+    l.sort();
+    let all: String = l.iter().map(|p| format!("({:?}, include_str!({:?})), ", p.file_stem().unwrap().to_str().unwrap(), p.to_str().unwrap())).collect();
+    fs::write(Path::new(&env::var("OUT_DIR").unwrap()).join("boards.rs"), format!("&[{all}]")).unwrap();
+}
+
 fn main() {
     println!("cargo:rerun-if-changed=assets/cookie.ico");
+    println!("cargo:rerun-if-changed=remotes");
     println!("cargo:rerun-if-changed=src");
     println!("cargo:rerun-if-changed=web");
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs();
@@ -46,6 +55,7 @@ fn main() {
     println!("cargo:rerun-if-changed=build-number.txt");
     themes();
     players();
+    boards();
     if env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         return;
     }

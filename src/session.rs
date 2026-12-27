@@ -6,7 +6,7 @@ use crate::link::{self, In, Msg, Out, Road};
 use crate::media::{Cmd, Pick};
 use crate::touch::touch;
 use crate::util::{clip, cover, hex, random, same, Lock};
-use crate::{keys, log, plat, power, send, stream};
+use crate::{boards, keys, log, plat, power, send, stream};
 use serde_json::{json, Value};
 use std::collections::VecDeque;
 use std::io;
@@ -52,6 +52,8 @@ pub struct Session {
     leaves: AtomicBool,
     /// It is there for files and gets nothing else.
     carries: AtomicBool,
+    /// What it has open of the remotes.
+    pub board: boards::Mine,
 }
 /// Left, right, middle, back and forward.
 const BUTTONS: &str = "lrmxy";
@@ -220,7 +222,7 @@ impl Session {
         self.out.close();
     }
     pub fn new(out: Arc<dyn Out>, device: &str, token: String, cover: String) -> Arc<Session> {
-        Arc::new(Session { id: app().id(), out, device: device.into(), token, cover, road: AtomicU8::new(0), icon: Mutex::default(), at: Mutex::default(), used: AtomicU64::new(0), ms: AtomicU32::new(0), mon: AtomicUsize::new(0), held: Mutex::default(), keys: Mutex::default(), locks: Mutex::default(), barred: Mutex::default(), since: Instant::now(), pc: app().device(device).is_some_and(|d| d.pc.is_some()), shut: Mutex::default(), view: Default::default(), tells: AtomicBool::new(false), marks: Mutex::default(), leaves: AtomicBool::new(false), carries: AtomicBool::new(false) })
+        Arc::new(Session { id: app().id(), out, device: device.into(), token, cover, road: AtomicU8::new(0), icon: Mutex::default(), at: Mutex::default(), used: AtomicU64::new(0), ms: AtomicU32::new(0), mon: AtomicUsize::new(0), held: Mutex::default(), keys: Mutex::default(), locks: Mutex::default(), barred: Mutex::default(), since: Instant::now(), pc: app().device(device).is_some_and(|d| d.pc.is_some()), shut: Mutex::default(), view: Default::default(), tells: AtomicBool::new(false), marks: Mutex::default(), leaves: AtomicBool::new(false), carries: AtomicBool::new(false), board: Default::default() })
     }
     /// Whether it is another PC.
     pub fn is_pc(&self) -> bool {
@@ -299,6 +301,15 @@ impl Session {
             plat::keys(&[(keys::NOTHING, true), (keys::NOTHING, false)]);
         }
         l.iter().rev().for_each(|k| plat::press(*k, false));
+    }
+    /// A key down and up again, with others held. The media keys go to the player that the phone shows, not to the one Windows would choose.
+    pub fn tap(&self, mods: &str, key: &str) {
+        match (mods, key) {
+            ("", "play") => app().media.send(Cmd::Toggle),
+            ("", "next") => app().media.send(Cmd::Next),
+            ("", "prev") => app().media.send(Cmd::Prev),
+            _ => plat::keys(&keys::tap(mods, key)),
+        }
     }
     /// A key of a real keyboard goes down or comes up. One that is held comes again and again.
     fn key(&self, code: &str, down: bool, means: Option<u16>) {
@@ -426,18 +437,12 @@ impl Session {
                 }
             }
             'k' => {
-                // The media keys go to the player the phone shows, not to the one Windows would choose.
-                match a.split_once(',') {
-                    Some(("", "play")) => app().media.send(Cmd::Toggle),
-                    Some(("", "next")) => app().media.send(Cmd::Next),
-                    Some(("", "prev")) => app().media.send(Cmd::Prev),
-                    Some((m, k)) => {
-                        plat::keys(&keys::tap(m, k));
-                        self.barred(Aim::Keys);
-                    }
-                    None => {}
+                if let Some((m, k)) = a.split_once(',') {
+                    self.tap(m, k);
+                    self.barred(Aim::Keys);
                 }
             }
+            'B' => boards::press(self, a),
             'K' => {
                 let mut l = a.split(',');
                 match (l.next().unwrap_or(""), l.next()) {
@@ -530,7 +535,7 @@ impl Session {
         self.out.json(&json!({"t": "wins", "l": l}));
     }
     /// Windows quietly drops what is meant for a program that runs as administrator. The phone hears of it, once for every such window.
-    fn barred(&self, aim: Aim) {
+    pub fn barred(&self, aim: Aim) {
         self.shut();
         let id = plat::barred(aim);
         let old = std::mem::replace(&mut *self.barred.get(), id);
@@ -564,6 +569,10 @@ impl Session {
                 stream::refresh(self);
             }
             "view" => stream::configure(self, v),
+            // The remotes: which there are, in its language; the one it shows now; the menu is open or not.
+            "boards" => self.board.speak(self, text("lang")),
+            "board" => self.board.show(text("id"), text("to")),
+            "menu" => self.board.menu(v["v"] == true),
             "keyboard" => self.tell_keyboard(),
             "mark" => self.mark(v["n"].as_u64().unwrap_or(0)),
             "leave" => self.leaves.store(true, Ordering::Relaxed),

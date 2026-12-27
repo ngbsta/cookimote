@@ -218,15 +218,16 @@ if k:
     if g.ev("app.classList.contains('typing')"): g.tap('#bkbx'); time.sleep(.6)
 
 # the clipboard, on a page the browser does not trust
-WORDS = 'Grüße 🍪 こんにちは\nsecond line'; g.ev("go('more')"); time.sleep(1); g.ev("inView($('more').querySelector('.clipr').parentElement.querySelector('.two.clip'))"); time.sleep(.6); pc.set(clip={'text': WORDS}, clear=1); g.tap('#more [data-clip=out]'); time.sleep(1.2); print('SAYS', g.ev("$('toast').textContent"), g.ev("app.className")); shot('7-clip'); check('one tap and the text of the PC is on the phone', 'Copied' in (g.ev("$('toast').textContent") or ''))
+WORDS = 'Grüße 🍪 こんにちは\nsecond line'; g.ev("openBoard('clip')"); time.sleep(1.6); pc.set(clip={'text': WORDS}, clear=1); g.tap('#board [data-clip=out]'); time.sleep(1.2); print('SAYS', g.ev("$('toast').textContent"), g.ev("app.className")); shot('7-clip'); check('one tap and the text of the PC is on the phone', 'Copied' in (g.ev("$('toast').textContent") or ''))
 if g.ev("app.classList.contains('sheet')"): g.ev('closeSheet()'); time.sleep(1)
-pc.set(clip=None); g.tap('#more [data-clip=in]'); time.sleep(1.5); check('the box waits for it', g.ev("document.activeElement.className") == 'drop', g.ev("document.activeElement.className")); shot('7-paste'); sh('input', 'keyevent', '279'); time.sleep(1.5); check('pasted there it is on the PC, as it was', pc.get()['clip'] == ['text', WORDS], pc.get()['clip']); shot('7-pasted'); g.ev("document.activeElement.blur(); go('pad')"); time.sleep(1.5)
+pc.set(clip=None); g.tap('#board [data-clip=in]'); time.sleep(1.5); check('the box waits for it', g.ev("document.activeElement.className") == 'drop', g.ev("document.activeElement.className")); shot('7-paste'); sh('input', 'keyevent', '279'); time.sleep(1.5); check('pasted there it is on the PC, as it was', pc.get()['clip'] == ['text', WORDS], pc.get()['clip']); shot('7-pasted'); g.ev("document.activeElement.blur(); closeBoard()"); time.sleep(1.5)
 
 # the other views, upright and sideways, and the connection stays the same through all of it
 visits, born = g.ev('visits'), g.ev('performance.timeOrigin'); g.ev('window.STILL = 0')
 def turn(r): sh('settings', 'put', 'system', 'user_rotation', str(r)); time.sleep(2.2)
 def views(n):
-    for v in ('pad', 'play', 'more', 'scr'):
+    g.ev("openMenu()"); time.sleep(1); fits(f'{n}-menu'); g.ev("openBoard('windows')"); time.sleep(1.4); fits(f'{n}-remote'); g.ev('closeBoard()')
+    for v in ('pad', 'play', 'scr'):
         g.ev(f"go('{v}')"); time.sleep(1.6 if v != 'scr' else 3); fits(f'{n}-{v}')
         if v == 'scr': check(f'{n}: a picture of the screen comes', g.on("document.querySelector('#plane canvas, #plane img') !== null", 6), g.ev("$('smsgt').textContent")); g.ev("go('pad')"); time.sleep(.5)
 whole('typed and pasted'); views('phone'); turn(1); views('phone-sideways'); turn(0); whole('turned')

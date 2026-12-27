@@ -1,0 +1,10 @@
+{
+  "name": "clip",
+  "icon": "clip",
+  "group": "send",
+  "place": 42,
+  "head": "copied",
+  "shows": [
+    { "row": "part", "text": "clip" }
+  ]
+}

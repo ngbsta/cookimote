@@ -15,8 +15,8 @@ with sync_playwright() as p:
             out_ = g.evaluate("[...document.querySelectorAll('button,h1,p,input')].filter(e => { const r = e.getBoundingClientRect(); let o = 1; for (let x = e; x && x.nodeType == 1; x = x.parentNode) { const c = getComputedStyle(x); if (c.visibility == 'hidden' || c.opacity == 0) o = 0; } return o && r.width && !e.closest('.scroll,#sheetb,#p-list,#strip') && (r.left < -1 || r.right > innerWidth + 1 || r.top < -1 || r.bottom > innerHeight + 1); }).map(e => e.id || e.textContent).join(', ')"); check(f'{n} {name}: nothing sticks out', not out_, out_)
         for s in ('milk', 'oven', 'pixel', 'plain'):
             g.evaluate("s => { ask({ t: 'skin', v: s }); dress(s); }", s); g.wait_for_timeout(1800)
-            for v in ('pad', 'play', 'more', 'scr'):
-                g.evaluate('v => go(v)', v); g.wait_for_timeout(900 if v != 'scr' else 1800); g.screenshot(path=f'{out}/{engine}-{n}-{s}-{v}.png')
+            for v in ('pad', 'play', 'board', 'scr'):
+                g.evaluate("v => v === 'board' ? openBoard('windows') : go(v)", v); g.wait_for_timeout(900 if v != 'scr' else 1800); g.screenshot(path=f'{out}/{engine}-{n}-{s}-{v}.png')
                 fits(f'{s} {v}')
             g.evaluate("closeSheet(); go('pad')"); g.wait_for_timeout(300)
         # the last of them brings a layout of its own: its pages, one behind the other, and four keys that never move

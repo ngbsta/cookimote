@@ -38,7 +38,7 @@ Rules that keep every theme usable:
 
 Most themes are a coat over the page as it is. A theme with `"layout": true` in its `theme.json` arranges the phone page anew instead: Plain is the only one so far. What it does not bring is
 the work itself. It takes the page's own elements and puts them somewhere else, and every button keeps the code it has anyway, so nothing is done in two places. Only what the page does not have
-yet is made new, in Plain a menu, the line with the film and the list "More".
+yet is made new, in Plain the line with the film and the list "More".
 
 - `on` moves the elements, `off` puts every one of them back where it was. Both may come at any moment, with a finger on the glass, with the keyboard open, in the middle of a film: nothing
   may stay pressed, and the connection never notices (`tests/test_plain.py turns`).
@@ -50,10 +50,11 @@ yet is made new, in Plain a menu, the line with the film and the list "More".
 | `go(view)`, `went(old)` | another view is wanted: gives the one it really is; afterwards |
 | `shows(view)` | whether a view can be seen right now |
 | `opens(page)`, `fills(box)`, `opened()` | a sheet comes: gives the element it stands in; its content is there; it is up. `page` is `{ id, make, ready, gone }` |
-| `closed()`, `back()` | the sheet has gone; one step back, also by the Back button of Android |
+| `closed()`, `back(then)` | the sheet has gone; one step back, also by the Back button of Android. `then` comes instead of nothing if that leads to the menu |
 | `sees(id)` | whether somebody is looking at this sheet |
 | `settings()`, `power()` | shows the settings, and what can be done with the PC |
-| `favs()`, `timer()`, `waits()`, `devs(message)` | the favourites have changed; the countdown; the files that wait; the list of devices has come: `true` if that was only for a number |
+| `over()`, `under()`, `binds(box)` | HTML that stands above and below the page's own menu; the menu is there |
+| `timer()`, `waits()`, `devs(message)` | the countdown; the files that wait; the list of devices has come: `true` if that was only for a number |
 | `placed()` | the picture on the live screen lies somewhere else |
 | `tapped(box, x, y, fingers)` | a click on the touchpad, to show it |
 | `step(words)` | how the first step to the home screen is written |

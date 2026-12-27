@@ -15,10 +15,10 @@ with sync_playwright() as pw:
     b=pw.chromium.launch(args=['--no-proxy-server','--disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessChecks'])
     F,_,D=make(b,T); FILM['art']=F
     with Server(2820,env={'COOKIMOTE_DESK':D}) as s:
-        s.set(vol=[45,False,'Living room TV'],now=FILM,wins=[[11,'Chrome','Beyond the Far Hills - Google Chrome',''],[12,'Notepad','Weekend trip - Notepad','']])
+        s.set(vol=[45,False,'Living room TV'],now=FILM,wins=[[11,'Chrome','Beyond the Far Hills - Google Chrome','exe=chrome'],[12,'Notepad','Weekend trip - Notepad','']])
         def phone(size=MINI,safe=SAFE,scale=4): p=Phone(pw,s,size=size,safe=safe,scale=scale,browser=b).on(); p.ev("store.set('add',1);store.set('hints',9);0"); p.wait(2500); p.ev('closeSheet()'); p.wait(500); return p
         def shot(p,name,wait=900,w=560,r=46): p.wait(wait); p.g.screenshot(path=f'{T}/{name}.png'); i=round_(f'{T}/{name}.png',p.g.viewport_size['width'],r); save(i,name,w) if w else None; return i
-        p=phone(); p.ev("go('pad')"); shot(p,'touchpad'); p.ev("go('play')"); shot(p,'player',1600); p.ev("go('more')"); shot(p,'shortcuts'); p.ev('wMin=95;powerSheet()'); shot(p,'timer')
+        p=phone(); p.ev("go('pad')"); shot(p,'touchpad'); p.ev("go('play')"); shot(p,'player',1600); p.ev("go('pad');openMenu()"); shot(p,'menu'); p.ev('closeSheet();wMin=95;powerSheet()'); shot(p,'timer')
         l=[]; p.ev("closeSheet();go('play')")
         for n in ('milk','oven','pixel','plain'): s.wear(n); l.append(shot(p,'t-'+n,2600,0))
         gap=40; o=Image.new('RGBA',(sum(i.width for i in l)+gap*(len(l)-1)*4,l[0].height),(0,0,0,0)); x=0

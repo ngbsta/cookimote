@@ -1,0 +1,10 @@
+{
+  "name": "text",
+  "icon": "text",
+  "group": "send",
+  "place": 41,
+  "head": "sendText",
+  "shows": [
+    { "row": "part", "text": "box" }
+  ]
+}

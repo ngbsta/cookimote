@@ -50,9 +50,9 @@ def way(pw):
     w.end()
 
 def everything(pw):
-    """The tests of the touchpad, of typing, of the player and of the shortcuts, files among them, with a phone that is not at home."""
-    import test_pad, test_typing, test_player, test_shortcuts
-    for t in (test_pad, test_typing, test_player, test_shortcuts):
+    """The tests of the touchpad, of typing, of the player and of the menu, files among them, with a phone that is not at home."""
+    import test_pad, test_typing, test_player, test_menu
+    for t in (test_pad, test_typing, test_player, test_menu):
         w = Place(pw); p, _ = w.let(standalone=True); p.ev("store.set('hints', 9)"); p.wait(500); c('from afar: a new phone is asked for its name', p.ev("app.classList.contains('sheet')")); p.ev('closeSheet()'); p.wait(600); print('   ', t.__name__, flush=True)
         try: t.run(p, w.pc, lambda n, ok, i='': c('from afar: ' + n, ok, i))
         except Exception as e: c('from afar: ' + t.__name__, False, repr(e)[:600])
@@ -87,7 +87,7 @@ def files(pw):
     c('the live screen goes on beside it, as it does without', beside > alone * .8 and max(r) < max(base) + 60, (beside, alone, [round(x) for x in r])); print('       pictures a second:', round(beside, 1), 'beside a file,', round(alone, 1), 'without'); p.ev("go('pad')"); s.set(anim=0); p.wait(900)
     # too large for a page, and not at home
     p.ev('host.keep.most = 1e6; 0'); f = make('sehr gross.bin', 12_000_000); send(f); t = p.ev("$('note').innerText"); c('too large from afar: it says so at once, and does not begin', 'Too big to get from afar' in t and 'Get' not in p.ev("[...noteE.querySelectorAll('.btn')].filter(e => !e.hidden).map(e => e.textContent)"), t); p.tap('#noteg') if 'Done' in t else None; p.wait(500)
-    s.set(anim=0); w.net.go('home'); p.until("live && info.road === 'near'", 40000); c('the phone comes home: now it can be had', p.until("inbox.length && waysIn(inbox[0]) === 'open'", 4000)); p.ev("go('more')"); p.wait(900)
+    s.set(anim=0); w.net.go('home'); p.until("live && info.road === 'near'", 40000); c('the phone comes home: now it can be had', p.until("inbox.length && waysIn(inbox[0]) === 'open'", 4000)); p.ev("openMenu()"); p.wait(900)
     with p.c.expect_page() as q: p.g.locator('#inbox .got1 .btn').click()
     q = q.value; q.wait_for_load_state(); c('  … by the address of the PC at home, in a window of its own', q.url.startswith('http://192.168.1.10:') and 'in' in q.evaluate('document.body.className').split(), q.url[:60])
     with q.expect_download(timeout=20000) as k: q.evaluate("document.getElementById('go').click()")

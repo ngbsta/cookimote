@@ -215,6 +215,7 @@ The first letter says what it is; numbers are written as decimals.
 | `Psrc,ID` | the player that counts from now on |
 | `Pouts` | which outputs and programs there are; answered by `outs` |
 | `Pout,ID` `Papp,N,ID` `Papp,m,ID` | another output, the volume of one program, its sound off or on |
+| `BREMOTE,BUTTON` `BREMOTE,BUTTON,TEXT` | a button of a [remote](remotes.md) was pressed, or something was typed into its field. What that does only the PC knows |
 
 ### JSON messages from the phone
 
@@ -229,6 +230,9 @@ The first letter says what it is; numbers are written as decimals.
 | `{"t":"favs","l":[{"name","url","icon"}…]}` | the favourites, all of them |
 | `{"t":"lang","v":…}`, `{"t":"skin","v":…}`, `{"t":"name","v":…}` | language and theme of everything, the name of this phone |
 | `{"t":"power","do":D,"min":N}` | `sleep`, `off`, `restart`; `timer` shuts down after N minutes; `cancel` takes it back |
+| `{"t":"boards","lang":L}` | which remotes are there, in this language |
+| `{"t":"board","id":ID,"to":NAME}` | this remote can be seen now, or none (`""`). `to`: the program that somebody has chosen, where several are open |
+| `{"t":"menu","v":BOOL}` | the menu can be seen, so tell what fits the program in front |
 | `{"t":"wins"}`, `{"t":"win","i":ID,"do":"front"\|"min"\|"close"\|"move"}` | the open windows, and one of them |
 | `{"t":"devs"}`, `{"t":"remove","id":…}` | the paired devices, take one off the list |
 | `{"t":"file","id":ID,"do":"got"\|"back"\|"no"}` | what has become of [files from the PC](#files-from-the-pc): this phone has all of them, not now after all, it does not want them |
@@ -258,6 +262,10 @@ comes back by itself, `""`, once somebody has signed in, `ask`, or not at all, `
 | `{"t":"shut","v":"lock"\|"ask"\|""}` | the lock screen or the question for an administrator's permission is there: nothing gets past it from a phone |
 | `{"t":"noscreen","why":W}` | the screen cannot be captured right now: `lock` and `ask` as in `shut`, `none`: there is no monitor at all, as with the lid closed. Empty: nobody knows |
 | `{"t":"keyboard","v":LAYOUT}` | the layout of the keyboard in the window that is in front: four hex digits as Windows counts them, `041f` is a Turkish Q. Empty if nobody knows. If it is the same at both ends, a key can go as it is; otherwise letters go as text |
+| `{"t":"boards","l":[{"id","text","icon","group"}…]}` | the remotes, in the order of the menu |
+| `{"t":"board","id","to","head","all","on","rows"}` | what stands on the open one right now: the program its buttons go to, or `head` if there is none; `all` of its programs that are open; whether that one is at it; the rows as in [remotes.md](remotes.md#rows). It comes again whenever something about it changes |
+| `{"t":"fits","id","name"}` | this remote fits the program in front. Without `id` none does |
+| `{"t":"missed","name"}` | the program did not come to the front, so nothing was pressed |
 | `{"t":"mons","l":…}`, `{"t":"favs","l":…}`, `{"t":"lang","v":…}`, `{"t":"skin","v":…}`, `{"t":"boot","v":…}`, `{"t":"me","name":…}` | one part of the first message has changed |
 | `{"t":"road","v":"near"\|"far"}` | the phone came home, or left |
 | `{"t":"wide","v":BOOL}` | the way over the internet has come or gone |

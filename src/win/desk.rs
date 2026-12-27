@@ -1,6 +1,6 @@
 //! The windows on the desktop: which ones there are, whose they are, and what can be done with them.
 use super::{input, sys, talk};
-use crate::geom::{Aim, Window};
+use crate::geom::{Aim, Open, Window};
 use crate::util::Lock;
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
@@ -191,6 +191,32 @@ pub fn windows() -> Vec<Window> {
         v.push(Window { id: h.0 as usize as u64, app, title, small: unsafe { IsIconic(h) }.as_bool(), admin: higher(pid), front: is_front(h) });
     }
     v
+}
+/// The same windows with what the remotes need to know of them, the one used last first.
+pub fn open_programs() -> Vec<Open> {
+    let mut paths: HashMap<u32, String> = HashMap::new();
+    let mut v = Vec::new();
+    for h in handles().into_iter().filter(|h| listed(*h)) {
+        let mut pid = 0;
+        unsafe { GetWindowThreadProcessId(h, Some(&mut pid)) };
+        let path = paths.entry(pid).or_insert_with(|| path_of(pid)).clone();
+        let (class, title) = (class(h), title(h));
+        let store = if class == "ApplicationFrameWindow" { identity(h) } else { None };
+        let name = if store.is_some() { title.clone() } else { about(&path) };
+        let exe = store.map_or_else(|| stem(&path), |id| id.to_lowercase());
+        v.push(Open { id: h.0 as usize as u64, exe, class, title, name, front: is_front(h), full: is_bare(h) && fills(h) });
+    }
+    v
+}
+/// It has no frame. One that is only maximised keeps it.
+fn is_bare(h: HWND) -> bool {
+    let style = unsafe { GetWindowLongPtrW(h, GWL_STYLE) } as u32;
+    style & WS_CAPTION.0 != WS_CAPTION.0
+}
+/// Brings a window to the front. False if Windows does not let that happen.
+pub fn bring(id: u64) -> bool {
+    let h = HWND(id as usize as *mut _);
+    listed(h) && to_front(h)
 }
 /// Gives Windows a moment to do something, so that the next list tells what came of it.
 fn soon(done: impl Fn() -> bool) {
