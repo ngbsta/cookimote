@@ -15,6 +15,9 @@ How Cookimote controls whatever is playing on the PC, and how to teach it a new 
 `src/win/media.rs` looks at them in this order and gives the phone one entry for each program. `src/media.rs` decides which one is chosen.
 Nothing is looked at while no phone is connected.
 
+Pages for films (`src/sites.rs`) are a case of their own: the browser is on Windows' list, but only the page knows subtitles or the button that skips the intro. Each page has the keys that it has written down
+itself, and only those are offered. A page that is not on the list gets `C` and `F`, as most of them have.
+
 ## Rules
 
 - A command goes only to the player that the phone shows. It is never left for Windows to hand to someone else.

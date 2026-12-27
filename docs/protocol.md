@@ -248,11 +248,11 @@ The first letter says what it is; numbers are written as decimals.
 | `{"t":"open","i":N}`, `{"t":"link","u":URL}` | open a favourite, open an address (http and https only) |
 | `{"t":"favs","l":[{"name","url","icon"}…]}` | the favourites, all of them |
 | `{"t":"lang","v":…}`, `{"t":"skin","v":…}`, `{"t":"name","v":…}` | language and theme of everything, the name of this phone |
-| `{"t":"power","do":D,"min":N}` | `sleep`, `off`, `restart`; `timer` shuts down after N minutes; `cancel` takes it back |
+| `{"t":"power","do":D,"min":N}` | `sleep`, `hibernate`, `lock`, `signout`, `off`, `restart`; `timer` shuts down after N minutes; `cancel` takes it back |
 | `{"t":"boards","lang":L}` | which remotes are there, in this language |
 | `{"t":"board","id":ID,"to":NAME}` | this remote can be seen now, or none (`""`). `to`: the program that somebody has chosen, where several are open |
 | `{"t":"menu","v":BOOL}` | the menu can be seen, so tell what fits the program in front |
-| `{"t":"wins"}`, `{"t":"win","i":ID,"do":"front"\|"min"\|"close"\|"move"}` | the open windows, and one of them |
+| `{"t":"own","do":D}` | the remotes that somebody makes on a phone. `read` with `id`, `open`: programs that are open, `programs`: all of them, `save` with `b`: `{id,name,exe,app,buttons:[{name,kind,what}]}`, `remove` with `id` |
 | `{"t":"devs"}`, `{"t":"remove","id":…}` | the paired devices, take one off the list |
 | `{"t":"file","id":ID,"do":"got"\|"back"\|"no"}` | what has become of [files from the PC](#files-from-the-pc): this phone has all of them, not now after all, it does not want them |
 | `{"t":"wider"}` | only by the address at home: an invitation to the page that works everywhere, see `invite` |
@@ -274,7 +274,6 @@ comes back by itself, `""`, once somebody has signed in, `ask`, or not at all, `
 | `{"t":"now","on":false,"web":BOOL}` | nothing; `web`: a browser is in front, and the keys of video sites go there |
 | `{"t":"vol","v":N,"m":BOOL,"d":DEVICE}` | volume; `v` null if there is no output |
 | `{"t":"outs","l":[[id,name]…],"cur":ID,"apps":[[id,name,volume 0…100,sound off]…]}`, `{"t":"outbad"}` | outputs and programs with sound; a change did not work |
-| `{"t":"wins","l":[{"i","app","title","min","admin","front"}…]}`, `{"t":"win","ok","do"}` | the open windows, the one in front first; whether the last command worked |
 | `{"t":"power","p":{"do","timer","left"}\|null}` | what is about to happen, in how many ms |
 | `{"t":"opened","ok","name"}` | whether a favourite or an address was opened |
 | `{"t":"barred"}` | a window of an administrator is in front, and Windows drops what the phone sends there |
@@ -283,6 +282,8 @@ comes back by itself, `""`, once somebody has signed in, `ask`, or not at all, `
 | `{"t":"keyboard","v":LAYOUT}` | the layout of the keyboard in the window that is in front: four hex digits as Windows counts them, `041f` is a Turkish Q. Empty if nobody knows. If it is the same at both ends, a key can go as it is; otherwise letters go as text |
 | `{"t":"came","l":[{"name","at"}…]}` | these devices got in with the number and the password. Whoever was away has them in `ok`, as `came` |
 | `{"t":"boards","l":[{"id","text","icon","group"}…]}` | the remotes, in the order of the menu |
+| `{"t":"own", …}` | the answers to that: `b` one of them, `open` `[[exe,name]…]`, `programs` `[[number,name]…]` or null while the PC still looks, `saved` true or false |
+| `{"t":"started","ok","name"}`, `{"t":"win","ok":false,"do"}` | whether a program was started; a window that did not do what it was told |
 | `{"t":"board","id","to","head","all","on","rows"}` | what stands on the open one right now: the program its buttons go to, or `head` if there is none; `all` of its programs that are open; whether that one is at it; the rows as in [remotes.md](remotes.md#rows). It comes again whenever something about it changes |
 | `{"t":"fits","id","name"}` | this remote fits the program in front. Without `id` none does |
 | `{"t":"missed","name"}` | the program did not come to the front, so nothing was pressed |

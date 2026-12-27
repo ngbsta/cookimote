@@ -266,4 +266,22 @@ Tried on this machine: `test_signal.mjs` (32), `test_number.py` (service that li
 `test_share` 132, `test_remote` 440, `cargo test` 85. `wrangler deploy --dry-run` takes the configuration. **Nothing of it is online.** What can only be tried after the owner's yes: numbers from the real service, and the new little page
 at cookimote.github.io. `tests/real_signal.mjs` looks at the first by itself after the release.
 
-Until the window has its new face it shows the six digits even when there is a number.
+
+## Step 7, the middle part: done (27 December, 19:00)
+
+- **The window of the PC** in the second design, four themes, eight languages. "Shared folders" is still missing there, it comes with the remote for files.
+- **The notice for a file** on the phone, **the icon on the home screen** (Android's own question, three short steps with an arrow on an iPhone).
+- **Remotes**: Programs, Tasks, Monitor, Presentation (PowerPoint by COM, Google Slides, LibreOffice by their keys), and **remotes of one's own** (`src/boards/own.rs`, `web/make.js`, `remotes.json`). None of its programs is
+  open: a remote says so and offers to open one.
+- **Power**: hibernate, sign out, lock. **Player**: keys of film pages from their own help pages (`src/sites.rs`), "Skip intro", JRiver.
+- **Left over from 3.2**: a saved computer can be taken off the phone's list (the little page online does not have that yet, so there it is only after the owner's yes); in Oven the delay no longer runs into the power button.
+
+**Tried on a real Windows** (lab, 27 December): the clipboard and files between two PCs, both ways, byte for byte, also without a window. The failures before that were the test's own: both PCs share one clipboard there, and
+what arrives is in the folder of the second one.
+**Not tried on a real Windows yet**: see the last run of `check-window` (`players.py`, part `desk`: programs, tasks, monitor, own remotes, a script by its path as a favourite). PowerPoint, JRiver, brightness and a second monitor cannot be tried on GitHub.
+No speed for YouTube: its keys only go in steps, and nobody could say which speed is on.
+
+**Pairing**: `mate` is 3, the pre-release online has 1. Two PCs need the same new build to control each other.
+
+**Next** (effort: high): the remote for files with "Shared folders" in the window, then the gamepad after the FIRST design. Then (low) the other buttons of the ready remotes, the texts of the phone, 16 languages.
+**For step 9**: `tests/phones/old.py` and `android.py` were changed for the menu and have to run (`check-phones`); Brave's typing bar; the Swift tests `testNew` ("the keyboard comes up") and the clipboard of `testRemote` on iOS 27.

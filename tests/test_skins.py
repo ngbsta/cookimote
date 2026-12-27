@@ -68,7 +68,7 @@ def goes_on(pw,c):
         fc.value.set_files([{'name':'film.bin','mimeType':'application/octet-stream','buffer':f}])
         for i in range(9): s.wear(turn[i%3]); p.wait(60)
         p.until("ups.length===1&&ups[0].s==='ok'",20000); c('a file on its way arrives unchanged',hashlib.md5(open(s.home+'/Downloads/Cookimote/film.bin','rb').read()).digest()==hashlib.md5(f).digest())
-        p.ev("go('pad')"); p.wait(900); s.clear(); p.touch('touchStart',[(80,300)]); p.wait(20); n=[]
+        p.ev("closeSheet();go('pad')"); p.wait(900); s.clear(); p.touch('touchStart',[(80,300)]); p.wait(20); n=[]
         for i in range(1,56):
             p.touch("touchMove",[(80+i*4,300+i)]); p.wait(16)
             if i%15==0: s.wear(turn[i//15-1]); n.append(len(s.log('move')))
@@ -97,7 +97,7 @@ def remembers(pw,c):
 BOX="""()=>{const o={};let n={};for(const e of document.querySelectorAll('button,#seek,.vol,#pad,input,textarea,.sl,.sw,#pwring')){const r=e.getBoundingClientRect(),c=getComputedStyle(e);if(!r.width||c.visibility==='hidden'||r.bottom<0||r.top>innerHeight)continue;const k=(e.closest('#board,#sheetb')?'list ':'')+(e.id||e.dataset.k||e.dataset.x||e.dataset.v||e.dataset.do||e.className||e.tagName);n[k]=(n[k]||0)+1;o[k+(n[k]>1?'#'+n[k]:'')]=[r.left,r.top,r.width,r.height].map(v=>Math.round(v*10)/10)}return o}"""
 def places(pw,c):
     """Every key of the panel, the tabs, the bars and the fields in the same place and of the same size, but for a theme that brings a layout of its own. Words are wider or narrower in other letters, so the little buttons that are as wide as their word may differ in width."""
-    worded=lambda k: k in ('st','tleft','srcb','outb') or k.startswith(('list ','btn'))
+    worded=lambda k: k in ('st','tleft','srcb','outb','pad','play','scr','tmenu') or k.startswith(('list ','btn'))
     # The smallest phone has too little room for its words. Sideways they decide how wide a tab is, a long title without a cover pushes the bar down, and the favourites stand in two lines in Milk, half below the panel, but in one in narrower letters.
     tight={'SE 1':dict(seek=11,tleft=11,srcb=11,outb=11,**{'btn#3':60}),'SE 1 sideways':dict(pad=11,play=11,scr=11,more=11,**{'btn#3':60})}
     with Server(2773) as s:

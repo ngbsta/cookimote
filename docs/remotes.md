@@ -56,6 +56,7 @@ The windows of the PC are only looked at while a phone shows a remote or the men
 | `programs` | The programs it knows, see below |
 | `does` | What the buttons do in whatever is in front. Without it the remote only works with its programs |
 | `shows` | What stands on it, row by row |
+| `clock` | How long the program has been at it is shown, and the phone's screen stays on |
 
 Every text is a word of the language files (`web/lang`, the part `boards`). A text that is not there is shown as it is, so a remote can be tried before it is translated.
 
@@ -64,8 +65,8 @@ Every text is a word of the language files (`web/lang`, the part `boards`). A te
 | Field | Meaning |
 | --- | --- |
 | `name` | What people call it |
-| `exe` | Its file, in small letters and without `.exe`. For a program from the Store the beginning of its identity, as in `microsoft.windowscalculator` |
-| `title` | For what runs in a browser: a part of the window's title, in small letters. `page` is the address that opens it |
+| `exe` | Its file, in small letters and without `.exe`. If none of the programs is open, the remote offers those that Windows can start by this name. For a program from the Store the beginning of its identity, as in `microsoft.windowscalculator` |
+| `title` | For what runs in a browser: a part of the window's title, in small letters. With `exe` as well, both have to fit. `page` is the address that opens it |
 | `at_it` | How one sees that it is at it, that the slides are being shown for example: the class of a window, or `full` for one that takes the whole screen |
 | `source` | Where the people who make it have written down its keys. A key that is not written down anywhere does not belong here |
 | `like` | Another program of this file that takes the same keys. What stands in `does` as well counts for more |
@@ -94,10 +95,14 @@ A step, or a list of steps one after the other:
 | `title`, `text` | Words |
 | `gap` | The room that is left |
 | `part` | Something that the phone has itself |
+| `note` | What the program says about itself: the slide, its title and the notes, see `src/win/slides.rs` |
+
+Three remotes are put together by code, because only this PC can fill them: `programs`, `tasks` and `monitor` in `src/boards/made/`. They have rows of their own (`list`, `search`, `meters`, `slider`), and are only asked about
+while somebody has them open.
 
 `fill` lets a row take the room that is left. `when` shows a row only while the program is at it (`on`), or only while it is not (`off`).
 
-A button can have an `icon`, a `look` (`strong`, `main` or `bad`), a `text` if its word is not called like the button, and a `span` if it is as wide as several. With `hold` it goes on while it is held, and with `sure` it
+A button can have an `icon`, a `look` (`strong`, `main` or `bad`), a `text` if its word is not called like the button, and a `span` if it is as wide as several. `large` makes it higher, and with `points` a finger on the note above moves the mouse while it is on, as for a laser. With `hold` it goes on while it is held, and with `sure` it
 asks before it does something: the word for that stands there, and a second tap means yes.
 
 ## Trying it
