@@ -43,6 +43,7 @@ const stage = (() => {
   setInterval(() => { if (!still) mirror.check(); }, 1000);
 
   return {
+    wipe() { mirror.wipe(); $('cur').hidden = true; },
     monitor, number, fit, get place() { return place; }, get quality() { return quality; }, get still() { return still; },
     /* There is a connection: everything from the beginning. */
     begin() {

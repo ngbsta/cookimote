@@ -1,6 +1,6 @@
 /* ---- why there is no picture ----
-   One reason in the middle of the window, and at most one button. A connection that breaks is looked for anew by itself, and for a while there is nothing else to say about it. The last
-   picture stays meanwhile, only paler. */
+   One reason in the middle of the window, and what can be done about it. A connection that breaks is looked for anew by itself, and for a while there is nothing else to say about it. The
+   last picture stays meanwhile, only paler. But if somebody has ended it on purpose, nothing of it stays. */
 const says = (() => {
   const LONG = 15000, QUICK = 500;
   /* The other PC has said why it goes. It comes back by itself. */
@@ -15,6 +15,7 @@ const says = (() => {
   const DARK = { lock: ['lockT', 'lockB', ''], ask: ['askT', 'askB', ''], none: ['noneT', '', ''], other: ['noT', 'noB', ''] };
 
   let phase = 'wait', why = '', who = '', since = 0, limit = 0;      // how the connection is, and since when there is none
+  const over = () => phase === 'off' && !!OVER[why];
   let left = '', shut = '', blind = '', shown = '', noted = 0;
   let name = '', asked = null;                // what the other PC is called, and who waits for an answer to the question
 
@@ -30,7 +31,7 @@ const says = (() => {
   function render() {
     const w = word();
     if (asked && (!w || w[0] !== 'secT')) answer(false);
-    $('far').classList.toggle('dim', !!w && !asked);
+    $('far').classList.toggle('dim', !!w && !asked && !over());
     $('word').hidden = !w;
     bar.render();
     const is = w ? [LANG, SKIN, name, who, ...w].join('|') : '';
@@ -44,7 +45,8 @@ const says = (() => {
     $('wordb').hidden = !text;
     $('worda').textContent = button && t(button);
     $('worda').hidden = !button;
-    $('wordn').hidden = !asked;
+    $('wordn').textContent = t(asked ? 'cancel' : 'shutW');
+    $('wordn').hidden = !asked && !over();
     if (button) $('worda').focus();
   }
   $('worda').onclick = () => {
@@ -52,7 +54,7 @@ const says = (() => {
     since = performance.now();
     rejoin();
   };
-  $('wordn').onclick = () => answer(false);
+  $('wordn').onclick = () => { if (asked) answer(false); else leave(); };
   $('word').onkeydown = e => { if (e.key === 'Escape') answer(false); };
   function answer(v) {
     const tell = asked;
@@ -71,6 +73,7 @@ const says = (() => {
       if (phase === 'on' && p !== 'on') since = performance.now();
       [phase, why, who] = [p, reason, more && more.who || ''];
       if (LEAVES[why]) left = LEAVES[why];
+      if (over()) stage.wipe();
       if (p === 'on') left = shut = blind = '';
       clearTimeout(limit);
       if (p !== 'on') limit = setTimeout(render, since + LONG - performance.now() + 20);
