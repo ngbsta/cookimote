@@ -26,6 +26,16 @@ pub struct Cursor {
     pub shape: u64,
 }
 
+/// What there is to say about the pointer on one monitor.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Pointer {
+    At(Cursor),
+    /// A program hides it on purpose, as during a film.
+    Hidden,
+    /// It is on another monitor, or nobody knows.
+    Elsewhere,
+}
+
 pub struct CursorImage {
     pub w: usize,
     pub h: usize,

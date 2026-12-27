@@ -96,6 +96,8 @@ function wayTo(p, { keep, lose, wait, page, hears, says, more }) {
     },
     send(m) { if (link) link.send(m); },
     paired: () => true, code() {},
+    /* The PC's address on the way that is used, "" if nobody says. */
+    at: () => link ? link.at() : Promise.resolve(''),
     src: path => far(path).then(url),
     fetch: far,
     get: path => far(path).then(r => r.body.buffer),

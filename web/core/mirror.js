@@ -3,7 +3,7 @@
    not decided here. See "The live screen" in docs/protocol.md.
      mirror.open(make, tell)   make() gives new canvases by name, as { name: canvas, … }. A canvas that was handed to a thread can never be taken back, so it is called again
                                 if that thread fails. tell.drawn(m, first): a picture was drawn, and it is the first one of what was asked for last. tell.again(): ask anew
-     mirror.want(what)         { r, w, h, q, name }: this part of the screen, in this size and quality, into the canvas of this name
+     mirror.want(what)         { r, w, h, q, name, free }: this part of the screen, in this size and quality, into the canvas of this name. free: nobody pays for what comes here
      mirror.frame(buffer)      a picture from the PC
      mirror.drawn, mirror.lately   how many there have been since fresh(), and since somebody last counted them */
 
@@ -42,12 +42,12 @@ const mirror = (() => {
     get threads() { return threads; }, get own() { return own; }, get view() { return views[id]; },
     open(m, t) { make = m; tell = t; begin(); },
     fresh() { me.drawn = 0; },
-    want({ r, w, h, q, name }) {
+    want({ r, w, h, q, name, free }) {
       id++;
       views[id] = { id, r, name, shown: false };
       for (const k in views) if (k < id - 3) delete views[k];
       asked = now();
-      ask({ t: 'view', on: true, v: id, r, w, h, q });
+      ask({ t: 'view', on: true, v: id, r, w, h, q, free });
     },
     enough() { ask({ t: 'view', on: false }); },
     frame(buffer) {

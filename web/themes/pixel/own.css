@@ -19,3 +19,5 @@ html.pixel .pop button{border-radius:0}
 html.pixel .pop button:is(:hover,:focus-visible){background:#4a3390}
 html.pixel .pop button[aria-checked=true]{background:#ffc35f;color:#1d1140}
 html.pixel .pop button.sure{background:#e2566f;color:#fff}
+/* the colours of the frame around a window, as in theme.json */
+html.pixel{--bar:#0c0b26;--edge:#4a3390;--bart:#fff4dc}

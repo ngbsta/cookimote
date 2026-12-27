@@ -1,0 +1,76 @@
+/* ---- why there is no picture ----
+   One reason in the middle of the window, and at most one button. A connection that breaks is looked for anew by itself, and for a while there is nothing else to say about it. The last
+   picture stays meanwhile, only paler. */
+const says = (() => {
+  const LONG = 15000;
+  /* The other PC has said why it goes. It comes back by itself. */
+  const LEAVES = { sleep: 'sleepT', shut: 'shutT', again: 'againT' };
+  /* It is over, and somebody has to want to come back, if that is possible at all. */
+  const GONE = ['goneT', 'goneB', ''], OVER = { ended: ['endT', '', 'rejoin'], taken: ['takenT', '', 'rejoin'], gone: GONE, key: GONE, refused: GONE, used: GONE };
+  /* Another PC has the place there, or that PC controls one itself. */
+  const BUSY = { busy: 'dBusy', managing: 'dManaging' };
+  /* What is in the way. Some of it does not go away by waiting, and is said at once. */
+  const WHY = { net: 'fNet', hub: 'fHub', busy: 'many', direct: 'fDirect', oldPc: 'oldPc', oldPhone: 'newPc', here: 'fHere', same: 'fSame' }, STAYS = ['oldPc', 'oldPhone', 'here', 'same'];
+  /* It is there, but nobody can see its screen from here. */
+  const DARK = { lock: ['lockT', 'lockB', ''], ask: ['askT', 'askB', ''], none: ['noneT', '', ''], other: ['noT', 'noB', ''] };
+
+  let phase = 'wait', why = '', who = '', since = 0, limit = 0;      // how the connection is, and since when there is none
+  let left = '', shut = '', blind = '', shown = '', noted = 0;
+  let name = '';
+
+  /* Title, text and button, and whether it goes on by itself. Nothing at all while everything is as it should be. */
+  function word() {
+    if (phase === 'on') return shut || blind ? DARK[shut || blind] : null;
+    if (phase === 'off' && OVER[why]) return OVER[why];
+    if (phase === 'off' && BUSY[why] && (who || why === 'managing')) return [BUSY[why], '', 'retry'];
+    if (left) return [left, 'comesB', '', true];
+    if (performance.now() - since < LONG && !STAYS.includes(why)) return ['again', '', '', true];
+    return ['brokeT', WHY[why] || 'fAway', 'retry'];
+  }
+  function render() {
+    const w = word();
+    $('far').classList.toggle('dim', !!w);
+    $('word').hidden = !w;
+    bar.render();
+    const is = w ? [LANG, SKIN, name, who, ...w].join('|') : '';
+    if (is === shown) return;
+    shown = is;
+    if (!w) return keys.focus();
+    const [title, text, button, goes] = w, called = who || name;
+    $('wordi').innerHTML = cookie(goes ? 'ckl' : 'ckm', 84);
+    $('wordt').textContent = t(title, called);
+    $('wordb').textContent = text && t(text, called);
+    $('wordb').hidden = !text;
+    $('worda').textContent = button && t(button);
+    $('worda').hidden = !button;
+    if (button) $('worda').focus();
+  }
+  $('worda').onclick = () => { since = performance.now(); rejoin(); };
+  return {
+    render,
+    /* What the other PC is called on this one. */
+    about(n) { name = n; render(); },
+    /* Whether anything that is done here gets somewhere. */
+    open: () => phase === 'on' && !shut && !blind,
+    state(p, reason, more) {
+      if (phase === 'on' && p !== 'on') since = performance.now();
+      [phase, why, who] = [p, reason, more && more.who || ''];
+      if (LEAVES[why]) left = LEAVES[why];
+      if (p === 'on') left = shut = blind = '';
+      clearTimeout(limit);
+      if (p !== 'on') limit = setTimeout(render, since + LONG - performance.now() + 20);
+      render();
+    },
+    /* Its lock screen or the question for an administrator's permission is there: "lock", "ask", or "" when that is over. */
+    shut(v) { shut = v; if (v) keys.free(); render(); },
+    /* There is no picture: "none" if there is no screen at all. It ends with the next picture. */
+    blind(v) { if (blind === v) return; blind = v; if (v) keys.free(); render(); },
+    /* A word that leaves the picture where it is. */
+    note(k) {
+      clearTimeout(noted);
+      $('note').textContent = t(k);
+      $('note').hidden = false;
+      noted = setTimeout(() => { $('note').hidden = true; }, 8000);
+    },
+  };
+})();

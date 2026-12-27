@@ -516,6 +516,42 @@
     "e:screen-failed": "Impossible de capturer l'écran : %1",
     "e:fault": "Un composant a échoué et a été relancé (%1)"
   },
+  "remote": {
+    "monitor": "Écran",
+    "mon": "Écran %1",
+    "opts": "Options",
+    "quality": "Qualité de l'image",
+    "q0": "Fluide",
+    "q1": "Moyenne",
+    "q2": "Nette",
+    "altTab": "Envoyer Alt+Tab",
+    "winKey": "Envoyer la touche Windows",
+    "full": "Plein écran",
+    "fullX": "Quitter le plein écran",
+    "small": "Réduire",
+    "close": "Fermer la connexion",
+    "tip": "Pour quitter le plein écran, maintenez Échap ou placez le pointeur en haut",
+    "barred": "Cette fenêtre a été ouverte en tant qu'administrateur. Windows n'y accepte pas la souris ni le clavier à distance.",
+    "again": "Reconnexion en cours",
+    "brokeT": "Connexion interrompue",
+    "retry": "Réessayer",
+    "rejoin": "Se reconnecter",
+    "sleepT": "%1 est en veille",
+    "shutT": "%1 s'est éteint",
+    "againT": "%1 redémarre",
+    "comesB": "La connexion sera rétablie automatiquement dès que l'ordinateur sera joignable.",
+    "lockT": "L'ordinateur distant est verrouillé",
+    "lockB": "L'écran de verrouillage de Windows ne peut pas être déverrouillé d'ici. Cela doit être fait sur l'ordinateur lui-même.",
+    "askT": "Windows demande une autorisation",
+    "askB": "Il n'est pas possible d'y répondre d'ici. L'image reviendra automatiquement après la réponse sur l'ordinateur lui-même.",
+    "noneT": "Aucun écran n'est connecté à l'ordinateur distant.",
+    "noT": "L'écran ne peut pas être capturé",
+    "noB": "L'image reviendra automatiquement dès que ce sera de nouveau possible.",
+    "takenT": "La session a été reprise par %1",
+    "endT": "La session à distance a été terminée sur %1.",
+    "goneT": "L'association a été supprimée",
+    "goneB": "Pour vous reconnecter à %1, associez de nouveau les deux ordinateurs."
+  },
   "tray": {
     "menu": "Envoyer avec Cookimote",
     "open": "Ouvrir Cookimote",
@@ -534,6 +570,9 @@
     "far-asks": "%1 souhaite accéder à cet ordinateur. Cliquez ici pour répondre.",
     "net-new": "L'ordinateur est sur un nouveau réseau. Lui faites-vous confiance ? Cliquez ici pour répondre.",
     "off": "aucun appareil connecté",
-    "port": "Cookimote ne peut pas démarrer : d'autres programmes utilisent tous les ports réseau dont il a besoin."
+    "port": "Cookimote ne peut pas démarrer : d'autres programmes utilisent tous les ports réseau dont il a besoin.",
+    "sign": "%1 contrôle cet ordinateur à distance",
+    "sign-cut": "Déconnecter",
+    "sign-over": "Session à distance terminée"
   }
 }

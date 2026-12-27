@@ -301,6 +301,7 @@ impl App {
         for s in self.phones().iter().filter(|s| s.device == id) {
             s.out.json(&json!({"t": "me", "name": name}));
         }
+        self.far_say(id, &json!({"t": "name", "name": name}));
         self.windows_changed();
     }
     /// The same phone has turned up under two names: a page there has just shown that it holds a key of both.

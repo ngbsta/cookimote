@@ -43,7 +43,7 @@ const devices = (() => {
     const f = fails[d.id];
     return f && (f.why === 'busy' && f.who || f.why === 'managing') ? f : null;
   }
-  const WHY = { away: 'fAway', net: 'fNet', hub: 'fHub', busy: 'many', direct: 'fDirect', old: 'oldPc', new: 'newPc', here: 'fHere', same: 'fSame', lost: 'fAway' };
+  const WHY = { away: 'fAway', net: 'fNet', hub: 'fHub', busy: 'many', direct: 'fDirect', oldPc: 'oldPc', oldPhone: 'newPc', here: 'fHere', same: 'fSame', lost: 'fAway' };
   function saysPc(d) {
     const on = deskOf(d).on, f = fails[d.id];
     if (on === 'by') return t('dBy');
@@ -58,7 +58,7 @@ const devices = (() => {
   }
   function reason(d) {
     const f = fails[d.id];
-    return f && !busy(d) && !deskOf(d).on ? t(WHY[f.why] || 'fAway', f.who || '') : '';
+    return f && !busy(d) && !deskOf(d).on ? t(WHY[f.why] || 'fAway', f.who || d.name) : '';
   }
   function buttons(d) {
     if (!d.pc) return '';

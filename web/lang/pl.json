@@ -516,6 +516,42 @@
     "e:screen-failed": "Nie udało się przechwycić ekranu: %1",
     "e:fault": "Jeden ze składników zawiódł i uruchomiono go ponownie (%1)"
   },
+  "remote": {
+    "monitor": "Monitor",
+    "mon": "Monitor %1",
+    "opts": "Opcje",
+    "quality": "Jakość obrazu",
+    "q0": "Płynna",
+    "q1": "Średnia",
+    "q2": "Ostra",
+    "altTab": "Wyślij Alt+Tab",
+    "winKey": "Wyślij klawisz Windows",
+    "full": "Pełny ekran",
+    "fullX": "Zamknij pełny ekran",
+    "small": "Minimalizuj",
+    "close": "Zamknij połączenie",
+    "tip": "Aby zamknąć pełny ekran, przytrzymaj klawisz Esc lub przesuń wskaźnik do górnej krawędzi",
+    "barred": "To okno otwarto jako administrator. Windows nie przyjmuje tu zdalnych działań myszy i klawiatury.",
+    "again": "Trwa ponowne łączenie",
+    "brokeT": "Połączenie zostało przerwane",
+    "retry": "Spróbuj ponownie",
+    "rejoin": "Połącz ponownie",
+    "sleepT": "Komputer %1 jest uśpiony",
+    "shutT": "Komputer %1 został wyłączony",
+    "againT": "Komputer %1 uruchamia się ponownie",
+    "comesB": "Połączenie zostanie przywrócone automatycznie, gdy tylko komputer będzie dostępny.",
+    "lockT": "Komputer zdalny jest zablokowany",
+    "lockB": "Ekranu blokady systemu Windows nie można odblokować stąd. Trzeba to zrobić bezpośrednio na tym komputerze.",
+    "askT": "System Windows prosi o zgodę",
+    "askB": "Nie można na to odpowiedzieć stąd. Obraz wróci automatycznie po udzieleniu odpowiedzi bezpośrednio na tym komputerze.",
+    "noneT": "Do komputera zdalnego nie jest podłączony żaden ekran.",
+    "noT": "Nie można przechwycić ekranu",
+    "noB": "Obraz wróci automatycznie, gdy tylko będzie to znowu możliwe.",
+    "takenT": "Sesję przejął komputer %1",
+    "endT": "Sesja zdalna została zakończona na komputerze %1.",
+    "goneT": "Parowanie zostało usunięte",
+    "goneB": "Aby znów połączyć się z komputerem %1, sparuj oba komputery ponownie."
+  },
   "tray": {
     "menu": "Wyślij przez Cookimote",
     "open": "Otwórz Cookimote",
@@ -534,6 +570,9 @@
     "far-asks": "%1 prosi o dostęp do tego komputera. Kliknij tutaj, aby odpowiedzieć.",
     "net-new": "Komputer jest w nowej sieci. Czy jest ona zaufana? Kliknij tutaj, aby odpowiedzieć.",
     "off": "brak połączonych urządzeń",
-    "port": "Nie można uruchomić Cookimote: wszystkie potrzebne porty sieciowe są zajęte przez inne programy."
+    "port": "Nie można uruchomić Cookimote: wszystkie potrzebne porty sieciowe są zajęte przez inne programy.",
+    "sign": "%1 zdalnie steruje tym komputerem",
+    "sign-cut": "Rozłącz",
+    "sign-over": "Sesja zdalna zakończona"
   }
 }

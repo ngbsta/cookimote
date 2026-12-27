@@ -516,6 +516,42 @@
     "e:screen-failed": "No se pudo capturar la pantalla: %1",
     "e:fault": "Un componente falló y se reinició (%1)"
   },
+  "remote": {
+    "monitor": "Monitor",
+    "mon": "Monitor %1",
+    "opts": "Opciones",
+    "quality": "Calidad de imagen",
+    "q0": "Fluida",
+    "q1": "Media",
+    "q2": "Nítida",
+    "altTab": "Enviar Alt+Tab",
+    "winKey": "Enviar la tecla Windows",
+    "full": "Pantalla completa",
+    "fullX": "Salir de pantalla completa",
+    "small": "Minimizar",
+    "close": "Cerrar conexión",
+    "tip": "Para salir de pantalla completa, mantenga pulsada la tecla Esc o lleve el puntero al borde superior",
+    "barred": "Esta ventana se abrió como administrador. Windows no acepta aquí el ratón ni el teclado de forma remota.",
+    "again": "Restableciendo la conexión",
+    "brokeT": "Conexión interrumpida",
+    "retry": "Reintentar",
+    "rejoin": "Volver a conectar",
+    "sleepT": "%1 está en suspensión",
+    "shutT": "%1 se ha apagado",
+    "againT": "%1 se está reiniciando",
+    "comesB": "La conexión se restablecerá automáticamente en cuanto el ordenador esté disponible.",
+    "lockT": "El ordenador remoto está bloqueado",
+    "lockB": "La pantalla de bloqueo de Windows no se puede desbloquear desde aquí. Hay que hacerlo en el propio ordenador.",
+    "askT": "Windows pide permiso",
+    "askB": "No se puede responder desde aquí. La imagen volverá automáticamente cuando se responda en el propio ordenador.",
+    "noneT": "No hay ninguna pantalla conectada al ordenador remoto.",
+    "noT": "No se puede capturar la pantalla",
+    "noB": "La imagen volverá automáticamente en cuanto sea posible.",
+    "takenT": "%1 ha asumido la sesión",
+    "endT": "La sesión remota se finalizó desde %1.",
+    "goneT": "La vinculación se ha eliminado",
+    "goneB": "Para volver a conectarse a %1, vincule de nuevo los dos ordenadores."
+  },
   "tray": {
     "menu": "Enviar con Cookimote",
     "open": "Abrir Cookimote",
@@ -534,6 +570,9 @@
     "far-asks": "%1 quiere acceder a este ordenador. Haga clic aquí para responder.",
     "net-new": "El ordenador está en una red nueva. ¿Confía en ella? Haga clic aquí para responder.",
     "off": "ningún dispositivo conectado",
-    "port": "Cookimote no puede iniciarse: otros programas usan todos los puertos de red que necesita."
+    "port": "Cookimote no puede iniciarse: otros programas usan todos los puertos de red que necesita.",
+    "sign": "%1 controla este ordenador de forma remota",
+    "sign-cut": "Desconectar",
+    "sign-over": "Sesión remota finalizada"
   }
 }

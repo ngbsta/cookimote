@@ -38,6 +38,9 @@ pub struct Config {
     pub paired: bool,
     /// Version that ran last, to refresh the icon cache after an update.
     pub version: String,
+    /// Where the sign was last that says who controls this PC. It stands in the file of the other PCs, see mates.rs.
+    #[serde(skip)]
+    pub sign: Option<[i32; 2]>,
 }
 
 impl Default for Config {
@@ -56,6 +59,7 @@ impl Default for Config {
             no_menu: false,
             paired: false,
             version: String::new(),
+            sign: None,
         }
     }
 }
@@ -103,7 +107,9 @@ impl Config {
             Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
             r => {
                 let mut c = r.ok().and_then(|b| serde_json::from_slice::<Config>(&b).ok()).unwrap_or_default().repaired();
-                c.devices.extend(crate::mates::load(dir, &c.remote.own_key())?);
+                let (pcs, sign) = crate::mates::load(dir, &c.remote.own_key())?;
+                c.devices.extend(pcs);
+                c.sign = sign;
                 Ok(c)
             }
         }
@@ -127,7 +133,7 @@ impl Config {
     }
     pub fn save(&self, dir: &Path) -> std::io::Result<()> {
         write(dir, &serde_json::to_vec_pretty(self).unwrap_or_default())?;
-        crate::mates::save(dir, &self.remote.own_key(), &self.devices)
+        crate::mates::save(dir, &self.remote.own_key(), &self.devices, self.sign)
     }
 }
 

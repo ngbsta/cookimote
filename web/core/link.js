@@ -2,7 +2,7 @@
    How it comes about is the business of the way. What the PC says is heard by whoever has put a handler into "on", see docs/protocol.md.
    What somebody sees of all this is the business of the screens. They bring `view`:
      state(s, why, more, screen)   on: the PC is there. wait: it is being looked for, and for a moment that is all there is to say. slow: that takes its time.
-                                   off: it is not there, and `why` is the reason. pair: neither is any way to it
+                                   off: it is not there, and `why` is the reason. pair: neither is any way to it. more.who: whom the reason is about
      road(v)                       "near" or "far", and nothing at the PC's own address at home
      delay(ms)                     how long the PC takes to answer
      hint(k)                       somebody may be asked something right now that nobody understands without a word about it
@@ -10,7 +10,7 @@
      left(seconds)                 there were too many wrong attempts, and the next one has to wait for so long */
 const SPEAKS = 3;      // the language both ends speak
 /* From these nobody comes back without having asked for it. */
-const GIVEN_UP = ['ended', 'gone', 'used', 'refused', 'key'];
+const GIVEN_UP = ['ended', 'taken', 'gone', 'used', 'refused', 'key'];
 /* Here the next attempt comes by itself. */
 const PASSES = ['away', 'net', 'hub', 'busy', 'direct', 'faroff'];
 
@@ -83,13 +83,14 @@ function refused(w, more) {
   if ((w === 'net' || w === 'hub') && !retry.tries && waiting()) return view.later(connect);
   clearTimeout(slow);
   if (w === 'wait') return blocked(more);
-  state('off', { ticket: 'used', code: 'used', old: more === 'pc' ? 'oldPc' : 'oldPhone' }[w] || w);
+  state('off', { ticket: 'used', code: 'used', old: more === 'pc' ? 'oldPc' : 'oldPhone' }[w] || w, { who: w === 'old' ? '' : more });
   if (w === 'ask') again = setTimeout(connect, 2200); else if (PASSES.includes(w)) view.later(connect);
 }
 
 /* ---- the end of a connection, and the way back ---- */
-/* The connection is dead or about to be: let go of everything that hangs on it. */
+/* The connection is dead or about to be: let go of everything that hangs on it. If the PC still hears that, it need not wait for the silence. */
 function drop() {
+  ask({ t: 'leave' });
   way.close();
   if (!live) return;
   live = false;
@@ -113,7 +114,7 @@ function seek() {
   slow = setTimeout(() => { if (!live && waiting()) state('slow', why); }, 700);
 }
 /* Somebody has had enough for now. Nothing connects by itself then until somebody asks for it, and nothing is lost: this device stays paired. */
-function hangUp() { stopTrying(); tries = 0; state('off', 'ended'); }
+function hangUp(why = 'ended', more) { stopTrying(); tries = 0; state('off', why, more); }
 function stopTrying() { resting = true; clearTimeout(again); retry.anew(); drop(); }
 /* Somebody asked for the next attempt. */
 function tryAgain() {
@@ -191,6 +192,7 @@ host.seen(wake); host.moved(wake); host.leaves(() => { if (on.away) on.away(); }
 let unasked = false, byeT = 0;
 on.no = v => {
   if (v.why === 'cut') return hangUp();      // somebody at the PC has ended it: the same as if it had been ended here
+  if (v.why === 'taken') return hangUp('taken', { who: v.who });      // somebody else has come in our place
   drop();
   state('off', unasked ? 'used' : v.why === 'faroff' ? 'faroff' : v.why === 'gone' || !way.home ? 'gone' : 'key');
 };

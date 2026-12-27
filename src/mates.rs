@@ -45,6 +45,15 @@ impl Mate {
     pub fn new(me: &Pair, key: &str, hub: &str, slot: &str) -> Mate {
         Mate { me: Secret::new(hex(&me.private) + &hex(&me.public)), key: key.into(), hub: hub.into(), slot: slot.into(), ..Default::default() }
     }
+    /// Remembers something about its window, next to what is there already.
+    pub fn keep(&mut self, new: &serde_json::Map<String, Value>) {
+        if !self.window.is_object() {
+            self.window = json!({});
+        }
+        if let Some(o) = self.window.as_object_mut() {
+            o.extend(new.clone());
+        }
+    }
     pub fn pair(&self) -> Option<Pair> {
         let b = unhex(self.me.get())?;
         let (private, public) = b.split_first_chunk::<32>()?;
@@ -64,28 +73,31 @@ struct Entry {
 struct Kept {
     own: String,
     l: Vec<Entry>,
+    /// Where the sign was last that says who controls this PC.
+    sign: Option<[i32; 2]>,
 }
 
-/// The paired PCs as they are on the disk. An error means that they are there, but cannot be read right now.
-pub fn load(dir: &Path, own: &str) -> io::Result<Vec<Device>> {
+/// The paired PCs as they are on the disk, and where the sign is to be. An error means that they are there, but cannot be read right now.
+pub fn load(dir: &Path, own: &str) -> io::Result<(Vec<Device>, Option<[i32; 2]>)> {
     let b = match config::patient(|| std::fs::read(dir.join(FILE))) {
-        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok((Vec::new(), None)),
         r => r?,
     };
-    let k: Kept = serde_json::from_slice(&b).unwrap_or_default();
+    let mut k: Kept = serde_json::from_slice(&b).unwrap_or_default();
     if k.own != own {
-        return Ok(Vec::new());
+        k.l.clear();
     }
-    Ok(k.l.into_iter().filter(|e| e.pc.pair().is_some() && !e.device.far.is_empty()).map(|e| Device { pc: Some(e.pc), ..e.device }).collect())
+    let l = k.l.into_iter().filter(|e| e.pc.pair().is_some() && !e.device.far.is_empty()).map(|e| Device { pc: Some(e.pc), ..e.device }).collect();
+    Ok((l, k.sign))
 }
 /// Writes them down, if that is anything new.
-pub fn save(dir: &Path, own: &str, devices: &[Device]) -> io::Result<()> {
+pub fn save(dir: &Path, own: &str, devices: &[Device], sign: Option<[i32; 2]>) -> io::Result<()> {
     static LAST: Mutex<Vec<u8>> = Mutex::new(Vec::new());
     let l: Vec<Entry> = devices.iter().filter_map(|d| Some(Entry { pc: d.pc.clone()?, device: d.clone() })).collect();
     if l.is_empty() && !dir.join(FILE).exists() {
         return Ok(());
     }
-    let text = serde_json::to_vec_pretty(&Kept { own: own.into(), l }).unwrap_or_default();
+    let text = serde_json::to_vec_pretty(&Kept { own: own.into(), l, sign }).unwrap_or_default();
     let mut last = LAST.get();
     if *last != text {
         config::write_as(dir, FILE, &text)?;

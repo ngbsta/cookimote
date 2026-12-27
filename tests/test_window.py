@@ -95,7 +95,7 @@ STATES = {
     'in session': dict(devices=MANY, here=['ph'], desk=dict(pc=dict(on='of', ms=6))),
     'taken': dict(devices=MANY, fails=[['pc', 'busy', DEPOT], ['dp', 'managing']]),
     'take it?': dict(devices=MANY, fails=[['pc', 'busy', DEPOT]], click=['[data-do=take]']),
-    **{f'not connected: {k}': dict(devices=MANY, here=['ph'], fails=[['pc', k, DEPOT], ['dp', k, 'Ofis']]) for k in ('away', 'net', 'hub', 'busy', 'direct', 'old', 'new', 'here', 'same')},
+    **{f'not connected: {k}': dict(devices=MANY, here=['ph'], fails=[['pc', k, DEPOT], ['dp', k, 'Ofis']]) for k in ('away', 'net', 'hub', 'busy', 'direct', 'oldPc', 'oldPhone', 'here', 'same')},
     'remove them all?': dict(devices=MANY, more=dict(late=True), click=['[data-do=forget]']),
     # the files
     'no files yet': dict(devices=MANY, here=['ph'], tab='files'),

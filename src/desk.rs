@@ -126,15 +126,19 @@ impl Desk {
     pub fn call(&self, device: &str) -> Result<(), No> {
         self.0.get().call(device)
     }
-    /// What a window of ours says about its connection.
-    pub fn stands(&self, device: &str, live: bool, ms: u64) {
-        if let Some(o) = self.0.get().of.iter_mut().find(|o| o.device == device) {
-            (o.live, o.ms) = (live, ms);
-        }
+    /// What a window of ours says about its connection. True if there is one now where there was none, or the other way round.
+    pub fn stands(&self, device: &str, live: bool, ms: u64) -> bool {
+        let mut s = self.0.get();
+        let Some(o) = s.of.iter_mut().find(|o| o.device == device) else { return false };
+        o.ms = ms;
+        std::mem::replace(&mut o.live, live) != live
     }
-    /// The window is gone, or nobody calls there any more.
-    pub fn done(&self, device: &str) {
-        self.0.get().of.retain(|o| o.device != device);
+    /// The window is gone, or nobody calls there any more. True if there was a connection.
+    pub fn done(&self, device: &str) -> bool {
+        let mut s = self.0.get();
+        let live = s.of.iter().any(|o| o.device == device && o.live);
+        s.of.retain(|o| o.device != device);
+        live
     }
     /// The PC that is in control right now.
     pub fn by(&self) -> Option<String> {

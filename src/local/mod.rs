@@ -364,6 +364,7 @@ fn route(s: &mut impl Write, q: &Request) -> io::Result<()> {
     match q.path.as_str() {
         "/" => page(s, q, &pages::phone()),
         "/pc" if q.ip.is_loopback() && same(q.q("t"), &app().pc_token) => page(s, q, &pages::pc()),
+        "/far" if q.ip.is_loopback() && same(q.q("t"), &app().pc_token) => page(s, q, &pages::far()),
         // Lets a phone that came in by IP find a lasting name, and check that it leads to this same PC.
         "/id" => reply(s, 200, "application/json", json!({"app": NAME, "id": app().run, "names": app().addresses().iter().filter(|a| a.contains(".local")).collect::<Vec<_>>()}).to_string().as_bytes(), &(q.readable() + "Cache-Control: no-store\r\n"), false),
         "/favicon.ico" | "/icon-48.png" => reply(s, 200, "image/png", pages::ICON_48, DAY, false),

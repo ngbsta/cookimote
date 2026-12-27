@@ -1,4 +1,4 @@
-//! The two web pages, built into the exe: letters, icons, styles and code in one file each.
+//! The web pages, built into the exe: letters, icons, styles and code in one file each.
 use crate::app::app;
 use crate::themes::{self, Theme};
 use crate::util::{gzip, Lock};
@@ -120,13 +120,24 @@ pub fn pc() -> Arc<Page> {
     })
 }
 
+/// The window with the screen of another PC.
+pub fn far() -> Arc<Page> {
+    kept("remote", |t| {
+        let css = [web!("base.css"), web!("own/own.css"), web!("remote/remote.css"), web!("theme.css")];
+        let line = vec![web!("core/far.js"), web!("core/retry.js"), web!("core/link.js"), web!("core/mirror.js")];
+        let screens = vec![web!("remote/stage.js"), web!("remote/pointer.js"), web!("remote/mouse.js"), web!("remote/keys.js"), web!("remote/bar.js"), web!("remote/says.js")];
+        let js = [vec![web!("shared.js"), web!("words.js"), web!("store.js"), web!("theme.js")], core(), line, screens].concat();
+        own(web!("remote/remote.html"), &css, &js, web!("remote/remote.js"), "remote", t)
+    })
+}
+
 /// What a page fetches when it puts on another theme: "oven/phone" is the theme for that page, "oven/pics/key.webp" one of its pictures.
 pub fn theme(path: &str) -> Option<(&'static str, Vec<u8>)> {
     let (id, what) = path.split_once('/')?;
     let t = themes::all().into_iter().find(|t| t.id == id)?;
     Some(match what.strip_prefix("pics/") {
         Some(n) => ("image/webp", t.picture(n)?.to_vec()),
-        None if matches!(what, "phone" | "window") => ("application/json", t.pack(what)),
+        None if matches!(what, "phone" | "window" | "remote") => ("application/json", t.pack(what)),
         None => return None,
     })
 }

@@ -3,10 +3,12 @@ mod capture;
 mod clip;
 mod crypt;
 mod desk;
+mod far;
 mod input;
 mod media;
 mod players;
 mod shell;
+mod sign;
 mod smtc;
 mod sound;
 mod sys;
@@ -17,15 +19,17 @@ mod uia;
 mod web;
 mod wire;
 
-pub use crate::geom::{Cursor, Monitor, News};
-pub use capture::{cursor, cursor_image, shut, Capture};
+pub use crate::geom::{Monitor, News, Pointer};
+pub use capture::{cursor_image, pointer, shut, Capture};
 pub use clip::{read as clip_read, write as clip_write};
 pub use crypt::{lock, meet as p256_meet, pair as p256_pair, unlock};
-pub use input::{button, keys, move_by, move_to, text, touch, touch_ready, wheel};
+pub use far::{close_far, open_far, show_far, size_far, small_far};
+pub use input::{button, keyboard, keys, locks, move_by, move_to, press, text, touch, touch_ready, wheel};
 pub use desk::{barred, window, windows};
 pub use media::Desk;
 pub use shell::{fetch, in_cloud, open_shared, row, row_tip, set_row, thumb};
-pub use sys::{addresses, autostart, boot, card_behind, card_of, clock, firewall, fix_firewall, free_space, inbox, monitors, networks, open, pc_name, restart, seal, set_autostart, show_files, shut_down, sleep, system, system_lang, unseal};
+pub use sign::sign;
+pub use sys::{addresses, autostart, boot, card_behind, card_of, clock, firewall, fix_firewall, free_space, inbox, monitors, networks, open, pc_name, restart, seal, set_autostart, show_files, shut_down, sleep, system, system_lang, unseal, Awake};
 pub use wire::Wire;
 pub use ui::{came, language_changed, main, notify, pick_files, show_window, skin_changed, status_changed, window_seen};
 
@@ -92,8 +96,3 @@ impl Drop for Reg {
     }
 }
 
-
-// ---- the windows with the screens of other PCs: they come with the next step ----
-pub fn open_far(_: &str, _: bool) {}
-pub fn show_far(_: &str) {}
-pub fn close_far(_: &str) {}

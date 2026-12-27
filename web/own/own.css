@@ -23,3 +23,5 @@
 .sw{width:50px;height:29px;border-radius:15px}
 .sw::before,.sw .ck{top:2.5px;left:2.5px;width:24px;height:24px}
 .sw.on::before,.sw.on .ck{transform:translateX(21px)}
+/* the colours of the frame around a window, as in theme.json */
+:root{--bar:#152151;--edge:#2a3a72;--bart:#aab8de}

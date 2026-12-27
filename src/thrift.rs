@@ -1,11 +1,11 @@
-//! How large and how fine the live screen is for a phone that is not at home. There it costs somebody's mobile data, and a large picture is long on its way.
+//! How large and how fine the live screen is for whoever is not at home. A phone pays for it with its mobile data, and a large picture is long on its way.
 //! So it starts small. While much of it moves, it gets what the network carries and what the chosen quality allows, and once it stands still for a moment
-//! it comes in its whole size, once.
+//! it comes in its whole size, once. Whoever says that nobody pays for it gets whatever the network carries.
 use std::time::{Duration, Instant};
 
 /// How much of the size the phone asked for, step by step.
 const SIZES: [f64; 4] = [0.36, 0.5, 0.71, 1.0];
-/// Bytes that a picture in motion may take in a second, for each of the three choices of quality. The last one takes what it gets.
+/// Bytes that a picture in motion may take in a second, for each of the three choices of quality, if somebody pays for them. The last one takes what it gets.
 const ALLOWED: [f64; 3] = [250_000.0, 600_000.0, f64::MAX];
 /// Bytes that a point of a whole picture takes, about. Only to guess how long a larger one would be on its way.
 const POINT: f64 = 0.16;
@@ -17,6 +17,8 @@ pub const STILL: u32 = 700;
 pub struct Thrift {
     size: usize,
     tier: usize,
+    /// Nobody pays for what goes out.
+    free: bool,
     /// Bytes in a second that the network carries, as seen on the pictures so far.
     rate: f64,
     /// Pictures in a row that were cheap.
@@ -26,19 +28,25 @@ pub struct Thrift {
     fresh: bool,
 }
 impl Thrift {
-    pub fn new(tier: usize, now: Instant) -> Thrift {
-        Thrift { size: 1, tier, rate: 200_000.0, good: 0, moved: now, fresh: true }
+    pub fn new(tier: usize, free: bool, now: Instant) -> Thrift {
+        // Where nobody pays the first picture still comes a little smaller, so that it is there sooner.
+        let (size, rate) = if free { (2, 2e6) } else { (1, 200_000.0) };
+        Thrift { size, tier, free, rate, good: 0, moved: now, fresh: true }
     }
     pub fn scale(&self) -> f64 {
         SIZES[self.size]
     }
-    /// The phone looks at something else now, or in another quality.
-    pub fn follow(&mut self, tier: usize) {
-        (self.tier, self.fresh) = (tier, true);
+    /// Something else is looked at now, or in another quality.
+    pub fn follow(&mut self, tier: usize, free: bool) {
+        (self.tier, self.free, self.fresh) = (tier, free, true);
+    }
+    /// Somebody pays for it.
+    pub fn saves(&self) -> bool {
+        !self.free
     }
     /// What may go out in a second.
     pub fn budget(&self) -> f64 {
-        (self.rate * 0.85).min(ALLOWED[self.tier]).max(25_000.0)
+        (self.rate * 0.85).min(if self.free { f64::MAX } else { ALLOWED[self.tier] }).max(25_000.0)
     }
     /// The phone has shown a picture of so many bytes, this long after it was sent. `quick` is how long a tiny one takes.
     pub fn seen(&mut self, bytes: usize, ms: f64, quick: f64) {
@@ -47,9 +55,10 @@ impl Thrift {
             self.rate += (r.min(20e6) - self.rate) * 0.3;
         }
     }
-    /// How long to wait after a picture of so many bytes.
-    pub fn rest(&self, bytes: usize) -> Duration {
-        Duration::from_secs_f64((bytes as f64 / self.budget()).clamp(0.030, 1.0))
+    /// How long to wait after a picture of so many bytes, and at least this long.
+    pub fn rest(&self, bytes: usize, least: Duration) -> Duration {
+        let least = if self.free { least.as_secs_f64() } else { 0.030 };
+        Duration::from_secs_f64((bytes as f64 / self.budget()).clamp(least, 1.0))
     }
     /// Something moved, and a picture of so many bytes went out for it. Sets the quality of the next one, between the two limits. True if the size changes.
     pub fn paid(&mut self, bytes: usize, quality: &mut f64, (top, low): (f64, f64), now: Instant) -> bool {
@@ -106,7 +115,7 @@ mod tests {
             let b = whole * t.scale().powi(2) * (quality / 74.0f64).powf(0.9);
             t.seen(b as usize, 60.0 + b / rate * 1000.0, 60.0);
             t.paid(b as usize, &mut quality, (74.0, 42.0), t0 + Duration::from_secs_f64(at));
-            at += t.rest(b as usize).as_secs_f64().max(b / rate);
+            at += t.rest(b as usize, Duration::from_millis(13)).as_secs_f64().max(b / rate);
             if at > secs / 2.0 {
                 n += 1;
                 sum += b;
@@ -117,17 +126,27 @@ mod tests {
     #[test]
     fn a_film_runs_on_every_line() {
         for (tier, rate, whole) in [(1, 5e6, 250e3), (1, 2.5e6, 250e3), (1, 0.5e6, 250e3), (1, 0.25e6, 120e3), (0, 5e6, 250e3), (2, 5e6, 250e3)] {
-            let mut t = Thrift::new(tier, Instant::now());
+            let mut t = Thrift::new(tier, false, Instant::now());
             let (fps, size, bytes) = film(&mut t, rate, whole, 30.0);
             assert!(fps > 7.0, "{tier} {rate} {whole}: {fps} a second");
             assert!(bytes < ALLOWED[tier] * 1.15 && bytes < rate, "{tier} {rate} {whole}: {bytes} bytes a second");
             assert!(tier < 2 || size == 3, "the best quality takes what it gets: {size}");
         }
     }
+    /// Whoever does not pay gets what the network carries, in every quality. A narrow one still has to do.
+    #[test]
+    fn nobody_pays() {
+        for (tier, rate, whole, least) in [(1, 12e6, 250e3, 28.0), (0, 12e6, 250e3, 28.0), (2, 6e6, 250e3, 16.0), (2, 0.5e6, 250e3, 7.0), (2, 0.1e6, 250e3, 3.0)] {
+            let mut t = Thrift::new(tier, true, Instant::now());
+            let (fps, size, bytes) = film(&mut t, rate, whole, 30.0);
+            assert!(fps > least && bytes < rate, "{tier} {rate}: {fps} a second, {bytes} bytes, size {size}");
+            assert!(rate < 1e6 || size == 3, "{tier} {rate}: smaller than it has to be");
+        }
+    }
     #[test]
     fn what_stands_still_comes_whole_and_only_once() {
         let t0 = Instant::now();
-        let mut t = Thrift::new(1, t0);
+        let mut t = Thrift::new(1, false, t0);
         film(&mut t, 0.6e6, 250e3, 10.0);
         let points = (1760.0 * 990.0 * t.scale() * t.scale()) as usize;
         assert!(!t.still(points, t.moved + Duration::from_millis(300)));
@@ -142,7 +161,7 @@ mod tests {
     }
     #[test]
     fn a_thin_line_never_gets_what_would_take_seconds() {
-        let mut t = Thrift::new(1, Instant::now());
+        let mut t = Thrift::new(1, false, Instant::now());
         film(&mut t, 40e3, 100e3, 20.0);
         assert!(!t.still((1760.0 * 990.0 * t.scale() * t.scale()) as usize, t.moved + Duration::from_secs(2)) || t.size < 3);
     }

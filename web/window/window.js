@@ -7,8 +7,6 @@ let tab = 'devs', had = 0;
 const tell = o => program.tell(o);
 const nameOf = n => n === 'Phone' ? t('phone') : n;      // a phone that did not say what it is
 const listed = (...l) => l.filter(Boolean).join({ ja: '、', zh: '，' }[LANG.slice(0, 2)] || ', ');
-/* A place on the page that only changes when there is something new, so nothing in it loses the focus. */
-function fill(e, html) { if (e.html !== html) { e.html = html; e.innerHTML = html; } }
 
 function render() {
   if (!st) return;

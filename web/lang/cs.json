@@ -516,6 +516,42 @@
     "e:screen-failed": "Obrazovku se nepodařilo sejmout: %1",
     "e:fault": "Jedna součást selhala a byla znovu spuštěna (%1)"
   },
+  "remote": {
+    "monitor": "Monitor",
+    "mon": "Monitor %1",
+    "opts": "Možnosti",
+    "quality": "Kvalita obrazu",
+    "q0": "Plynulá",
+    "q1": "Střední",
+    "q2": "Ostrá",
+    "altTab": "Odeslat Alt+Tab",
+    "winKey": "Odeslat klávesu Windows",
+    "full": "Celá obrazovka",
+    "fullX": "Ukončit celou obrazovku",
+    "small": "Minimalizovat",
+    "close": "Ukončit připojení",
+    "tip": "Celou obrazovku ukončíte podržením klávesy Esc nebo přesunutím ukazatele k hornímu okraji",
+    "barred": "Toto okno bylo otevřeno jako správce. Windows zde nepřijímá vzdálený vstup z myši a klávesnice.",
+    "again": "Obnovuje se připojení",
+    "brokeT": "Připojení bylo přerušeno",
+    "retry": "Zkusit znovu",
+    "rejoin": "Znovu připojit",
+    "sleepT": "Počítač %1 je v režimu spánku",
+    "shutT": "Počítač %1 byl vypnut",
+    "againT": "Počítač %1 se restartuje",
+    "comesB": "Připojení se obnoví automaticky, jakmile bude počítač dostupný.",
+    "lockT": "Vzdálený počítač je uzamčen",
+    "lockB": "Zamykací obrazovku Windows nelze odemknout odsud. Je to nutné udělat přímo na daném počítači.",
+    "askT": "Windows žádá o povolení",
+    "askB": "Na to nelze odpovědět odsud. Obraz se vrátí automaticky, jakmile někdo odpoví přímo na daném počítači.",
+    "noneT": "Ke vzdálenému počítači není připojena žádná obrazovka.",
+    "noT": "Obrazovku nelze snímat",
+    "noB": "Obraz se vrátí automaticky, jakmile to bude znovu možné.",
+    "takenT": "Relaci převzal počítač %1",
+    "endT": "Vzdálená relace byla ukončena na počítači %1.",
+    "goneT": "Párování bylo zrušeno",
+    "goneB": "Chcete-li se k počítači %1 znovu připojit, spárujte oba počítače znovu."
+  },
   "tray": {
     "menu": "Odeslat přes Cookimote",
     "open": "Otevřít Cookimote",
@@ -534,6 +570,9 @@
     "far-asks": "%1 žádá o přístup k tomuto počítači. Odpovíte kliknutím sem.",
     "net-new": "Počítač je v nové síti. Důvěřujete jí? Odpovíte kliknutím sem.",
     "off": "žádné připojené zařízení",
-    "port": "Cookimote nelze spustit: všechny síťové porty, které potřebuje, používají jiné programy."
+    "port": "Cookimote nelze spustit: všechny síťové porty, které potřebuje, používají jiné programy.",
+    "sign": "%1 ovládá tento počítač na dálku",
+    "sign-cut": "Odpojit",
+    "sign-over": "Vzdálená relace byla ukončena"
   }
 }

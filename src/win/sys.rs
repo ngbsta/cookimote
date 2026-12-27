@@ -24,7 +24,7 @@ use windows::Win32::System::Com::*;
 use windows::Win32::System::Diagnostics::Debug::{SetUnhandledExceptionFilter, EXCEPTION_POINTERS};
 use windows::Win32::System::LibraryLoader::*;
 use windows::Win32::System::Ole::IEnumVARIANT;
-use windows::Win32::System::Power::SetSuspendState;
+use windows::Win32::System::Power::{SetSuspendState, SetThreadExecutionState, ES_CONTINUOUS, ES_DISPLAY_REQUIRED, ES_SYSTEM_REQUIRED};
 use windows::Win32::System::Registry::{HKEY_LOCAL_MACHINE, KEY_READ};
 use windows::Win32::System::Shutdown::*;
 use windows::Win32::System::SystemInformation::*;
@@ -542,5 +542,19 @@ unsafe fn all_rules(rules: &INetFwRules) -> windows::core::Result<Vec<(INetFwRul
                 }
             }
         }
+    }
+}
+
+/// As long as there is one of these, the PC does not go to sleep by itself, and its screen stays on. Windows counts that for the thread that asks for it.
+pub struct Awake;
+impl Awake {
+    pub fn new() -> Awake {
+        unsafe { SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED) };
+        Awake
+    }
+}
+impl Drop for Awake {
+    fn drop(&mut self) {
+        unsafe { SetThreadExecutionState(ES_CONTINUOUS) };
     }
 }

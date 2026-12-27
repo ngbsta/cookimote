@@ -1,7 +1,7 @@
 """Two PCs, each with its own window, in the networks of far.py. A stands in one house. B stands in another one (`far`), or is carried into the house of A (`home`)."""
 import json, os, re, sys, time
 from far import *
-from common import Check, until
+from common import Check, menu, row, until
 
 HOLD = "(W=>{window.WebSocket=function(...a){return window.ws=new W(...a)}})(WebSocket)"      # the page keeps its socket to itself
 class Pc:
@@ -42,21 +42,44 @@ class Pc:
         try: return json.load(open(s.home + '/pcs.json')).get('l', [])
         except OSError: return []
     def tells(s, **o): s.s.win.send(json.dumps(o))
+    def did(s):
+        """What happened on this PC since somebody asked last, without the movements of the mouse."""
+        l = s.s.log(); new = l[s.seen:]; s.seen = len(l); return [x for x in new if isinstance(x, dict) and not set(x) & {'far', 'sign', 'awake', 'at', 'notify'}]
+    seen = 0
+    def connect(s, to, size=(1120, 674), dots=1, take=False, wait=True):
+        """"Connect" in the list, or "Take over". What Windows does then the test does: it opens the window that the program wants, with the address it would have."""
+        d = next(d for d in s.pcs() if d['name'] == to); n = len(s.s.log('far')); b = row(s.g, to); b.locator(f'[data-do={"take" if take else "connect"}]').click()
+        if take: b.locator('[data-do=take].sure').click()
+        assert until(lambda: len(s.s.log('far')) > n, 5), 'no window'
+        l = [x for x in s.s.log() if isinstance(x, dict) and 'far' in x][-1]; assert l['far'] == d['id'] and l.get('take') == take, l; return s.opens(d['id'], size, dots, take, wait)
+    def opens(s, id, size=(1120, 674), dots=1, take=False, wait=True):
+        r = s.b.new_page(viewport=dict(width=size[0], height=size[1]), device_scale_factor=dots); r.errors = []; r.on('pageerror', lambda e: r.errors.append(str(e))); r.id = id
+        r.goto(f'http://127.0.0.1:{s.port}/far?t={s.s.info["pc"]}&far={id}' + ('&take=1' if take else ''))
+        if wait: assert until(lambda: r.evaluate("live && mirror.drawn > 0"), 12), r.evaluate("[phase, why, live]"); time.sleep(.15)
+        return r
+def word(r):
+    """What stands in the middle of a window with another PC's screen: title, text and button. None while there is only the picture."""
+    return r.evaluate("$('word').hidden ? null : ['wordt','wordb','worda'].map(i => $(i).hidden ? '' : $(i).textContent.replace(/\u2060/g, ''))")
 class Two:
     def __init__(s, pw, home=True, hub={}, names=('OFFICE-PC', 'DEPOT-PC'), on=True, **net):
         s.pw = pw; s.net = Net(**net); s.hub = s.net.hub(**hub) if on else None; s.door = s.net.door()
         if home: s.net.go('home')
         time.sleep(.5)
         s.A = Pc(s, names[0], 'ck-pc', '192.168.1.10', 2770, on=on); s.B = Pc(s, names[1], 'ck-phone', '192.168.1.20' if home else '10.0.0.10', 2772, on=on)
-    def pair(s):
+    def pair(s, A=None, B=None):
         """B types what A shows. In one house that is all of it, otherwise both have to say yes. In the end somebody has read what both windows say."""
-        s.B.types(s.A.digits())
-        ok = until(lambda: s.B.pcs() and s.A.pcs() or s.B.g.evaluate("!!adding.question()") and s.A.st['remote']['ask'], 15); assert ok, (s.B.says(), s.A.st['remote'])
-        if not s.B.pcs(): s.B.g.click('#yes'); s.A.g.click('#yes')
-        ok = until(lambda: s.B.pcs() and s.A.pcs() and s.A.head() == s.B.head() == 'Device added', 10); assert ok, (s.B.says(), s.A.st['remote'], s.A.pcs(), s.B.pcs(), s.A.head(), s.B.head())
-        s.A.g.click('#yes'); s.B.g.click('#yes')
-    def errors(s): return s.A.g.errors + s.B.g.errors
+        A, B = A or s.A, B or s.B; a, b = len(A.pcs()), len(B.pcs()); B.types(A.digits()); have = lambda: len(B.pcs()) > b and len(A.pcs()) > a
+        ok = until(lambda: have() or B.g.evaluate("!!adding.question()") and A.st['remote']['ask'], 15); assert ok, (B.says(), A.st['remote'])
+        if not have(): B.g.click('#yes'); A.g.click('#yes')
+        ok = until(lambda: have() and A.head() == B.head() == 'Device added', 10); assert ok, (B.says(), A.st['remote'], A.pcs(), B.pcs(), A.head(), B.head())
+        A.g.click('#yes'); B.g.click('#yes')
+    def third(s, name='STUDIO-PC'):
+        """One more, in the house of A."""
+        s.C = Pc(s, name, 'ck-pc', '192.168.1.10', 2774); return s.C
+    C = None
+    def pcs(s): return [p for p in (s.A, s.B, s.C) if p]
+    def errors(s): return [e for p in s.pcs() for e in p.g.errors]
     def end(s):
-        for p in (s.A, s.B): p.b.close(); p.s.stop()
+        for p in s.pcs(): p.b.close(); p.s.stop()
         if s.hub: s.hub.stop()
         s.door.stop(); s.net.close()

@@ -2,7 +2,7 @@
    The program hands the page what it needs and does what it says. Nobody else can speak to it this way: the address only exists on this PC, and there is a word in it that is new
    with every start. The pages that open here are the main window (window/) and the screen of another PC (remote/). */
 const program = (() => {
-  const query = new URLSearchParams(location.search), word = query.get('t'), far = query.get('far') || '';
+  const query = new URLSearchParams(location.search), word = query.get('t'), far = query.get('far') || '';      // far: which other PC this window is about
   const waiting = [];
   let socket = null;
   const address = (path, more) => `ws://${location.host}${path}?${new URLSearchParams({ t: word, ...more })}`;
@@ -14,7 +14,7 @@ const program = (() => {
     return true;
   }
   return {
-    far, address,
+    far, address, take: query.has('take'),      // take: whoever is there now has to go
     /* hear(message) gets everything that nobody has asked for. lost(ever) comes when the program is gone, and says whether it was ever there. */
     open(hear, lost) {
       let ever = false;
@@ -39,6 +39,7 @@ const host = {
   hidden: () => document.hidden, home: false, agent: navigator.userAgent,
   seen(f) { document.addEventListener('visibilitychange', () => { if (!document.hidden) f(); }); addEventListener('focus', f); },
   leaves(f) { addEventListener('pagehide', f); },
+  moved(f) { addEventListener('online', f); },
 };
 /* The program carries the letters: over the home network, or to the introduction service. */
 const line = {
@@ -57,3 +58,5 @@ const mates = {
   read: async m => ({ ...m, pc: unb64(m.pc), me: await mates.pair(m.me) }),
   keep: p => { program.tell({ t: 'keep', id: p.id, n: p.n }); return Promise.resolve(); },
 };
+/* A place on the page that only changes when there is something new, so nothing in it loses the focus. */
+function fill(e, html) { if (e.html !== html) { e.html = html; e.innerHTML = html; } }

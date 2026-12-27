@@ -154,6 +154,7 @@ impl App {
         }
         self.save();
         self.tell_phones(|| json!({"t": "lang", "v": self.cfg.get().lang}));
+        self.fars_say(&self.looks());
         self.windows_changed();
         crate::plat::language_changed();
     }
@@ -164,6 +165,7 @@ impl App {
         }
         self.save();
         self.tell_phones(|| json!({"t": "skin", "v": self.skin()}));
+        self.fars_say(&self.looks());
         self.windows_changed();
         crate::plat::skin_changed();
     }
@@ -222,11 +224,33 @@ impl App {
     pub fn windows_say(&self, v: &Value) {
         self.windows_text(&v.to_string());
     }
+    /// Something for the windows with the screens of other PCs.
+    pub fn fars_say(&self, v: &Value) {
+        self.fars.get().iter().for_each(|f| f.1.json(v));
+    }
+    /// Something for the one with the screen of that PC.
+    pub fn far_say(&self, id: &str, v: &Value) {
+        self.fars.get().iter().filter(|f| f.0 == id).for_each(|f| f.1.json(v));
+    }
+    /// How those windows have to look.
+    fn looks(&self) -> Value {
+        json!({"t": "looks", "lang": self.lang(), "skin": self.skin()})
+    }
     /// The page in the window with that PC's screen hears that it is over, and why.
     pub fn end_window(&self, id: &str, why: &str, who: &str) {
-        let t = json!({"t": "end", "why": why, "who": who});
-        self.fars.get().iter().filter(|f| f.0 == id).for_each(|f| f.1.json(&t));
-        self.desk.done(id);
+        self.far_say(id, &json!({"t": "end", "why": why, "who": who}));
+        self.far_over(id);
+    }
+    /// Somebody at this PC does not want it to be controlled any more. The other one may come back whenever somebody there wants it to, but not by itself.
+    pub fn cut(&self) {
+        self.phones().iter().filter(|s| s.is_pc()).for_each(|s| s.dismiss("cut"));
+    }
+    /// Our connection to that PC has come to an end.
+    pub fn far_over(&self, id: &str) {
+        if self.desk.done(id) {
+            let name = self.device(id).map(|d| d.name).unwrap_or_default();
+            self.event("far-off", &[&name]);
+        }
     }
     /// Something small for the window that comes often.
     pub fn windows_text(&self, t: &str) {

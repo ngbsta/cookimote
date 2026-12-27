@@ -516,6 +516,42 @@
     "e:screen-failed": "Could not capture the screen: %1",
     "e:fault": "A component failed and was started again (%1)"
   },
+  "remote": {
+    "monitor": "Monitor",
+    "mon": "Monitor %1",
+    "opts": "Options",
+    "quality": "Picture quality",
+    "q0": "Smooth",
+    "q1": "Balanced",
+    "q2": "Sharp",
+    "altTab": "Send Alt+Tab",
+    "winKey": "Send Windows key",
+    "full": "Full screen",
+    "fullX": "Exit full screen",
+    "small": "Minimize",
+    "close": "Close connection",
+    "tip": "To exit full screen, hold Esc or move the pointer to the top edge",
+    "barred": "This window was opened as administrator. Windows does not accept remote mouse and keyboard input here.",
+    "again": "Reconnecting",
+    "brokeT": "Connection lost",
+    "retry": "Try again",
+    "rejoin": "Reconnect",
+    "sleepT": "%1 is asleep",
+    "shutT": "%1 was shut down",
+    "againT": "%1 is restarting",
+    "comesB": "The connection is restored automatically as soon as the computer can be reached.",
+    "lockT": "The remote computer is locked",
+    "lockB": "The Windows lock screen cannot be unlocked from here. That has to be done at the computer itself.",
+    "askT": "Windows is asking for permission",
+    "askB": "This cannot be answered from here. The picture returns automatically once it has been answered at the computer itself.",
+    "noneT": "No display is connected to the remote computer.",
+    "noT": "The screen cannot be captured",
+    "noB": "The picture returns automatically as soon as this is possible again.",
+    "takenT": "The session was taken over by %1",
+    "endT": "The remote session was ended on %1.",
+    "goneT": "The pairing was removed",
+    "goneB": "To connect to %1 again, pair the two computers again."
+  },
   "tray": {
     "menu": "Send with Cookimote",
     "open": "Open Cookimote",
@@ -534,6 +570,9 @@
     "far-asks": "%1 wants to access this computer. Click here to answer.",
     "net-new": "The computer is on a new network. Do you trust it? Click here to answer.",
     "off": "no device connected",
-    "port": "Cookimote cannot start: other programs are using every network port it needs."
+    "port": "Cookimote cannot start: other programs are using every network port it needs.",
+    "sign": "%1 is controlling this computer remotely",
+    "sign-cut": "Disconnect",
+    "sign-over": "Remote session ended"
   }
 }

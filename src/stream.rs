@@ -38,6 +38,8 @@ struct Wish {
     w: usize,
     h: usize,
     tier: usize,
+    /// Nobody pays for what is sent.
+    free: bool,
 }
 
 struct State {
@@ -53,7 +55,7 @@ pub struct View {
 }
 impl Default for View {
     fn default() -> Self {
-        View { on: AtomicBool::new(false), s: Mutex::new(State { wish: Wish { view: 0, r: [0.0, 0.0, 1.0, 1.0], w: 1280, h: 720, tier: 1 }, asked: 0 }), seen: Mutex::default() }
+        View { on: AtomicBool::new(false), s: Mutex::new(State { wish: Wish { view: 0, r: [0.0, 0.0, 1.0, 1.0], w: 1280, h: 720, tier: 1, free: false }, asked: 0 }), seen: Mutex::default() }
     }
 }
 impl View {
@@ -88,7 +90,7 @@ pub fn configure(s: &Session, v: &Value) {
         if r[2] - r[0] < 0.02 || r[3] - r[1] < 0.02 {
             r = [0.0, 0.0, 1.0, 1.0];
         }
-        st.wish = Wish { view: v["v"].as_u64().unwrap_or(0) as u32, r, w: v["w"].as_u64().unwrap_or(1280).clamp(64, 4096) as usize, h: v["h"].as_u64().unwrap_or(720).clamp(64, 4096) as usize, tier: v["q"].as_u64().unwrap_or(1).min(2) as usize };
+        st.wish = Wish { view: v["v"].as_u64().unwrap_or(0) as u32, r, w: v["w"].as_u64().unwrap_or(1280).clamp(64, 4096) as usize, h: v["h"].as_u64().unwrap_or(720).clamp(64, 4096) as usize, tier: v["q"].as_u64().unwrap_or(1).min(2) as usize, free: v["free"] == true };
         st.asked += 1;
     }
     if !s.view.on.swap(true, Relaxed) {
@@ -152,7 +154,7 @@ struct Eye {
     slow: f64,
     quality: f64,
     good: u32,
-    cursor: Option<plat::Cursor>,
+    pointer: plat::Pointer,
     shapes: HashSet<u64>,
 }
 
@@ -161,15 +163,15 @@ impl Eye {
         Eye {
             whose, tally: Tally::new(Instant::now()),
             thrift: None, asked: 0, view: 0, tier: 1, area: Area { key: 0, x: 0, y: 0, sw: 1, sh: 1, w: 0, h: 0 }, tiles: Tiles::new(1, 1), id: 0, flight: VecDeque::new(), next: Instant::now(),
-            quick: 30.0, slow: 0.0, quality: 0.0, good: 0, cursor: None, shapes: HashSet::new(),
+            quick: 30.0, slow: 0.0, quality: 0.0, good: 0, pointer: plat::Pointer::Elsewhere, shapes: HashSet::new(),
         }
     }
     fn follow(&mut self, s: &Session, m: &plat::Monitor) {
         let far = s.road() == Road::Far;
-        if far != self.thrift.is_some() {
-            (self.thrift, self.quality, self.asked) = (far.then(|| Thrift::new(1, Instant::now())), 0.0, u32::MAX);
-        }
         let st = s.view.s.get();
+        if far != self.thrift.is_some() {
+            (self.thrift, self.quality, self.asked) = (far.then(|| Thrift::new(1, st.wish.free, Instant::now())), 0.0, u32::MAX);
+        }
         if st.asked == self.asked {
             return;
         }
@@ -183,10 +185,10 @@ impl Eye {
         self.view = w.view;
         if self.tier != w.tier || self.quality == 0.0 {
             self.tier = w.tier;
-            self.quality = if self.thrift.is_some() { TIERS[w.tier].1 } else { TIERS[w.tier].0 } as f64;
+            self.quality = if self.thrift.is_some() && !w.free { TIERS[w.tier].1 } else { TIERS[w.tier].0 } as f64;
         }
         if let Some(t) = &mut self.thrift {
-            t.follow(w.tier);
+            t.follow(w.tier, w.free);
         }
         self.tiles = Tiles::new(self.area.w, self.area.h);
         self.next = Instant::now();
@@ -259,7 +261,8 @@ impl Eye {
     }
     /// How long to wait after a picture of this size.
     fn rest(&self, bytes: usize) -> Duration {
-        self.thrift.as_ref().map_or(FRAME - Duration::from_millis(3), |t| t.rest(bytes))
+        let least = FRAME - Duration::from_millis(3);
+        self.thrift.as_ref().map_or(least, |t| t.rest(bytes, least))
     }
 }
 
@@ -291,7 +294,11 @@ fn watch(mon: usize) {
             continue;
         }
         eyes.retain(|e| vs.iter().any(|s| s.id == e.0));
-        let Some(m) = plat::monitors().get(mon).cloned() else {
+        let mons = plat::monitors();
+        let Some(m) = mons.get(mon).cloned() else {
+            if mons.is_empty() {
+                dark(&vs, "none");
+            }
             std::thread::sleep(Duration::from_millis(200));
             continue;
         };
@@ -316,7 +323,7 @@ fn watch(mon: usize) {
                         told = 2;
                         app().event("screen-failed", &[&e]);
                     }
-                    vs.iter().for_each(|s| s.out.json(&json!({"t": "noscreen"})));
+                    dark(&vs, plat::shut());
                     std::thread::sleep(Duration::from_millis(700));
                     continue;
                 }
@@ -354,11 +361,11 @@ fn watch(mon: usize) {
                 continue;
             }
         };
-        let cur = plat::cursor(&m);
+        let at = plat::pointer(&m);
         let ms = t0.elapsed().as_millis() as u32 + 1000;
         for s in &vs {
             let e = &mut eyes.iter_mut().find(|e| e.0 == s.id).expect("eye").1;
-            show_cursor(s, e, cur);
+            show_pointer(s, e, at);
             if !matches!(news, plat::News::None) {
                 e.tally.changed(Instant::now());
             }
@@ -399,7 +406,7 @@ fn watch(mon: usize) {
                 continue;
             } else if e.tiles.rough() && e.flight.is_empty() {
                 // From afar only the best choice gets the very best.
-                let (still, fine) = if e.thrift.is_some() { (thrift::STILL, if full { fine } else { top }) } else { (STILL, fine) };
+                let (still, fine) = if e.thrift.as_ref().is_some_and(Thrift::saves) { (thrift::STILL, if full { fine } else { top }) } else { (STILL, fine) };
                 (e.tiles.polish(ms.saturating_sub(still), 330_000), fine, !full)
             } else {
                 continue;
@@ -418,21 +425,27 @@ fn watch(mon: usize) {
     }
 }
 
-fn show_cursor(s: &Session, e: &mut Eye, c: Option<plat::Cursor>) {
-    if c == e.cursor {
+/// There is no picture right now. Why: there is no screen at all ("none"), or what is there now belongs to Windows alone ("lock", "ask"). Nothing if nobody knows.
+fn dark(to: &[Arc<Session>], why: &str) {
+    to.iter().for_each(|s| s.out.json(&json!({"t": "noscreen", "why": why})));
+}
+
+fn show_pointer(s: &Session, e: &mut Eye, p: plat::Pointer) {
+    if p == e.pointer {
         return;
     }
-    if let Some(c) = c {
-        if e.shapes.insert(c.shape) {
-            if let Some(i) = plat::cursor_image(c.shape) {
-                s.out.json(&json!({"t": "shape", "id": c.shape, "w": i.w, "h": i.h, "x": i.x, "y": i.y, "d": crate::util::base64(&i.rgba)}));
-            }
+    e.pointer = p;
+    let c = match p {
+        plat::Pointer::At(c) => c,
+        plat::Pointer::Hidden => return s.out.text("ch"),
+        plat::Pointer::Elsewhere => return s.out.text("c"),
+    };
+    if e.shapes.insert(c.shape) {
+        if let Some(i) = plat::cursor_image(c.shape) {
+            s.out.json(&json!({"t": "shape", "id": c.shape, "w": i.w, "h": i.h, "x": i.x, "y": i.y, "d": crate::util::base64(&i.rgba)}));
         }
-        s.out.text(&format!("c{},{},{}", c.x, c.y, c.shape));
-    } else {
-        s.out.text("c");
     }
-    e.cursor = c;
+    s.out.text(&format!("c{},{},{}", c.x, c.y, c.shape));
 }
 
 /// One message, big-endian: view, id, size of the view, its place on the monitor, then the pieces: x, y, w, h, length, JPEG.

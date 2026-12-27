@@ -516,6 +516,42 @@
     "e:screen-failed": "Der Bildschirm konnte nicht aufgenommen werden: %1",
     "e:fault": "Eine Komponente ist ausgefallen und wurde neu gestartet (%1)"
   },
+  "remote": {
+    "monitor": "Monitor",
+    "mon": "Monitor %1",
+    "opts": "Optionen",
+    "quality": "Bildqualität",
+    "q0": "Flüssig",
+    "q1": "Mittel",
+    "q2": "Scharf",
+    "altTab": "Alt+Tab senden",
+    "winKey": "Windows-Taste senden",
+    "full": "Vollbild",
+    "fullX": "Vollbild beenden",
+    "small": "Minimieren",
+    "close": "Verbindung schließen",
+    "tip": "Zum Beenden des Vollbilds Esc gedrückt halten oder den Zeiger an den oberen Rand bewegen",
+    "barred": "Dieses Fenster wurde als Administrator geöffnet. Windows nimmt hier keine Maus- und Tastatureingaben aus der Ferne an.",
+    "again": "Verbindung wird wiederhergestellt",
+    "brokeT": "Verbindung unterbrochen",
+    "retry": "Erneut versuchen",
+    "rejoin": "Erneut verbinden",
+    "sleepT": "%1 ist im Energiesparmodus",
+    "shutT": "%1 wurde heruntergefahren",
+    "againT": "%1 wird neu gestartet",
+    "comesB": "Die Verbindung wird automatisch wiederhergestellt, sobald der Computer erreichbar ist.",
+    "lockT": "Der entfernte Computer ist gesperrt",
+    "lockB": "Der Windows-Sperrbildschirm lässt sich von hier aus nicht entsperren. Das ist nur direkt an dem Computer möglich.",
+    "askT": "Windows bittet um eine Genehmigung",
+    "askB": "Das lässt sich von hier aus nicht beantworten. Sobald es direkt an dem Computer beantwortet ist, kommt das Bild automatisch zurück.",
+    "noneT": "An den entfernten Computer ist kein Bildschirm angeschlossen.",
+    "noT": "Der Bildschirm kann nicht aufgenommen werden",
+    "noB": "Sobald das wieder möglich ist, kommt das Bild automatisch zurück.",
+    "takenT": "Die Sitzung wurde von %1 übernommen",
+    "endT": "Die Fernsitzung wurde auf %1 beendet.",
+    "goneT": "Die Kopplung wurde aufgehoben",
+    "goneB": "Koppeln Sie die beiden Computer erneut, um sich wieder mit %1 zu verbinden."
+  },
   "tray": {
     "menu": "Mit Cookimote senden",
     "open": "Cookimote öffnen",
@@ -534,6 +570,9 @@
     "far-asks": "%1 möchte auf diesen Computer zugreifen. Klicken Sie zum Antworten hier.",
     "net-new": "Der Computer ist in einem neuen Netzwerk. Vertrauen Sie ihm? Klicken Sie zum Antworten hier.",
     "off": "kein Gerät verbunden",
-    "port": "Cookimote kann nicht starten: Andere Programme belegen alle Netzwerkports, die es benötigt."
+    "port": "Cookimote kann nicht starten: Andere Programme belegen alle Netzwerkports, die es benötigt.",
+    "sign": "%1 steuert diesen Computer aus der Ferne",
+    "sign-cut": "Verbindung trennen",
+    "sign-over": "Fernsitzung beendet"
   }
 }

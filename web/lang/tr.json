@@ -516,6 +516,42 @@
     "e:screen-failed": "Ekran yakalanamadı: %1",
     "e:fault": "Bir bileşen hata verdi ve yeniden başlatıldı (%1)"
   },
+  "remote": {
+    "monitor": "Monitör",
+    "mon": "%1. monitör",
+    "opts": "Seçenekler",
+    "quality": "Görüntü kalitesi",
+    "q0": "Akıcı",
+    "q1": "Dengeli",
+    "q2": "Net",
+    "altTab": "Alt+Tab gönder",
+    "winKey": "Windows tuşunu gönder",
+    "full": "Tam ekran",
+    "fullX": "Tam ekrandan çık",
+    "small": "Küçült",
+    "close": "Bağlantıyı kapat",
+    "tip": "Tam ekrandan çıkmak için Esc tuşunu basılı tutun veya imleci üst kenara taşıyın",
+    "barred": "Bu pencere yönetici yetkisiyle açılmış. Windows, uzaktan gelen fare ve klavye girişlerini burada kabul etmiyor.",
+    "again": "Yeniden bağlanılıyor",
+    "brokeT": "Bağlantı kesildi",
+    "retry": "Yeniden dene",
+    "rejoin": "Yeniden bağlan",
+    "sleepT": "%1 uyku modunda",
+    "shutT": "%1 kapatıldı",
+    "againT": "%1 yeniden başlatılıyor",
+    "comesB": "Bilgisayar ulaşılabilir olduğunda bağlantı kendiliğinden kurulur.",
+    "lockT": "Uzak bilgisayar kilitli",
+    "lockB": "Windows kilit ekranı buradan açılamaz. Kilidin o bilgisayarın başında açılması gerekir.",
+    "askT": "Windows onay istiyor",
+    "askB": "Bu soru buradan yanıtlanamaz. O bilgisayarın başında yanıtlandığında görüntü kendiliğinden gelir.",
+    "noneT": "Uzak bilgisayara bağlı bir ekran bulunamadı.",
+    "noT": "Ekran görüntüsü alınamıyor",
+    "noB": "Yeniden alınabildiğinde görüntü kendiliğinden gelir.",
+    "takenT": "Oturum %1 tarafından devralındı",
+    "endT": "Uzak oturum %1 üzerinden sonlandırıldı.",
+    "goneT": "Eşleştirme kaldırıldı",
+    "goneB": "%1 ile yeniden bağlantı kurmak için iki bilgisayarı yeniden eşleştirin."
+  },
   "tray": {
     "menu": "Cookimote ile gönder",
     "open": "Cookimote'u aç",
@@ -534,6 +570,9 @@
     "far-asks": "%1 bu bilgisayara erişmek istiyor. Yanıtlamak için buraya tıklayın.",
     "net-new": "Bilgisayar yeni bir ağa bağlandı. Bu ağa güveniyor musunuz? Yanıtlamak için buraya tıklayın.",
     "off": "bağlı cihaz yok",
-    "port": "Cookimote başlatılamadı: gereken ağ bağlantı noktalarının tümü başka programlar tarafından kullanılıyor."
+    "port": "Cookimote başlatılamadı: gereken ağ bağlantı noktalarının tümü başka programlar tarafından kullanılıyor.",
+    "sign": "%1 bu bilgisayarı uzaktan yönetiyor",
+    "sign-cut": "Bağlantıyı kes",
+    "sign-over": "Uzak oturum sonlandırıldı"
   }
 }
