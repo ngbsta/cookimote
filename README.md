@@ -1,6 +1,6 @@
 # 🍪 Cookimote
 
-Turns your phone or tablet into the touchpad, keyboard, player remote and live touch screen of your Windows 11 PC, at home and from anywhere. Files go both ways.
+Turns your phone or tablet into the touchpad, keyboard, player remote and live touch screen of your Windows 11 PC, at home and from anywhere. Files go both ways. And with Cookimote on two PCs, you control one from the other.
 
 There is no app to install on the phone, everything runs in the browser. It speaks Čeština, Deutsch, English, Español, Français, Polski, Slovenčina and Türkçe.
 
@@ -28,7 +28,7 @@ There is no app to install on the phone, everything runs in the browser. It spea
 
    The setup downloads a C compiler and Rust into a temporary folder and deletes them when it is done. It does not need an administrator. You can cancel it at any moment: it deletes everything it brought, and a version that is already installed stays as it was. To update, open the newer setup or replace the exe; your phones stay paired. That is also true if you come from Cookie Remote, as Cookimote was called until 2.0.
 2. If Windows asks about network access, allow it. Otherwise the phone cannot reach the PC.
-3. Scan the QR code in the window with the camera of your phone or tablet. At home that is all. If the phone is not on the same network, the window shows four digits and asks. For every further device press **Add a device**; each has a key of its own and can be taken off the list one by one.
+3. Scan the QR code in the window with the camera of your phone or tablet. At home that is all. If the phone is not on the same network, the window shows four digits and asks. For every further device press **Add device**; each has a key of its own and can be taken off the list one by one.
 4. Put it on the home screen, so that it opens like an app and without an address bar. The page shows how to get there: on an iPhone or iPad **Share** → **Add to Home Screen**, on Android the menu of the browser. This one icon works at home and everywhere else. The instructions are also in the page's settings.
 
 ### What it runs on
@@ -89,7 +89,7 @@ There are four ways to send a file from the PC to a phone or tablet, and all do 
 
 <p align="center"><img src="docs/files.png" width="80%" alt="A photo knocks on the phone, and the window on the PC shows what is on its way"></p>
 
-The setup adds the row to the right-click menu unless you untick it; the portable version does it once you switch it on in the window, under **Files**. No administrator is needed.
+The setup adds the row to the right-click menu unless you untick it; the portable version does it once you switch it on in the window, under **Settings**. No administrator is needed.
 
 If one device is connected, it gets the files. If there are several, the window asks, with the one that used the PC last at the top. If there is none, choose one of the paired devices: the files wait and go when it connects, for a day at most and as long as Cookimote runs. Several files are one sending. Folders cannot be sent.
 
@@ -102,16 +102,32 @@ On the phone a notice comes up at the top with **Get** and **Later**. It comes w
 | More than 200 MB on an iPhone or iPad, more than 500 MB on Android | Only at home. The browser loads it by itself, whatever its size, and can go on where it stopped if the connection breaks. On an iPhone that takes a detour through Safari, and the page says how. |
 | By the address in the home network (no internet, icons from before 3.2) | An iPhone shows a photo, to be held and saved to Photos or taken as a file, and loads everything else through Safari. Chrome says that a document cannot be loaded securely: tap **Keep**. There several documents come one by one, with a tap each. |
 
+## One PC from another
+
+Install Cookimote on both. On one of them press **Add device** in the window and type the code that the other one shows below its QR code. In the same house that is all; otherwise both windows show the same four digits and ask. From then on each of the two can control the other, so pair only your own. The first time needs the internet.
+
+Press **Connect** in the list. The screen of the other PC opens in a window of its own, with your mouse and your keyboard:
+
+<p align="center"><img src="docs/far.png" width="80%" alt="The screen of another PC in a window of its own"></p>
+
+- The picture is as sharp as the window is large. If the other PC has several monitors, choose one at the top. **Options** has the quality of the picture: a lower one is faster.
+- In the window, Alt+Tab, the Windows key and everything pressed together with it stay on the PC you sit at, and **Options** has a button that sends each of the two. On the full screen they go over as well. To get back, move the pointer to the top edge or hold Esc. The keys for volume and players always stay here.
+- The keyboards of the two may have different layouts: what you type comes out as you typed it.
+- As long as another PC controls this one, a small sign at the top of the screen says which, with a button that ends it.
+- Only one PC controls another at a time. If one is there already, the list says which, and you can take over.
+
+This works at home and from anywhere, as with a phone. At home, two PCs that are paired find each other without the internet as well. A locked PC cannot be unlocked from afar, and one that sleeps cannot be woken.
+
 ## At home and away
 
-**A paired device can use the PC from anywhere: on your Wi-Fi, on mobile data, in another country.** There is nothing to switch on. If a phone is lost, or somebody should not have access any more, take it off the list under **Paired devices** in the window on the PC, or in the settings of any other paired phone. It is out at once and gets in from nowhere. On that phone somebody can press **Request access**; then the window asks you, and a no is for good.
+**A paired device can use the PC from anywhere: on your Wi-Fi, on mobile data, in another country.** There is nothing to switch on. If a phone is lost, or somebody should not have access any more, take it off the list: **Remove pairing** under **Devices** in the window on the PC, or in the settings of any other paired phone. It is out at once and gets in from nowhere. On that phone somebody can press **Request access**; then the window asks you, and a no is for good.
 
 The phone and the PC talk directly to each other, encrypted from end to end. At home that stays within your network. There is no server in between that could read along. Two small free services help them find each other, **at home as well**: a page on GitHub, and one on Cloudflare that passes on a few sealed letters. They see your internet addresses and when the two look for each other, but no names, no keys and nothing of what you do. [How it works, and what it protects against](docs/remote.md).
 
 Good to know:
 
 - **New connection** on the phone reads the QR code in the window by itself: press **Scan the QR code** there. That also pairs an icon that is on the home screen already, where it stands. If the page gets no camera, take a photo of the code instead.
-- **Use a code** in the window shows six digits. Type them on the phone under **New connection**, with the same result. The phone has to be in the same network, anywhere else the window asks.
+- Below the QR code the window shows six digits. Type them on the phone under **New connection**, with the same result. The phone has to be in the same network, anywhere else the window asks.
 - Tap **Connected** at the top of the page to disconnect for now, or to go to another PC that this phone knows. It stays paired.
 - Without internet at home the window shows another code, for the address in your own network. That one works at home only. The icon says when the internet is missing and leads there with one tap.
 - A PC that sleeps cannot be reached. Cookimote does not change Windows' power settings.
@@ -135,7 +151,7 @@ A key goes only to the player that the phone shows, never to another program. Ho
 ## If something does not work
 
 - **The phone can't reach the PC:** Is the PC on and awake, and does it have internet? At home without internet both have to be on the same Wi-Fi. Guest networks keep devices apart. If the window shows a firewall warning, press **Fix**. If the phone says "Approve this network on the PC", answer the question in the window.
-- **The camera won't open the QR code:** Press **Use a code** in the window, open [cookimote.github.io](https://cookimote.github.io) or the address it shows in the phone's browser and type the 6 digits.
+- **The camera won't open the QR code:** Open [cookimote.github.io](https://cookimote.github.io) in the phone's browser and type the 6 digits that stand below the code.
 - **The icon says that the pairing was removed, or asks for a code:** Nothing has to be deleted. **Request access** asks the PC, and **New connection** takes the 6 digits.
 - **An old shortcut stops working one day:** One from before version 3.2 leads to the address in your network. If your network does not allow `cookimote.local`, it uses the PC's IP address and breaks when that changes. Remove it and add a new one from the QR code.
 - **A film is black on the phone:** Sites like Netflix protect their picture, so it can be black in the live view. It plays normally on the PC and the player buttons keep working.
@@ -151,7 +167,8 @@ New versions are announced on the [releases page](https://github.com/ngbsta/cook
 - The PC opens no port to the internet, and its web server accepts only devices in the same network. A stranger gets no answer that would tell him there is a PC.
 - If a version turns out to have a serious hole, the service on Cloudflare can say so. Then nobody gets in from outside any more until you update; at home it keeps working.
 - A file from the PC goes only to the device you choose, and only its name goes with it, not its folder. Its address cannot be guessed, works for this one device and ends when the file is there, when you call it off, or after a day. No phone can look into the folders of the PC.
-- Wrong tries have to wait longer and longer. In the window you can take off one device or forget all.
+- Wrong tries have to wait longer and longer. In the window you can take off one device or all of them.
+- A PC that is paired with yours can control it, and it is held to the same rules as a phone. Nothing that comes from it can start a program or open a file on the PC you sit at.
 - Keys are locked with Windows' own protection for your account. There are no statistics, no tracking and no ads.
 
 If you have found a hole, please do not write it into a public issue: use **Report a vulnerability** under the repository's Security tab.

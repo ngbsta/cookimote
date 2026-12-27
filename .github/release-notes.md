@@ -5,6 +5,15 @@ Two files, take one of them:
 
 Both were made from this source by GitHub, see [release.yml](https://github.com/ngbsta/cookimote/blob/main/.github/workflows/release.yml).
 
+New in 3.3:
+
+- **One PC controls another.** With Cookimote on both, press **Add device** on one of them and type the code that the other one shows. From then on they stand in each other's list, and **Connect** opens the other screen in a window of its own, with your mouse and your keyboard, at home and from anywhere. [How it goes](https://github.com/ngbsta/cookimote#one-pc-from-another).
+- **The window on the PC is simpler:** Devices, Files and Settings. Every device in the list can be renamed, disconnected or removed, and what was sent and received stands in one list.
+- **Disconnect a phone from the PC.** It stays paired, and does not come back until somebody presses **Reconnect** on it.
+- **A click on "file received" opens the folder** with that file selected, also from the notification centre. Several files are one notification.
+- **The code is always there,** below the QR code.
+- More than five PCs in one house no longer get in each other's way.
+
 New in 3.2.1:
 
 - **The phone reads the QR code itself.** Under **New connection** press **Scan the QR code** and point the camera at the window. The page stays where it is, so an icon on the home screen is paired without a detour through the browser. If the page gets no camera, take a photo of the code. The pictures never leave the phone.

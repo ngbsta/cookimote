@@ -1,12 +1,12 @@
-"""A picture of every screen: python3 pictures.py <folder> [tr en de…] [upright sideways states sizes pc] [milk|oven|pixel]
+"""A picture of every screen: python3 pictures.py <folder> [tr en de…] [upright sideways states sizes] [milk|oven|pixel]
 upright, sideways: a walk through the page on a small iPhone. states: everything it can say or ask besides, one picture each.
-sizes: the four tabs on every phone, tablet, window and unfolded phone. pc: the window on the PC."""
+sizes: the four tabs on every phone, tablet, window and unfolded phone.
+The windows on the PC: test_window.py and test_far.py, with a folder as well."""
 import sys
 from common import *
 from client import Ws
 from scenes import make
 from test_layout import states, side, SIZES, ANDROID, TABLET, STILL
-from test_window import FAR, FARS
 from PIL import Image, ImageDraw
 C=Q=D=''      # the cover, the square one and the desktop, see scenes.py
 WIDE=dict(width=812,height=375)
@@ -51,19 +51,12 @@ def sizes(pw,s,out,lang):
             for v in ('pad','play','more','scr'): p.ev(f"go('{v}')"); p.wait(1100 if v in('play','scr') else 300); p.shot(f"{out}/{lang}-sizes-{z[0]} {'sideways' if wide else 'upright'} {v}.png")
             p.close()
     b.close(); print(lang,'sizes',(len(SIZES)+len(ANDROID)+len(TABLET))*8)
-def pc(pw,s,out,lang):
-    en=lang=='en'; b=pw.chromium.launch(args=['--no-proxy-server']); g=b.new_page(viewport={'width':720,'height':585},device_scale_factor=2); er=[]; g.on('pageerror',lambda e:er.append(str(e))); n=[0]
-    def shot(name,ms=400): g.wait_for_timeout(ms); n[0]+=1; g.screenshot(path=f'{out}/{lang}-pc-{n[0]:02d} {name}.png')
-    g.goto(s.base+'/pc?t='+s.info['pc']); g.wait_for_timeout(400); g.click('#lang'); g.click(f'#langs [data-l={lang}]'); shot('first start',700); g.click('#code'); shot('code'); g.click('#code'); s.set(wall='blocked'); shot('firewall',1500); s.set(wall='ok')
-    w=Ws('127.0.0.1',s.port,s.key,name='iPhone'); w.send('p1,4'); g.click('#auto'); shot('connected',1200); g.click('#code'); shot('add a phone',900); g.click('#code'); w.send('{"t":"power","do":"timer","min":60}'); shot('timer',900); w.send('{"t":"power","do":"cancel"}'); w2=Ws('127.0.0.1',s.port,s.key,name='iPad'); w2.send('p1,12'); shot('two phones',1200); g.click('#devb'); shot('devices',500); g.click('.dev:nth-of-type(1) .dr'); shot('rename'); g.keyboard.press('Escape'); g.click('#forget'); shot('are you sure',300); g.keyboard.press('Escape'); w.close(); w2.close(); shot('waiting',1500); g.click('#worn'); shot('themes'); g.keyboard.press('Escape')
-    for name,o,at in FARS: g.evaluate(FAR,[o,at]); shot(name.strip(' …'),500)
-    print(lang,'pc',n[0],er); b.close()
 def sheet(out,pre,cols,w,to):
     fs=sorted(f for f in os.listdir(out) if f.startswith(pre)); ims=[Image.open(os.path.join(out,f)).convert('RGB') for f in fs]; h=ims[0].height*w//ims[0].width; r=-(-len(ims)//cols); o=Image.new('RGB',(cols*(w+14)+14,r*(h+34)+14),'#6d7076'); d=ImageDraw.Draw(o)
     for i,(f,im) in enumerate(zip(fs,ims)): x,y=14+(i%cols)*(w+14),14+(i//cols)*(h+34); o.paste(im.resize((w,h),Image.LANCZOS),(x,y+18)); d.text((x,y+3),f[len(pre):-4],fill='#fff')
     o.save(to); return o.size
 if __name__=='__main__':
-    out=sys.argv[1]; ALL=[f[:-5] for f in os.listdir(os.path.join(ROOT,'web','lang'))]; langs=[a for a in sys.argv[2:] if a in ALL] or ['tr','en']; KINDS=dict(upright=lambda *a:phone(*a,False),sideways=lambda *a:phone(*a,True),states=every,sizes=sizes,pc=pc); kinds=[a for a in sys.argv[2:] if a in KINDS] or list(KINDS); skin=([a for a in sys.argv[2:] if a in THEMES] or THEMES)[0]; os.makedirs(out,exist_ok=True)
+    out=sys.argv[1]; ALL=[f[:-5] for f in os.listdir(os.path.join(ROOT,'web','lang'))]; langs=[a for a in sys.argv[2:] if a in ALL] or ['tr','en']; KINDS=dict(upright=lambda *a:phone(*a,False),sideways=lambda *a:phone(*a,True),states=every,sizes=sizes); kinds=[a for a in sys.argv[2:] if a in KINDS] or list(KINDS); skin=([a for a in sys.argv[2:] if a in THEMES] or THEMES)[0]; os.makedirs(out,exist_ok=True)
     with sync_playwright() as pw:
         b=pw.chromium.launch(args=['--no-proxy-server']); C,Q,D=make(b); b.close()
         for l in langs:
