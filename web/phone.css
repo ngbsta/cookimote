@@ -203,7 +203,7 @@ html.droid #tp{color:transparent;font-family:monospace;letter-spacing:-1ch}
 /* the way from afar: a small mark in the bar, advice when there is none, the devices that have it */
 #road{display:none;color:var(--far)}#app.on #road:not(:empty){display:block}#road .i{display:block}
 a.btn{color:inherit;text-decoration:none;text-align:center}a.btn.main{color:var(--ink)}
-.fars{margin:12px 0 18px}.fars .win{gap:12px}.fars .win span{flex:1}.fars .win .fd{flex:none;width:auto;color:var(--moon)}.fars .btn{flex:none;padding:0 14px;font-size:15px}.btn.sure{background:var(--warn-bg);color:#f6c9d1}
+.fars{margin:12px 0 18px}.fars .win{gap:12px}.fars .win span{flex:1}.fars .win .di{flex:none;display:grid;place-items:center;width:26px;color:var(--moon)}.fars .btn{flex:none;padding:0 14px;font-size:15px}.btn.sure{background:var(--warn-bg);color:#f6c9d1}
 .note.calm{background:var(--key);color:var(--moon)!important}.note+.eats,.note+.soon{margin-top:10px}
 .foot{color:var(--far);font-size:14px;line-height:1.5;margin-top:16px;overflow-wrap:anywhere}
 /* just above the keys, never on them; above an open sheet it moves to the top */

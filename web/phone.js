@@ -149,7 +149,7 @@ after('no', closeSheet);      // nothing may lie on top of what is said then
 on.devs = v => {
   if (LAY && LAY.devs(v)) return;
   const twice = (e, go) => { let k = 0; const was = e.textContent; e.onclick = () => { buzz(); if (e.classList.contains('sure')) return go(); e.classList.add('sure'); e.textContent = t('devSure'); clearTimeout(k); k = setTimeout(() => { e.classList.remove('sure'); e.textContent = was; }, 3500); }; };
-  sheet(() => `<h2>${esc(t('devL'))}</h2><p>${esc(t('devB'))}</p><div class="fars">${v.l.map((d, i) => `<div class="win"><span class="fd">${icon(d.pc ? 'pc' : d.tablet ? 'tablet' : 'phone', 22)}</span><span><b>${esc(d.name)}</b><small>${esc(d.id === v.me ? t('devMe') : d.on ? t('on') : when('at', new Date(d.seen)))}</small></span><button class="btn" data-n="${i}">${esc(t('devRm'))}</button></div>`).join('')}</div>`, b => {
+  sheet(() => `<h2>${esc(t('devL'))}</h2><p>${esc(t('devB'))}</p><div class="fars">${v.l.map((d, i) => `<div class="win"><span class="di">${icon(d.pc ? 'pc' : d.tablet ? 'tablet' : 'phone', 22)}</span><span><b>${esc(d.name)}</b><small>${esc(d.id === v.me ? t('devMe') : d.on ? t('on') : when('at', new Date(d.seen)))}</small></span><button class="btn" data-n="${i}">${esc(t('devRm'))}</button></div>`).join('')}</div>`, b => {
     $$('[data-n]', b).forEach(e => twice(e, () => ask({ t: 'remove', id: v.l[e.dataset.n].id })));
   }, null, 'devs');
 };
