@@ -19,7 +19,8 @@ use windows::Win32::UI::Input::XboxController::{XInputGetState, XINPUT_STATE};
 use windows::UI::Input::Preview::Injection::{InjectedInputGamepadInfo, InputInjector};
 
 const ARG: &str = "--pad";
-const DRIVER: &str = "bus";
+/// With dashes: whatever has none is a file to be sent.
+const DRIVER: &str = "--bus";
 /// So often it is tried again when Windows takes one down, and so long one may take until it can be seen.
 const TRIES: usize = 12;
 const COMES: Duration = Duration::from_secs(4);
