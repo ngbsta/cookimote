@@ -1,11 +1,11 @@
 {
-  "name": {"cs": "Trouba", "de": "Ofen", "en": "Oven", "es": "Horno", "fr": "Four", "pl": "Piekarnik", "sk": "Rúra", "tr": "Fırın", "it": "Forno"},
+  "name": {"cs": "Trouba", "de": "Ofen", "en": "Oven", "es": "Horno", "fr": "Four", "pl": "Piekarnik", "sk": "Rúra", "tr": "Fırın", "it": "Forno", "pt-BR": "Forno", "nl": "Oven"},
   "place": 2,
   "bar": "#1f6d66",
   "letters": {"Corben": "corben.woff2", "Jost": "jost.woff2", "Caveat": "caveat.woff2"},
   "words": {
-    "baked": {"cs": "upečeno na %1", "de": "%1 gebacken", "en": "%1 baked", "es": "%1 horneado", "fr": "cuit à %1", "pl": "upieczone w %1", "sk": "upečené na %1", "tr": "%1 pişti", "it": "cotto al %1"},
-    "bakedAll": {"cs": "Hotovo!", "de": "Fertig!", "en": "Ready!", "es": "¡Listo!", "fr": "C’est prêt !", "pl": "Gotowe!", "sk": "Hotovo!", "tr": "Hazır!", "it": "Pronto!"}
+    "baked": {"cs": "upečeno na %1", "de": "%1 gebacken", "en": "%1 baked", "es": "%1 horneado", "fr": "cuit à %1", "pl": "upieczone w %1", "sk": "upečené na %1", "tr": "%1 pişti", "it": "cotto al %1", "pt-BR": "%1 assado", "nl": "%1 gebakken"},
+    "bakedAll": {"cs": "Hotovo!", "de": "Fertig!", "en": "Ready!", "es": "¡Listo!", "fr": "C’est prêt !", "pl": "Gotowe!", "sk": "Hotovo!", "tr": "Hazır!", "it": "Pronto!", "pt-BR": "Pronto!", "nl": "Klaar!"}
   },
   "frame": ["#1f6d66", "#2f8178", "#f8ebcd"],
   "sign": {"name": "Cookimote oven", "size": 15}

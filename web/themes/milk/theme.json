@@ -1,5 +1,5 @@
 {
-  "name": {"cs": "Mléko", "de": "Milch", "en": "Milk", "es": "Leche", "fr": "Lait", "pl": "Mleko", "sk": "Mlieko", "tr": "Süt", "it": "Latte"},
+  "name": {"cs": "Mléko", "de": "Milch", "en": "Milk", "es": "Leche", "fr": "Lait", "pl": "Mleko", "sk": "Mlieko", "tr": "Süt", "it": "Latte", "pt-BR": "Leite", "nl": "Melk"},
   "place": 1,
   "bar": "#152151",
   "frame": ["#152151", "#2a3a72", "#aab8de"],
