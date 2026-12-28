@@ -7,10 +7,11 @@ There is no app to install on the phone, everything runs in the browser. It spea
 <p align="center">
   <img src="docs/touchpad.png" width="24%" alt="Touchpad tab with click buttons, keys and volume">
   <img src="docs/player.png" width="24%" alt="Player tab with cover, time bar and playback buttons">
-  <img src="docs/shortcuts.png" width="24%" alt="Shortcuts tab with favourites, sending files and window keys">
+  <img src="docs/menu.png" width="24%" alt="The menu with favourites, remotes, files and the clipboard">
   <img src="docs/timer.png" width="24%" alt="Sleep, shut down and the shutdown timer">
 </p>
 <p align="center"><img src="docs/screen.png" width="80%" alt="The PC's screen live on the phone, held sideways"></p>
+<p align="center"><img src="docs/gamepad.png" width="80%" alt="The phone as a gamepad, held sideways"></p>
 <p align="center"><img src="docs/tablet.png" width="80%" alt="On a tablet the player and the touchpad stand side by side"></p>
 <p align="center"><img src="docs/themes.png" width="80%" alt="The player in the four themes: Milk, Oven, Pixel and Plain"></p>
 <p align="center"><img src="docs/window.png" width="60%" alt="The window on the PC"></p>

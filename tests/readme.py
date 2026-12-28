@@ -24,7 +24,7 @@ with sync_playwright() as pw:
         gap=40; o=Image.new('RGBA',(sum(i.width for i in l)+gap*(len(l)-1)*4,l[0].height),(0,0,0,0)); x=0
         for i in l: o.paste(i,(x,0)); x+=i.width+gap*4
         save(o,'themes',1600); s.wear('milk'); p.close()
-        p=phone(dict(width=812,height=375),SAFEL); p.ev("go('scr')"); shot(p,'screen',2600,1400,40); p.close()
+        p=phone(dict(width=812,height=375),SAFEL); p.ev("go('scr')"); shot(p,'screen',2600,1400,40); p.ev("go('pad');pads.open()"); shot(p,'gamepad',900,1400,40); p.close()
         p=phone(dict(width=1194,height=834),dict(top=24,bottom=20,left=0,right=0),2); p.ev("go('play')"); shot(p,'tablet',1600,1400,24); p.close()
         # a photo that knocks, for the picture about files
         p=phone(); p.g.route(re.compile(r'/thumb\?'),lambda r:r.fulfill(path=F)); photo=os.path.join(T,'IMG_2041.jpg'); open(photo,'wb').write(bytes(3_400_000)); s.get('/test/send?j='+urllib.parse.quote(json.dumps([photo]))); p.until("noteE.classList.contains('open')"); knock=shot(p,'knock',900,0); p.close(); s.stop()
@@ -32,8 +32,8 @@ with sync_playwright() as pw:
     with Server(2821) as s:
         g=b.new_page(viewport=dict(width=900,height=700),device_scale_factor=3); g.add_init_script(HOLD); g.goto(s.base+'/pc?t='+s.info['pc']); g.add_style_tag(content='#head{animation:none!important}'); g.wait_for_timeout(900)
         g.evaluate("""(()=>{ws.onmessage=null;const ago=h=>Date.now()-h*36e5,D=(id,name,o)=>({id,name,tablet:false,on:false,pc:false,seen:ago(3),...o});
-            st.devices=[D('a','iPhone',{on:true}),D('b','iPad',{tablet:true,on:true}),D('c','Workshop',{pc:true}),D('d','Laptop',{pc:true,seen:ago(50)})];st.phones=[{id:'a',name:'iPhone',ms:4,live:false},{id:'b',name:'iPad',ms:6,live:true}];
-            const f=(id,name,s,p)=>({id,at:Date.now()-60000*id,to:id===2?'iPad':'iPhone',on:true,n:1,name,s,p,size:4e6});st.row=true;st.tip='shift';st.sends=[f(1,'IMG_2041.jpg','wait',0),f(2,'Beyond the Far Hills.mkv','go',.42),f(4,'Tickets.pdf','there',1)];st.came=[{id:'x',name:'IMG_4127.jpg',from:'iPhone',at:Date.now()-240000}];render();devices.said('c','here');document.activeElement.blur()})()"""); g.wait_for_timeout(2300)
+            st.devices=[D('a','iPhone',{on:true}),D('b','iPad',{tablet:true,on:true}),D('c','Workshop',{pc:true,to:true}),D('d','Laptop',{pc:true,to:true,seen:ago(50)})];st.phones=[{id:'a',name:'iPhone',ms:4,live:false},{id:'b',name:'iPad',ms:6,live:true}];
+            const f=(id,name,s,p)=>({id,at:Date.now()-60000*id,to:id===2?'iPad':'iPhone',on:true,n:1,name,s,p,size:4e6});st.number='482913605';st.off=false;st.row=true;st.tip='shift';st.sends=[f(1,'IMG_2041.jpg','wait',0),f(2,'Beyond the Far Hills.mkv','go',.42),f(4,'Tickets.pdf','there',1)];st.came=[{id:'x',name:'IMG_4127.jpg',from:'iPhone',at:Date.now()-240000}];render();devices.said('c','here');document.activeElement.blur()})()"""); g.wait_for_timeout(2300)
         g.screenshot(path=T+'/window.png'); save(round_(T+'/window.png',900,10),'window',1080); g.click('#t-files'); g.evaluate('document.activeElement.blur()'); g.wait_for_timeout(700); g.screenshot(path=T+'/sent.png')
         w,k=round_(T+'/sent.png',900,10),knock; h=1500; k=k.resize((round(k.width*h/k.height),h),Image.LANCZOS); w=w.resize((1400,round(w.height*1400/w.width)),Image.LANCZOS); o=Image.new('RGBA',(k.width+90+w.width,h),(0,0,0,0)); o.paste(k,(0,0)); o.paste(w,(k.width+90,(h-w.height)//2)); save(o,'files',1400); g.close()
     b.close()

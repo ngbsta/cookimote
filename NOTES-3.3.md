@@ -14,8 +14,8 @@ How the tests are run, and what GitHub's machines are like: `git show origin/wor
 | 4 Mouse and keyboard | done and tried (the same, and `tests/windows/there.py`) |
 | 5 First pre-release | out as 3.3.0 (builds 27 and 28) from the branch `v3.3`: the tree of this branch without this file, one commit on top of main, and one more for every renewal. The owner tries it; he said on 27 December to go on to the end without waiting at the stops. main still needs his word |
 | 6 Sound, clipboard, files | written and tried with two pretend PCs (`test_sound.py`, `test_share.py`), and on windows-latest without a loudspeaker (`tests/windows/far.py carry`). See "Sound, clipboard, files" |
-| 7 Menu, remotes, gamepad, second pre-release | written and tried, except the last buttons of the ready remotes (effort: low). See "Step 7" below |
-| 8 Texts of the phone, 16 languages | not begun |
+| 7 Menu, remotes, gamepad, second pre-release | done and tried, but for the second pre-release (build 29), which comes with step 9 |
+| 8 Texts of the phone, 16 languages | done and tried here; three runs on GitHub to look at, see the end of this file |
 | 9 Security look, all tests, report | not begun |
 
 ## 3.2.1, measured once, to compare with at the end
@@ -314,3 +314,22 @@ On a real Windows programs, tasks, own remotes and a script as a favourite worke
 were in the tests and are mended, not run again. A pad does nothing in games while Windows' own search or Game Bar is in front.
 
 **Next (effort: low)**: the rest of the ready remotes (Meeting, Photos, Direction, Number keys, additions to Browser, Windows, Editing), the texts of the phone, README and pictures, 16 languages. **Then (high)**: security look, all tests, build 29.
+
+
+## Remotes, texts and languages: done (28 December)
+
+- **Ready remotes**: Meeting, Photos, Direction keys, Number keys are new; Browser, Editing and Windows have more buttons. Where each key was found stands in the files (`source`). Left out because the keys could not be confirmed: the old
+  Windows Photo Viewer, sharing in Zoom, chat in Teams, camera, sharing and leaving in Discord, home and menu in Plex HTPC. `tests/test_menu.py every` presses every button of every remote.
+- **Texts of the phone** are as formal as those of the window, in all languages.
+- **A language is one file** (`docs/languages.md`). Tried with a made-up one: phone, window, little page and the wizard's list had it from that file alone. Pages come with English and the language that is spoken; the phone's page is 263 KB
+  packed with 24 languages (264 KB in 3.2.1 with 8).
+- **Which language**: the full tag counts (`src/lang.rs`, `web/words.js`). nb, nn and no: Norwegian; every pt: Brazilian; zh-TW, zh-HK, zh-Hant: not the simplified Chinese but the next language of the device, or English; fil: not Finnish.
+- **Setup**: Greek, Romanian, Indonesian and Chinese texts of Inno Setup are in `setup/inno`, taken from its tag is-6_7_4 (Files/Languages/Unofficial). 23 messages of the Romanian and 20 of the Indonesian file were missing and are added; the Romanian one
+  addressed people informally and in an older spelling, that is changed.
+- **Letters**: Caveat has those of the new Latin and Cyrillic languages for its two words. In Greek, Cyrillic, Japanese, Korean and Chinese the letters are those of the device; in Pixel they are a little smaller, so that they go with Jersey.
+- **Words on buttons** get smaller before they are cut (`web/snug.js`); Korean breaks between words, Japanese between phrases.
+- **Tests**: `test_layout`, `test_window`, `test_far`, `test_gamepad` take the longest translation of every text ("long") and one language of every script. The window passes in all four themes (2812 each), `test_layout` on the iPhone SE in Milk and Pixel.
+- Texts that somebody who grew up with the language should look at first: Finnish and Hungarian (sentences around names), Greek and Ukrainian (short words on the phone's tabs), Romanian (setup), Korean ("넘겨받기" for taking a session over).
+
+**To look at**: `check-pages` 52244730845, `check-setup` 52244822591, lab 52244903165 (parts `remotes real`: the first run failed because the stand-in window was not in front).
+**Next (effort: high)**: security look by a separate agent, all tests once, measurements, build 29, report.
