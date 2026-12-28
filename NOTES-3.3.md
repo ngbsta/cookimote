@@ -331,5 +331,10 @@ were in the tests and are mended, not run again. A pad does nothing in games whi
 - **Tests**: `test_layout`, `test_window`, `test_far`, `test_gamepad` take the longest translation of every text ("long") and one language of every script. The window passes in all four themes (2812 each), `test_layout` on the iPhone SE in Milk and Pixel.
 - Texts that somebody who grew up with the language should look at first: Finnish and Hungarian (sentences around names), Greek and Ukrainian (short words on the phone's tabs), Romanian (setup), Korean ("넘겨받기" for taking a session over).
 
-**To look at**: `check-pages` 52244730845, `check-setup` 52244822591, lab 52244903165 (parts `remotes real`: the first run failed because the stand-in window was not in front).
-**Next (effort: high)**: security look by a separate agent, all tests once, measurements, build 29, report.
+**On GitHub**: `check-setup` 52252755485 and the run after it: the wizard opens in all 24 languages, and a second one says so in each; only "chosen in the window, told to both phones" failed again (once so, once so, with the same program).
+Every button of every ready remote sends the right key to the right program on windows-latest (lab 52244903165); on the ARM machine the stand-in window does not come to the front. `check-pages` was red with texts that the tests did not know yet and
+with long words; all of it is mended and tried here one by one, the last run was sent after that and has to be read.
+**Found on the way**: with Reduce Motion a word was measured while its size was still changing (`web/snug.js`). In Plain the settings had slipped into a second line of the menu.
+**To look at in step 9**: `test_gamepad` "all of them up: nothing" (once on GitHub, never here), `test_skins` "looks as if it had been opened in it".
+**Next (effort: high)**: security look by a separate agent, all tests once, measurements, build 29, report. For the report: the new languages were written and checked by script (missing, empty, English, placeholders, buttons), and read while writing;
+nobody who speaks them has read them.
