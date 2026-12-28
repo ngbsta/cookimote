@@ -422,3 +422,11 @@ Downloads have grown: Setup 5.5 MB (3.2.1: 4.8), Portable 4.8 MB (3.8). His rule
 - `0 devices` once more after installing build 32, and his phone "was not let in: its key is not on the list any more"; a restart of the same build keeps it (`1 devices`). Ask how he installs, and look at it first after "Devam".
 - **Build 33 on the owner's PC (15:30): the Xbox pad works in GTA 5, by ViGEmBus.** He does not like it much: **LB, RB, LT and RT are very hard to press** (iPhone, held sideways). To do after "Devam": make them larger and easier to reach with a thumb that is on a stick or on A B X Y (`gpO`, the one place where sizes are counted; it comes from
   design v1, his word now goes before it), let more room around them count as a hit, look at LT/LB and RT/RB pressed together with a stick, in all four themes and on the smallest phone. Show him a picture.
+
+### The owner's wishes of 28 December, 15:41 (only written down, nothing begun)
+In his words: nothing else is to be added; the rest of the work is to be done ("What is left" above); and
+1. **Whoever wants the Xbox pad and does not have the driver should get ViGEmBus by itself in some way.** This goes before his earlier rule (never bring, fetch or install it). To settle first: only after a click by the user and with Windows' own question for administrator rights, never silently; from the official release only, one
+   fixed version, its checksum and signature looked at; licence (BSD-3-Clause, to be confirmed); what happens on removal; not in Setup's download size; what Defender says. The driver has not been developed since 2023: tell him once.
+2. **Perhaps make the design of the gamepad a little better** (with LB, RB, LT, RT, see above).
+3. **Compile it for the Mac.** A big job of its own: everything in `src/win` (screen, mouse and keys, sound, clipboard, window, tray, notifications, setup) needs a second half, and permissions of macOS. Not said whether in 3.3 or later: ask, and propose a version of its own.
+4. **A tutorial for people who use it for the first time.** Not said whether on the phone, on the PC or both, nor for which version: ask, with a proposal.
