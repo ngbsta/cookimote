@@ -87,7 +87,7 @@ def code(pw):
     # too old: the window has closed the code
     w.net.go('home'); time.sleep(1); p = w.phone(w.door.url); shows(p, NEW); d = digits(s); s.p.kill(); s.p.wait(); s = w.pc = w.net.pc(home=s.home); types(p, d); c('digits that no window shows any more: wrong or expired', fault(p, 'The code is wrong or has expired'))
     # a PC that knows nothing of rooms, as those until 3.1: its digits only work at its address
-    w.hub.stop(); types(p, '123456'); c('without the introduction service: it says what is missing', fault(p, "The connection service isn't answering")); w.hub.start(); w.net.go('none'); types(p, '123456'); c('  … and without the internet too', fault(p, 'This phone has no internet')); w.net.go('home'); s.until(lambda y: y['remote']['up'], 40)
+    w.hub.stop(); types(p, '123456'); c('without the introduction service: it says what is missing', fault(p, "The connection service is not responding")); w.hub.start(); w.net.go('none'); types(p, '123456'); c('  … and without the internet too', fault(p, 'This phone has no internet')); w.net.go('home'); s.until(lambda y: y['remote']['up'], 40)
     # another device is there already
     q = w.phone(link, standalone=True); shows(q, USED) or on(q); press(q, 'new'); types(q, digits(s)); on(q); types(p, digits(s)); c('with another device connected there are digits as well', on(p) and s.until(lambda st: len(st['phones']) > 1, 30), (state(p), s.state['phones'])); fine(q); p.close(); q.close(); w.end()
 def calls(w, hub):

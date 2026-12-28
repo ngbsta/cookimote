@@ -58,7 +58,7 @@ fn build(html: String, css: &[String], js: &[String], start: &str, part: &str, t
     )
 }
 
-/// Every page is made once for each theme and language.
+/// Every page is made once for each theme and language. Somebody who tries them all does not leave a hundred of them in memory.
 fn kept(which: &'static str, make: fn(&Theme) -> Page) -> Arc<Page> {
     static ALL: Mutex<Option<HashMap<(&'static str, &'static str, String), Arc<Page>>>> = Mutex::new(None);
     let t = themes::or_first(&app().skin());
@@ -70,7 +70,12 @@ fn kept(which: &'static str, make: fn(&Theme) -> Page) -> Arc<Page> {
         return p.clone();
     }
     let p = Arc::new(make(&t));
-    ALL.get().get_or_insert_with(HashMap::new).insert(key, p.clone());
+    let mut all = ALL.get();
+    let all = all.get_or_insert_with(HashMap::new);
+    if all.len() > 7 {
+        all.clear();
+    }
+    all.insert(key, p.clone());
     p
 }
 
