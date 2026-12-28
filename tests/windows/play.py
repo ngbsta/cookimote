@@ -51,6 +51,7 @@ SHARED, SECRET = (os.path.join(os.environ.get('RUNNER_TEMP', os.environ.get('TEM
 def before():
     """The folders, and the file that says that one of them is shared."""
     for d in (SHARED, SHARED + '\\Deep', SECRET): os.makedirs(d, exist_ok=True)
+    subprocess.run(['attrib', '-h', '-s', SHARED + '\\*.txt'])      # no second run could write to them
     for n in ('Grüße 10.txt', 'Grüße 2.txt', 'hidden.txt', 'system.txt', 'tool.exe', 'run.bat', 'Deep\\inside.txt'): open(os.path.join(SHARED, n), 'w').write('x')
     open(SECRET + '\\secret.txt', 'w').write('x'); subprocess.run(['attrib', '+h', SHARED + '\\hidden.txt']); subprocess.run(['attrib', '+s', SHARED + '\\system.txt']); subprocess.run(['cmd', '/c', 'mklink', '/J', SHARED + '\\Way out', SECRET], capture_output=True); subprocess.run(['cmd', '/c', 'mklink', SHARED + '\\link.txt', SECRET + '\\secret.txt'], capture_output=True)
     json.dump({'open': [], 'own': [{'id': 't1', 'path': SHARED, 'on': True}]}, open(os.path.join(os.environ['APPDATA'], 'Cookimote', 'folders.json'), 'w'))

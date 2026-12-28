@@ -308,3 +308,9 @@ On a real Windows programs, tasks, own remotes and a script as a favourite worke
 - ViGEmBus was not tried: it would have to be installed on the machine first, and Windows' own way works.
 - **Words that are too long for their button** get smaller letters by themselves now (`web/snug.js`, phone and both windows). Made for the sixteen languages to come.
 - The findings of `check-pages` 52181169397 were gone through: bar of tablets and small phones in Pixel and Oven, countdown in Plain, and faults of the tests themselves (menu left open, place for the picture in `test_fuzz`, icons behind the menu).
+
+**Where it stands (28 December, 03:30)**: groups 1 to 3 are done. `check-pages` 52197239921 is good but for what was mended afterwards (window in Plain at 660 and 720 wide, narrow phones in Plain, a title in Oven on the iPad);
+`check-window` 52206132263 only failed in the test's own folder, mended; the check of the themes there failed once and passed once with the same program. `check-phones` 52206132339 was still running: its faults on Android and with old browsers
+were in the tests and are mended, not run again. A pad does nothing in games while Windows' own search or Game Bar is in front.
+
+**Next (effort: low)**: the rest of the ready remotes (Meeting, Photos, Direction, Number keys, additions to Browser, Windows, Editing), the texts of the phone, README and pictures, 16 languages. **Then (high)**: security look, all tests, build 29.
