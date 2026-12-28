@@ -78,7 +78,7 @@ const pads = (() => {
   const upside = () => { const a = window.orientation ?? screen.orientation?.angle ?? 0; return turned ? Math.abs(a) === 180 : a === -90 || a === 270; };
   function leans(e) {
     if (box.hidden || edits || asks || e.beta === null) return; const s = Math.asin(Math.sin(e.beta * Math.PI / 180)) * 180 / Math.PI;
-    O.tilt(upside() ? -s : s, 75 - feels * .6); changed();
+    O.tilt(upside() ? -s : s, 75 - feels * .6, keys() ? 0 : .2); changed();
   }
   function tiltOff() { tilts = false; removeEventListener('deviceorientation', leans); O.tilt(0); }
   async function tiltOn() {
