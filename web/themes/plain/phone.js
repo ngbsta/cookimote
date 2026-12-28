@@ -65,7 +65,7 @@ const layout = {
   under: () => live && info.pc ? row('conn', info.pc, t('on'), 'pc') : '',
   binds(b) {
     bindRows(b); bind(b); const e = b.querySelector('.p-top'); if (!e) return;      // in every language they stand in one line
-    const fit = () => { for (const [size, pad] of [[14.5, 11], [13.5, 9], [12.5, 7], [11.5, 5]]) { e.style.setProperty('--size', size + 'px'); e.style.setProperty('--pad', pad + 'px'); if (e.scrollWidth <= e.clientWidth + 1) break; } };
+    const fit = () => { e.style.flexWrap = 'nowrap'; for (const [size, pad] of [[14.5, 11], [13.5, 9], [12.5, 7], [11.5, 5]]) { e.style.setProperty('--size', size + 'px'); e.style.setProperty('--pad', pad + 'px'); if (e.scrollWidth <= e.clientWidth + 1) return; } e.style.flexWrap = 'wrap'; };
     fit(); requestAnimationFrame(fit);      // the sheet may only now get the width that it has for a menu
   },
   devs(v) { if (!counting) return false; counting = false; if (at('rest') && $('devs')) $('devs').firstChild.textContent = dec(v.l.length); return true; },

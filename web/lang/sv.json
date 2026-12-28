@@ -849,7 +849,7 @@
     ],
     "messages": {
       "WelcomeLabel2": "Telefonen blir styrplatta, tangentbord, fjärrkontroll för spelaren och liveskärm för den här datorn.%n%n[name] kompileras på den här datorn. Kompilatorerna hämtas för detta (cirka 250 MB) och tas bort när det är klart. Det tar några minuter och kräver tillfälligt 3 GB ledigt utrymme.",
-      "SetupAppRunningError": "En annan installation av Cookimote körs fortfarande eller håller på att avslutas.%n%nStäng den eller vänta en minut och klicka sedan på OK för att fortsätta. Klicka på Avbryt för att avsluta.",
+      "SetupAppRunningError": "En annan installation av Cookimote körs fortfarande eller håller på att avslutas.%n%nStäng den eller vänta en minut och klicka sedan på Ok för att fortsätta. Klicka på Avbryt för att avsluta.",
       "ExitSetupMessage": "Installationen är inte klar.%n%nOm du avbryter nu tas allt som har hämtats och kompilerats bort. Datorn förblir som den var.%n%nAvbryta installationen?",
       "FinishedHeadingLabel": "[name] är installerat",
       "FinishedLabel": "Du hittar det i Startmenyn.%n%nTillåt nätverksåtkomst om Windows frågar. Annars kan telefonen inte nå den här datorn."

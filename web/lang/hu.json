@@ -849,7 +849,7 @@
     ],
     "messages": {
       "WelcomeLabel2": "A telefon lesz a számítógép érintőpadja, billentyűzete, lejátszó-távirányítója és élő képernyője.%n%n[name] ezen a számítógépen fordul le. Ehhez a telepítő letölti a fordítókat (körülbelül 250 MB), majd a végén törli őket. Ez néhány percig tart, és átmenetileg 3 GB szabad helyet igényel.",
-      "SetupAppRunningError": "A Cookimote egy másik telepítése még fut, vagy éppen bezárul.%n%nZárja be, vagy várjon egy percet, majd a folytatáshoz kattintson az OK gombra. A kilépéshez kattintson a Mégse gombra.",
+      "SetupAppRunningError": "A Cookimote egy másik telepítése még fut, vagy éppen bezárul.%n%nZárja be, vagy várjon egy percet, majd a folytatáshoz kattintson a Rendben gombra. A kilépéshez kattintson a Mégse gombra.",
       "ExitSetupMessage": "A telepítés még nem fejeződött be.%n%nHa most leállítja, minden letöltött és lefordított elem törlődik. A számítógép a korábbi állapotában marad.%n%nLeállítja a telepítést?",
       "FinishedHeadingLabel": "[name] telepítve",
       "FinishedLabel": "A Start menüben található.%n%nHa a Windows hálózati hozzáférést kér, engedélyezze. Ellenkező esetben a telefon nem éri el ezt a számítógépet."

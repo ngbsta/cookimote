@@ -239,5 +239,4 @@ html.plain #gpad{--a:#a5dc5d;--b:#ff9b8a;--x:#8fc3f7;--y:#e8cf5a;--body:var(--bg
 html.plain .g-big,html.plain .g-round path{background:var(--key);fill:var(--key)}html.plain .g-small{background:#333}html.plain .g-stick .ck{filter:drop-shadow(0 5px 7px #0009)}html.plain :is(.g-key,.g-keys button){background:var(--key)}html.plain :is(.g-key[aria-checked=true],.g-keys [aria-pressed=true],.g-bar .g-done){background:var(--milk);color:#1b1b1b}html.plain .g-veil{background:#000000a8}html.plain .g-box{background:#2b2b2b;box-shadow:0 14px 40px #000a}html.plain .g-big.b{background:var(--r)}html.plain .g-small.b{background:var(--milk)}html.plain .g-round .b path{fill:var(--milk)}html.plain .g-edge.b{fill:var(--milk);stroke:var(--milk)}html.plain #gpad .b :is(b,small),html.plain #gpad .g-top.b{color:#1b1b1b}html.plain .g-round .b .o{stroke:#1b1b1b}
 html.plain .card.gp{background:var(--key);margin-bottom:6px}html.plain .card.gp small{color:var(--dim)}
 /* very narrow, or large letters: what is on top of the panel may take a second line */
-html.plain #sheet .p-top{flex-wrap:wrap}
 @media (max-width:300px){html.plain .mods .btn{padding:0 1px;font-size:13.5px}}
