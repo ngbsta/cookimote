@@ -2,7 +2,7 @@
 
 Turns your phone or tablet into the touchpad, keyboard, player remote and live touch screen of your Windows 11 PC, at home and from anywhere. Files go both ways. And with Cookimote on two PCs, you control one from the other.
 
-There is no app to install on the phone, everything runs in the browser. It speaks Čeština, Deutsch, English, Español, Français, Polski, Slovenčina and Türkçe.
+There is no app to install on the phone, everything runs in the browser. It speaks 24 languages: Čeština, Dansk, Deutsch, English, Español, Français, Indonesia, Italiano, Magyar, Nederlands, Norsk, Polski, Português (Brasil), Română, Slovenčina, Suomi, Svenska, Türkçe, Ελληνικά, Русский, Українська, 日本語, 한국어 and 简体中文.
 
 <p align="center">
   <img src="docs/touchpad.png" width="24%" alt="Touchpad tab with click buttons, keys and volume">
@@ -60,7 +60,9 @@ If it is blocked without a message, right-click the zip, open **Properties**, ti
 
 **Screen:** Your finger touches the PC. Pinch to zoom, tap with two fingers to right-click. The light button in the middle (Touch / Pointer) switches to using the screen as a touchpad. The phone does not lock itself while this tab is open.
 
-**Shortcuts:** Favourites (change them with Edit; an address, a program or something like `steam://…` works), files that have come from the PC, sending photos, files, text and links there, the clipboard, window and browser shortcuts. **Switch window** lists what is open on the PC: bring it to the front, minimise it, close it or move it to the other monitor.
+**Menu:** Favourites and everything that has no tab: files, the clipboard, the remotes, the gamepad, Sleep and shut down, the settings. A favourite is an address, a program or something like `steam://…`; change them with Edit. Files that have come from the PC wait here, and photos, files, text and links go there.
+
+**Remotes:** Each is a set of buttons for one thing: presentation, meeting, browser, editing, windows, programs, tasks, photos, monitor, files. The one that fits the program in front stands at the top. **Windows** and **Tasks** list what is open on the PC: bring it to the front, minimise it, close it or move it to the other monitor. **Files** opens films, music, pictures and documents on the PC, only from the folders that are switched on under **Files** → **Shared folders** in its window. **Add remote** makes one of your own; it is kept on the PC and appears on every paired phone.
 
 **Gamepad:** In the menu. Turn the phone sideways. It presses keys and moves the mouse, which almost every PC game understands, and you can choose the key behind every button. On Windows 11 it can also be an Xbox pad for games: Windows brings that along, nothing is installed. If your PC cannot do that, the choice is grey. Size, buttons, vibration and the speed of the mouse are behind the gear. Hold the cross to leave. If the connection breaks, all keys are let go. Some games with protection against cheating do not accept input that does not come from a real device.
 
@@ -72,7 +74,7 @@ If it is blocked without a message, right-click the zip, open **Properties**, ti
 
 **Tablets:** Player and touchpad stand side by side, and the keys of both are always there.
 
-**Theme and language:** In the window on the PC or in the phone's settings. The PC and every phone share both and change together. The themes are Milk, Oven, Pixel and Plain. They change at once, and nothing is interrupted.
+**Theme and language:** In the window on the PC or in the phone's settings. The PC and every phone share both and change together. The themes are Milk, Oven, Pixel and Plain. They change at once, and nothing is interrupted. Most of the languages were not checked by somebody who grew up with them: if a text is wrong or sounds odd, please [tell me](https://github.com/ngbsta/cookimote/issues/new/choose) which language, what it says and what it should say.
 
 **Plain** has a layout of its own, for those who want nothing but the touchpad in front of them. There are no tabs, only four keys at the bottom: the cookie, the keyboard, volume and play. The cookie opens the menu with everything else, and wherever you are, it closes it again. What is playing stands in a line above the keys; tap it for the player. It is also the lightest of the four.
 
@@ -95,7 +97,7 @@ The setup adds the row to the right-click menu unless you untick it; the portabl
 
 If one device is connected, it gets the files. If there are several, the window asks, with the one that used the PC last at the top. If there is none, choose one of the paired devices: the files wait and go when it connects, for a day at most and as long as Cookimote runs. Several files are one sending. Folders cannot be sent.
 
-On the phone a notice comes up at the top with **Get** and **Later**. It comes when the page is open, or as soon as you open it. What you put off waits under Shortcuts. No page may save anything by itself, so the rest depends on the phone:
+On the phone a notice comes up at the top with **Get** and **Later**. It comes when the page is open, or as soon as you open it. What you put off waits in the menu. No page may save anything by itself, so the rest depends on the phone:
 
 | | |
 | --- | --- |
@@ -132,6 +134,7 @@ Good to know:
 - Beside the QR code the window shows the number of the PC and its access password. Type both on the phone under **New connection**, from wherever you are: that lets it in without a question. The number never changes. The password is made up at first; change it in the settings of the window, or switch this way off there.
 - Tap **Connected** at the top of the page to disconnect for now, or to go to another PC that this phone knows. It stays paired.
 - Without internet at home the window shows another code, for the address in your own network. That one works at home only. The icon says when the internet is missing and leads there with one tap.
+- Providers in Russia slow Cloudflare down, and in China both services may be out of reach. Connecting from outside is not certain there. At home it works without them: the window then shows the code for the address in your own network.
 - A PC that sleeps cannot be reached. Cookimote does not change Windows' power settings.
 - A few networks do not let two devices find each other directly. The phone says so then, and what you can try.
 - An icon from before version 3.2 goes on working at home. For one that works everywhere, tap **Add to Home Screen** in its settings.
@@ -188,7 +191,7 @@ To remove it after using the setup, uninstall it in Windows' list of installed a
 
 ## Building from source
 
-On Windows, with Rust (gnu), MinGW-w64 and NASM installed: `cargo build --release`. The setup is made from `setup/setup.iss` with Inno Setup, and [release.yml](https://github.com/ngbsta/cookimote/blob/main/.github/workflows/release.yml) shows how both files of a release come about. Every language is one file in `web/lang`, those of the setup are in `setup/languages.iss`. The fonts are Gabarito for Milk, Corben, Jost and Caveat for Oven, and Jersey for Pixel, all under the SIL Open Font License (the texts are beside them); Plain uses that of the device. The licences of everything that is built in are in `licences.txt`, which comes with both files.
+On Windows, with Rust (gnu), MinGW-w64 and NASM installed: `cargo build --release`. The setup is made from `setup/setup.iss` with Inno Setup, and [release.yml](https://github.com/ngbsta/cookimote/blob/main/.github/workflows/release.yml) shows how both files of a release come about. Every language is one file in `web/lang`, the texts of the setup included; [docs/languages.md](docs/languages.md) tells how to add one. The fonts are Gabarito for Milk, Corben, Jost and Caveat for Oven, and Jersey for Pixel, all under the SIL Open Font License (the texts are beside them); Plain uses that of the device. The licences of everything that is built in are in `licences.txt`, which comes with both files.
 
 [docs/layers.md](docs/layers.md) says which part does what, [docs/protocol.md](docs/protocol.md) what phone and PC say to each other, [web/themes/README.md](web/themes/README.md) how to make a theme.
 

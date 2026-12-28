@@ -106,6 +106,19 @@ def menu(g,name,what=None):
     """Opens the three dots of a device, and chooses something there: cut, rename, remove."""
     row(g,name).locator('[data-do=menu]').click()
     if what: g.click(f'#devs .pop [data-do={what}]')
+LANGUAGES=sorted(f[:-5] for f in os.listdir(os.path.join(ROOT,'web','lang')))
+# What the layouts are tried with: the longest translation of every text, and one language of every script. All of them would take three times as long.
+LAID=['long','tr','el','ru','ja','ko','zh-Hans']
+def longest(page):
+    """Puts the longest translation of every text of a page into its English. The Chinese, Japanese and Korean ones are the shortest anyway."""
+    parts={'phone':('both','phone','boards'),'window':('both','window'),'remote':('both','remote')}[page]; w={}
+    for l in LANGUAGES:
+        if l in('ja','ko','zh-Hans'): continue
+        d=json.load(open(os.path.join(ROOT,'web','lang',l+'.json'),encoding='utf-8'))
+        for x in parts:
+            for k,v in d.get(x,{}).items():
+                if isinstance(v,str) and len(v)>len(w.get(k,'')): w[k]=v
+    return f"(Object.assign(LANGS.en.w,{json.dumps(w)}),LANG='en',0)"
 def tongue(g,lang):
     """Chooses a language in the settings."""
     g.click('#t-set'); g.click('#lang'); g.click(f'#langs [data-l={lang}]')

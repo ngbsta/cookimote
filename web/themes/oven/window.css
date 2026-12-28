@@ -6,7 +6,7 @@ html.oven #top::before{content:"";position:absolute;inset:0;background:linear-gr
 html.oven #pc.adds #top{--h:31px}
 html.oven #pc.asks #top{--h:29px}
 html.oven #pc.asks #top:has(h1.long){--h:23px}
-html.oven :is(#say h1,#add h2,#deep h2){font-family:Corben,Georgia,serif;font-weight:700;line-height:1.16;color:#fdf0d2;letter-spacing:0;text-shadow:0 1px 2px #03191799}
+html.oven :is(#say h1,#add h2,#deep h2){font-family:Corben,Georgia,system-ui,serif;font-weight:700;line-height:1.16;color:#fdf0d2;letter-spacing:0;text-shadow:0 1px 2px #03191799}
 html.oven #sub{font-weight:600;text-shadow:0 1px 1px #03191780}
 html.oven #deep h2{color:var(--ink);text-shadow:none}
 /* the cards: glass, set into the enamel */

@@ -81,13 +81,13 @@ def looks(pw, s, c):
       for(const e of document.querySelectorAll('#gpad small,#gpad .g-bar p,#gpad .g-key span,#gpad .g-box p,#gpad .g-box header b,#gpad .g-keys button')){if(!e.textContent)continue;if(e.closest('.g-box')&&e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline')bad.push('cut '+e.textContent.slice(0,20));const n=document.createRange();n.selectNodeContents(e);const r=n.getBoundingClientRect(),q=e.closest('.g-big,.g-small');if(q){const o=q.getBoundingClientRect();if(Math.max(o.left-r.left,o.top-r.top,r.right-o.right,r.bottom-o.bottom)>3)bad.push('beside its button '+e.textContent)}const b=e.closest('.g-box');if(!b&&(r.left<0||r.top<0||r.right>W||r.bottom>H))bad.push('off the glass '+e.textContent)}
       for(const e of l){const r=R(e);if(r[0]<-1||r[1]<-1||r[2]>W+1||r[3]>H+1)bad.push('off the glass '+e.className)}
       for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++){const a=R(l[i]),b=R(l[j]),x=Math.min(a[2],b[2])-Math.max(a[0],b[0]),y=Math.min(a[3],b[3])-Math.max(a[1],b[1]);if(x>14&&y>4&&!/g-(big|stick|round)/.test(l[i].className.baseVal||l[i].className))bad.push(l[i].className+' on '+(l[j].className.baseVal||l[j].className))}return bad}"""
-    langs = [x[:-5] for x in sorted(os.listdir(os.path.join(ROOT, 'web/lang'))) if x.endswith('.json')]; bad = {}
+    langs = LAID; bad = {}
     for skin in ('milk', 'oven', 'pixel', 'plain'):
         s.wear(skin)
         for size in ((568, 320), (390, 844), (932, 430), (1180, 820)):
-            p = Phone(pw, s, size=dict(width=size[0], height=size[1]), scale=1).on(); pad(p)
+            p = Phone(pw, s, size=dict(width=size[0], height=size[1]), scale=1).on(); pad(p); p.ev(longest('phone'))
             for l in langs:
-                p.ev("l=>{LANG=l;document.documentElement.lang=l;pads.draw()}", l); p.wait(40); r = [('', p.ev(J))]
+                p.ev("async l=>{await bringWords(l);LANG=l;document.documentElement.lang=l;pads.draw()}", 'en' if l == 'long' else l); p.wait(40); r = [('', p.ev(J))]
                 p.ev("document.querySelector('[data-do=asks]').click()"); p.wait(40); r.append(('settings', p.ev(J))); p.ev("document.querySelector('.g-box [data-do=edits]').click()"); p.wait(40); r.append(('keys', p.ev(J))); p.ev("document.querySelector('#gpad button[data-g=LT]').dispatchEvent(new MouseEvent('click',{bubbles:true}))"); p.wait(40); r.append(('list', p.ev(J))); p.ev('pads.backs();pads.backs()'); [bad.setdefault((x, w), []).append(f'{skin} {size[0]} {l}') for w, b in r for x in b]
             p.close()
     for k, v in sorted(bad.items(), key=lambda x: -len(x[1]))[:25]: print('     ', len(v), k, v[:4])

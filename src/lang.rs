@@ -36,7 +36,7 @@ fn all() -> &'static [Lang] {
     ALL.get_or_init(|| {
         let mut l: Vec<Lang> = match crate::util::test_switch("COOKIMOTE_WEB").and_then(|d| std::fs::read_dir(std::path::Path::new(&d).join("lang")).ok()) {
             // For the tests: a new file is there without building anything.
-            Some(d) => d.flatten().filter_map(|f| Some((f.path().file_stem()?.to_str()?.to_string(), std::fs::read_to_string(f.path()).ok()?))).map(|(c, t)| read(&c, &t)).collect(),
+            Some(d) => d.flatten().filter(|f| f.path().extension().is_some_and(|x| x == "json")).filter_map(|f| Some((f.path().file_stem()?.to_str()?.to_string(), std::fs::read_to_string(f.path()).ok()?))).map(|(c, t)| read(&c, &t)).collect(),
             None => BUILT.iter().map(|(c, t)| read(c, t)).collect(),
         };
         l.sort_by_key(|l| serde_json::from_str::<Value>(&l.raw).ok().and_then(|v| v["sort"].as_str().map(str::to_string)).unwrap_or_else(|| l.code.clone()));
@@ -90,17 +90,15 @@ fn words(part: &str, l: &Lang) -> Value {
 }
 /// Every language's name, and the words of the one that is spoken and of English, as JavaScript. The others come when they are chosen, see `file`.
 pub fn for_page(part: &str, spoken: &str) -> String {
-    let all: Map<String, Value> = all()
-        .iter()
-        .map(|l| {
-            let mut v = l.about.clone();
-            if l.code == spoken || l.code == "en" {
-                v["w"] = words(part, l);
-            }
-            (l.code.clone(), v)
-        })
-        .collect();
-    Value::from(all).to_string().replace("</", "<\\/")
+    // By hand, because the order counts and a map of serde would sort it by the codes.
+    let all = all().iter().map(|l| {
+        let mut v = l.about.clone();
+        if l.code == spoken || l.code == "en" {
+            v["w"] = words(part, l);
+        }
+        format!("{}:{v}", json!(l.code))
+    });
+    format!("{{{}}}", all.collect::<Vec<_>>().join(",")).replace("</", "<\\/")
 }
 /// "de/phone": the words of a language that the page did not come with.
 pub fn file(path: &str) -> Option<Vec<u8>> {

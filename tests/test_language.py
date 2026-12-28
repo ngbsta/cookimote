@@ -2,9 +2,13 @@
 import re
 from common import *
 from client import Ws
-from test_layout import F, A, LANGS, PCS
+from test_layout import F, A, PCS
 c=Check()
-WIN={'cs':0x405,'de':0xc07,'en':0x809,'es':0x80a,'fr':0xc0c,'pl':0x415,'sk':0x41b,'tr':0x41f}
+LANGS=sorted(LANGUAGES,key=lambda l:json.load(open(f'{ROOT}/web/lang/{l}.json'))['sort'])
+SOME=['tr','en','de','pl','el','ru','ja','ko','zh-Hans']      # where trying all of them would take an hour
+# What a device asks for, in its order, and what it gets
+ASKS=[('cs-CZ','cs'),('sk','sk'),('de-AT','de'),('fr-CA','fr'),('es-MX','es'),('pl-PL','pl'),('tr-TR','tr'),('it-IT','it'),('nl-BE','nl'),('sv-FI','sv'),('da-DK','da'),('fi','fi'),('hu-HU','hu'),('ro-MD','ro'),('id-ID','id'),('el-GR','el'),('ru-KZ','ru'),('uk-UA','uk'),('ja','ja'),('ko-KR','ko'),
+  ('nb-NO','nb'),('nn-NO','nb'),('no','nb'),('pt-BR','pt-BR'),('pt-PT','pt-BR'),('pt','pt-BR'),('zh-CN','zh-Hans'),('zh-SG','zh-Hans'),('zh','zh-Hans'),('zh-Hans-HK','zh-Hans'),('zh-TW','en'),('zh-HK','en'),('zh-Hant-TW','en'),('fil-PH','en'),('ar-EG','en'),('tlh','en')]
 # Everything the page says: what can be seen, what is hidden for now, and what a screen reader would read out.
 SAYS="""(()=>{const o=[],w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())if(!n.parentElement.closest('script,style,#fps,#ms')&&n.data.trim())o.push(n.data.trim());
 document.querySelectorAll('[aria-label],[placeholder],[aria-valuetext]').forEach(e=>['aria-label','placeholder','aria-valuetext'].forEach(a=>{const v=e.getAttribute(a);if(v)o.push(a+': '+v)}));return o})()"""
@@ -22,7 +26,7 @@ with Server(2796) as s, sync_playwright() as pw:
         s.set(now=now); wrong=[]
         def there(p): p.ev(f"void(()=>{{{js}}})()"); p.wait(700 if now or 'creen' in name else 120)
         p=phone('tr').on(); there(p)
-        for l in LANGS:
+        for l in SOME:
             f=phone(l).on(); there(f); p.ev(f"on.lang({{v:'{l}'}})"); p.wait(60)
             x,y=p.ev(SAYS),f.ev(SAYS); x,y=[[re.sub(r'\d{4}','#',i) for i in z] for z in (x,y)]; d=[(i,j) for i,j in zip(x,y) if i!=j and not re.search(r'fps|\d:\d\d|\d+ s\b',i)]
             if len(x)!=len(y) or d: wrong.append((l,len(x),len(y),d[:3]))
@@ -30,9 +34,9 @@ with Server(2796) as s, sync_playwright() as pw:
         c(f'switching on {name}: nothing stays in the old language',not wrong,wrong[:3]); c(f'  … without a page error',not [e for e in p.errors if 'net::' not in e and 'WebSocket' not in e],p.errors[:2]); p.c.close()
     s.set(now=None)
     # ---- the first language of a new phone ----
-    for loc,want in (('cs-CZ','cs'),('sk','sk'),('de-AT','de'),('fr-CA','fr'),('es-MX','es'),('pl-PL','pl'),('tr-TR','tr'),('it-IT','en'),('ja','en')):
+    for loc,want in ASKS:
         p=phone(loc).on(); c(f'phone in {loc} starts in {want}',p.ev('LANG')==want and s.state.get('lang')=='en',p.ev('LANG')); p.c.close()
-    p=phone('it-IT'); p.c.add_init_script("Object.defineProperty(navigator,'languages',{value:['it-IT','it','sk-SK','en']})"); p.g.reload(); p.on(); c('the second language of the phone counts too',p.ev('LANG')=='sk',p.ev('LANG')); p.c.close()
+    p=phone('zh-TW'); p.c.add_init_script("Object.defineProperty(navigator,'languages',{value:['zh-TW','zh-Hant','sk-SK','en']})"); p.g.reload(); p.on(); c('the second language of the phone counts too',p.ev('LANG')=='sk',p.ev('LANG')); p.c.close()
     # ---- the list of languages in the settings ----
     p=phone('en-GB').on(); p.tap('#bset'); p.wait(450); p.g.click('#tongue'); p.wait(350)
     c('the list shows every language by its own name',p.ev("[...document.querySelectorAll('.tongues .pick')].map(e=>e.textContent)")==[json.load(open(f'{ROOT}/web/lang/{l}.json'))['name'] for l in LANGS]); c('  … and marks the current one',p.ev("[...document.querySelectorAll('.tongues .pick')].filter(e=>e.querySelector('svg')).map(e=>e.dataset.n)")==['en'])
@@ -61,7 +65,7 @@ with Server(2796) as s, sync_playwright() as pw:
         x,y=R.sample(LANGS,2); s.win.send(json.dumps({'t':'lang','v':x})); time.sleep(R.random()*.02); A_.ev(f"ask({{t:'lang',v:'{y}'}});on.lang({{v:'{y}'}})"); time.sleep(.15); until(lambda:len(set(speak()))==1); bad+=[] if len(set(speak()))==1 else [(x,y,speak())]
     c('chosen on both sides at the same moment, 12 times: all agree in the end',not bad,bad); s.win.send('{"t":"lang","v":"cs"}'); until(lambda:speak()==('cs',)*4); A_.ev("ask({t:'lang',v:'xx'});ask({t:'lang',v:'../cs'});ask({t:'lang'})"); time.sleep(.3); c('an unknown one is ignored',speak()==('cs',)*4,speak())
     B.ev("clearTimeout(again);drop();state('off')"); A_.ev("ask({t:'lang',v:'sk'});on.lang({v:'sk'})"); time.sleep(.3); c('a phone that is away keeps what it had',B.ev('LANG')=='cs'); B.ev('connect()'); c('  … and changes when it is back',until(lambda:B.ev('LANG')=='sk') is not None,B.ev('LANG'))
-    D=phone('ja-JP',url=s.base+'/'); c('a phone that is not paired speaks its own',D.ev('LANG')=='en'); D.c.close(); D=phone('de-DE').on(); c('one that is new here speaks what everybody speaks',D.ev('LANG')=='sk',D.ev('LANG')); D.c.close(); c('no page errors',not er+[e for q in (A_,B) for e in q.errors if 'net::' not in e and 'WebSocket' not in e],(er,A_.errors,B.errors)); A_.c.close(); B.c.close(); g.close()
+    D=phone('ja-JP',url=s.base+'/'); c('a phone that is not paired speaks its own',D.ev('LANG')=='ja'); D.c.close(); D=phone('de-DE').on(); c('one that is new here speaks what everybody speaks',D.ev('LANG')=='sk',D.ev('LANG')); D.c.close(); c('no page errors',not er+[e for q in (A_,B) for e in q.errors if 'net::' not in e and 'WebSocket' not in e],(er,A_.errors,B.errors)); A_.c.close(); B.c.close(); g.close()
     # ---- the window: all languages, the events with it, and phones that follow ----
     g=window(b,s,540); er=g.errors; c('the window starts in the language that was chosen last',g.evaluate('LANG')=='sk')
     follows=phone('en-GB').on()
@@ -80,8 +84,8 @@ with Server(2796) as s, sync_playwright() as pw:
     g.click('#lang'); g.click('#deepx'); c('so does "Back"',st()==[False,True,'lang'],st()); g.click('#lang'); g.keyboard.press('Enter'); g.wait_for_timeout(200); c('Enter takes the focused one',st()[:2]==[False,True] and g.evaluate('LANG')==LANGS[-1],st())
     c('no page errors in the window',not er,er); cfg=json.load(open(f'{s.home}/settings.json')); c('the choice is saved',cfg['lang']==LANGS[-1],cfg['lang']); b.close()
 # ---- the window without a choice follows Windows; a file from the setup that holds nothing but the language is enough ----
-for l,i in WIN.items():
-    with Server(2797,env={'COOKIMOTE_LANGID':str(i)}) as s: w=Ws('127.0.0.1',2797,path='/pcws?t='+s.info['pc'],auth=False); v=w.json(); c(f'Windows number {i:#x}: the window is in {l}',v['lang']==l,v['lang']); c('  … and no choice is made up',json.load(open(f'{s.home}/settings.json'))['lang']=='') if l=='de' else 0
+for loc,want in ASKS+[('zh-TW,sk-SK,en-US','sk'),('fil-PH,id-ID','id')]:
+    with Server(2797,env={'COOKIMOTE_LANGS':loc}) as s: w=Ws('127.0.0.1',2797,path='/pcws?t='+s.info['pc'],auth=False); v=w.json(); c(f'Windows in {loc}: the window is in {want}',v['lang']==want,v['lang']); c('  … and no choice is made up',json.load(open(f'{s.home}/settings.json'))['lang']=='') if loc=='de-AT' else 0
 import tempfile
 h=tempfile.mkdtemp(); open(h+'/settings.json','w').write('{"lang":"cs"}')
 with Server(2797,home=h) as s, sync_playwright() as pw:

@@ -5,7 +5,7 @@ from test_contrast import pale
 import re, sys
 AUDIT = open(os.path.join(HERE, 'audit.js')).read()
 ALL = sorted(f[:-5] for f in os.listdir(os.path.join(ROOT, 'web', 'lang')))
-LANGS = [a for a in sys.argv[1:] if a in ALL] or ALL
+LANGS = [a for a in sys.argv[1:] if a in [*ALL, 'long']] or LAID
 OUT = next((a for a in sys.argv[1:] if os.path.isdir(a)), None)
 ONLY = next((a for a in sys.argv[1:] if a not in ALL and not os.path.isdir(a)), '')
 SIZES = [(900, 700), (900, 600), (720, 585), (720, 470), (660, 440)]
@@ -154,10 +154,11 @@ def main():
                 g.evaluate(HOOKS); g.evaluate(AUDIT)
                 g.add_style_tag(content='*,*::before,*::after{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important;caret-color:transparent!important}' + FONT)
                 g.evaluate("window.first_=JSON.stringify(st);0")
+                if 'long' in LANGS: g.evaluate(longest('window'))
                 for lang in LANGS:
                     for name, o in STATES.items():
                         if ONLY not in name: continue
-                        g.evaluate("l=>{ws.onmessage=null;st=JSON.parse(first_);st.lang=l;0}", lang)
+                        g.evaluate("l=>{ws.onmessage=null;st=JSON.parse(first_);st.lang=l;0}", 'en' if lang == 'long' else lang)
                         try: g.evaluate(BASE, o)
                         except Exception as x: c(f'{w}×{h} {lang} {name}', False, str(x)[:300]); continue
                         g.wait_for_timeout(60)

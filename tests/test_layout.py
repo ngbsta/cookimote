@@ -11,7 +11,7 @@ SIZES=[('SE 1',        320,568, 0, 0, 0,None),('SE 3',375,667,0,0,0,None),('13 m
 ANDROID=[('Android small',360,560,0,0,0,None,640,280),('Android large',412,915,30,24,0,None,863,332),('Fold closed',344,748,0,0,0,None,834,264),('Fold, the first one',280,653,0,0,0,None,653,280),('large letters',277,569,0,0,0,None,569,277),('larger letters',240,533,0,0,0,None,560,240)]
 TABLET=[('Fold open',673,711,0,0,0,None,841,673),('Android tablet',800,1132,0,0,0,None,1280,652),('iPad mini',744,1133,24,20,0,None,1133,744),('iPad 11',834,1194,24,20,0,None,1194,834),('iPad 13',1032,1376,24,20,0,None,1376,1032),('iPad 13 Safari',1032,1290,0,20,0,None,1376,940),('iPad window',590,834,24,20,0,None,678,1024),('iPad narrow window',375,1194,24,20,0,None,320,834)]
 GROUPS=dict(iphone=SIZES,android=ANDROID,tablet=TABLET)
-LANGS=sorted(f[:-5] for f in os.listdir(os.path.join(ROOT,'web','lang')))
+LANGS=[*LANGUAGES,'long']
 LONG='A Long and Narrow Road to the Harbour (Acoustic Recording, 2024 Arrangement, with Strings)'
 F=dict(src='c',list=[['c','Chrome']],app='Chrome',title='Midnight on the Orient',by='Netflix',album='',play=True,pos=2472000,dur=7421000,rate=1.25,seek=True,next=True,prev=True,rates=True,mix=None,loop=None,art=C)
 A=dict(F,src='s',list=[['s','Spotify'],['c','Microsoft Edge']],app='Spotify',title=LONG,by='The Shoreline Cinema and Friends Orchestra',album='Night Train, Extended Edition',mix=True,loop=1,art=Q,rates=True)
@@ -75,6 +75,7 @@ def check(p,s,size,wide,lang,c,seen,skin=None):
     n,w,h,st,sb,sl,nt=size[:7]; W,H=side(size,wide); kb=H*.52 if wide and H<300 else (209 if w<400 else 219 if w<600 else 420 if w>1000 else 360) if wide and w!=590 else (H*.42 if H<560 else 253 if h<700 else 336)
     if nt: d,dep,off=nt; notch=[off,H/2-d/2,off+dep,H/2+d/2] if wide else [W/2-d/2,off,W/2+d/2,off+dep]
     else: notch=None
+    if lang=='long': p.ev(longest('phone')); p.ev('(language(),0)')
     p.ev(STILL); p.ev(JS); bad=0; stand=None
     for name,js,now,ms in states(kb,skin):
         if now is not None: s.set(now=None if now=='empty' else now)
@@ -102,7 +103,7 @@ class Frame:
     def ev(s,js): return s.d.execute_script('return ('+js+')') if not js.rstrip().endswith(';0') else s.d.execute_script(js)
     def wait(s,ms): time.sleep(ms/1000)
 def main():
-    ONLY.extend(x[1:] for x in sys.argv[1:] if x[0]=='='); a=[x for x in sys.argv[1:] if x[0]!='=']; kit='webkit' in a; skin=([x for x in a if x in THEMES] or THEMES)[0]; langs=[x for x in a if x in LANGS] or LANGS; port=[int(x) for x in a if len(x)==4 and x.isdigit()] or [2750+kit]; only=[x for x in a if x not in('webkit',skin) and x not in LANGS and str(port[0])!=x]; every=SIZES+ANDROID+TABLET; sizes=[x for g in only for x in GROUPS.get(g,[z for z in every if g in z[0]])] or every; c=Check(); seen={}
+    ONLY.extend(x[1:] for x in sys.argv[1:] if x[0]=='='); a=[x for x in sys.argv[1:] if x[0]!='=']; kit='webkit' in a; skin=([x for x in a if x in THEMES] or THEMES)[0]; langs=[x for x in a if x in LANGS] or LAID; port=[int(x) for x in a if len(x)==4 and x.isdigit()] or [2750+kit]; only=[x for x in a if x not in('webkit',skin) and x not in LANGS and str(port[0])!=x]; every=SIZES+ANDROID+TABLET; sizes=[x for g in only for x in GROUPS.get(g,[z for z in every if g in z[0]])] or every; c=Check(); seen={}
     env={'COOKIMOTE_FRAME':'1'}; 
     if os.path.exists('/tmp/desk.bgra'): env['COOKIMOTE_DESK']='/tmp/desk.bgra'
     with Server(port[0],env=env) as s:
@@ -114,13 +115,13 @@ def main():
         if kit:
             from webkit import Kit
             k=Kit(s,1400,1000,url='about:blank'); f=Frame(k)
-            def run(z,wide,lang): W,H=side(z,wide); f.open(s,W,H,(0,21 if z[4] else 0,z[5]) if wide else (z[3],z[4],0),lang); return check(f,s,z,wide,lang,c,seen,skin)
+            def run(z,wide,lang): W,H=side(z,wide); f.open(s,W,H,(0,21 if z[4] else 0,z[5]) if wide else (z[3],z[4],0),'en' if lang=='long' else lang); return check(f,s,z,wide,lang,c,seen,skin)
             go(run); k.close()
         else:
             with sync_playwright() as pw:
                 b=pw.chromium.launch(args=['--no-proxy-server','--disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessChecks'])
                 def run(z,wide,lang):
-                    W,H=side(z,wide); p=Phone(pw,s,size=dict(width=W,height=H),safe=dict(top=0,left=z[5],bottom=21 if z[4] else 0,right=z[5]) if wide else dict(top=z[3],left=0,bottom=z[4],right=0),lang=lang,scale=2,browser=b).on(); p.g.route(re.compile(r'/(thumb\?|get/)'),lambda r:r.fulfill(path=Q)); r=check(p,s,z,wide,lang,c,seen,skin); e=[x for x in p.errors if 'net::' not in x and 'WebSocket' not in x]
+                    W,H=side(z,wide); p=Phone(pw,s,size=dict(width=W,height=H),safe=dict(top=0,left=z[5],bottom=21 if z[4] else 0,right=z[5]) if wide else dict(top=z[3],left=0,bottom=z[4],right=0),lang='en' if lang=='long' else lang,scale=2,browser=b).on(); p.g.route(re.compile(r'/(thumb\?|get/)'),lambda r:r.fulfill(path=Q)); r=check(p,s,z,wide,lang,c,seen,skin); e=[x for x in p.errors if 'net::' not in x and 'WebSocket' not in x]
                     if e: seen.setdefault('page error: '+e[0],[]).append(z[0]); c.bad+=1
                     p.c.close(); return r
                 go(run); b.close()

@@ -5,7 +5,7 @@ from test_contrast import pale
 import re, sys
 FONT = f"html.plain body{{font-family:'{os.environ['COOKIMOTE_FONT']}'!important}}" if 'COOKIMOTE_FONT' in os.environ else ''      # see test_window.py
 AUDIT = open(os.path.join(HERE, 'audit.js')).read()
-ALL = sorted(f[:-5] for f in os.listdir(os.path.join(ROOT, 'web', 'lang'))); LANGS = [a for a in sys.argv[1:] if a in ALL] or ALL
+ALL = sorted(f[:-5] for f in os.listdir(os.path.join(ROOT, 'web', 'lang'))); LANGS = [a for a in sys.argv[1:] if a in [*ALL, 'long']] or LAID
 OUT = next((a for a in sys.argv[1:] if os.path.isdir(a)), None); ONLY = next((a for a in sys.argv[1:] if a not in ALL and not os.path.isdir(a)), '')
 SIZES = [(1120, 674), (700, 440), (484, 310)]; WHOLE = (1920, 1080)
 LONG, SHORT, FILE = 'DESKTOP-7K2QF9L-Werkstatt Nord', 'Dizüstü', 'Projektunterlagen_final_v7_wirklich_final_(2)_überarbeitet.docx'      # a name has 30 letters at most
@@ -59,8 +59,9 @@ def main():
                 g = b.new_page(viewport=dict(width=w, height=h), device_scale_factor=1); er = []; g.on('pageerror', lambda e: er.append(str(e)))
                 g.goto(s.base + '/far?t=' + s.info['pc'] + '&far=nobody'); g.wait_for_timeout(500); g.evaluate(AUDIT)
                 g.add_style_tag(content='*,*::before,*::after{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important}#tip{animation:none!important}' + FONT)
+                if 'long' in LANGS: g.evaluate(longest('remote'))
                 for lang in LANGS:
-                    g.evaluate("l => { LANG = l; document.documentElement.lang = l; paint(); }", lang)
+                    g.evaluate("async l => { await bringWords(l); LANG = l; document.documentElement.lang = l; paint(); }", 'en' if lang == 'long' else lang)
                     for name, o in states.items():
                         if ONLY not in name: continue
                         try: g.evaluate(BASE, o)

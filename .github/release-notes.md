@@ -1,6 +1,6 @@
 Two files, take one of them:
 
-- **Cookimote-Setup.exe** is a setup wizard. It compiles Cookimote on your own PC and installs it, in one of eight languages.
+- **Cookimote-Setup.exe** is a setup wizard. It compiles Cookimote on your own PC and installs it, in one of 24 languages.
 - **Cookimote.zip** is portable. Extract it and open `Cookimote.exe`.
 
 Both were made from this source by GitHub, see [release.yml](https://github.com/ngbsta/cookimote/blob/main/.github/workflows/release.yml).
