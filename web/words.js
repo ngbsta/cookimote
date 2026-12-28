@@ -35,7 +35,7 @@ const filled = (w, a) => w.replace(/Wi-Fi/g, 'Wi-\u2060Fi').replace(/%(\d)/g, (_
 /* The same for words that belong to somebody else, a theme for example: { key: { en: text, … }, … } */
 const sayer = words => (k, ...a) => filled(words[k][LANG] || words[k].en, a);
 /* "25 min", "2 h", "1 h 25 min". A line may end between the two, but not between a number and its unit. */
-const duration = m => [m >= 60 && t('hours', Math.floor(m / 60)), (m % 60 || m < 60) && t('mins', m % 60)].filter(Boolean).map(x => x.replace(' ', '\u00a0')).join(' ');
+const duration = m => [m >= 60 && t('hours', Math.floor(m / 60)), (m % 60 || m < 60) && t('mins', m % 60)].filter(Boolean).map(x => x.replace(' ', '\u00a0')).join(/^(ja|zh)/.test(LANG) ? '' : ' ');
 /* The same out of milliseconds, down to seconds near the end. */
 const span = ms => ms >= 90000 ? duration(Math.round(ms / 60000)) : t('secs', Math.max(0, Math.ceil(ms / 1000)));
 /* "40%", "%40", "40 %" and "1.5", "1,5": every language writes numbers its own way. */

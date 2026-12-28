@@ -122,6 +122,9 @@ def keyboard(pw):
     B.s.set(keyboard='0405'); time.sleep(.5); k.tap('KeyA', 'a', 65, char='a'); a = keys(A); c('it is changed here meanwhile: the key itself again', a == ['KeyA+', 'KeyA-'], a); A.s.set(keyboard=''); time.sleep(.5); keys(A); k.tap('KeyA', 'a', 65, char='a'); a = keys(A); c('nobody knows the other one: text', a == ['a'], a)
     # letters that are put together, and somebody who types without keys
     k.cdp.send('Input.imeSetComposition', dict(text='に', selectionStart=1, selectionEnd=1)); a = keys(A); c('what is still being put together stays here', a == [], a); k.cdp.send('Input.insertText', dict(text='日本')); a = keys(A); c('  … and goes over when it is done', a == ['日本'], a)
+    for what, steps, end in (('Korean', ('ㅎ', '하', '한'), '한'), ('Chinese', ('n', 'ni', "ni'hao"), '你好')):
+        for x in steps: k.cdp.send('Input.imeSetComposition', dict(text=x, selectionStart=len(x), selectionEnd=len(x)))
+        a = keys(A); k.cdp.send('Input.insertText', dict(text=end)); b = keys(A); c(f'  … {what} too', a == [] and b == [end], (a, b))
     A.s.set(keyboard='0405'); time.sleep(.5); keys(A); k.cdp.send('Input.insertText', dict(text='from a phone')); a = keys(A); c('what a phone types into this PC goes over once, as text', a == ['from a phone'], a); fine(w, r); w.end()
 
 def held(pw):
