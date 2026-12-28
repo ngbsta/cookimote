@@ -4,6 +4,8 @@
 html.pixel{--f:2px;--f1:calc(var(--f)*9.3335);--f2:calc(var(--f)*13.5);--f3:calc(var(--f)*17);--u:2px;--u2:calc(var(--u)*2);--u3:calc(var(--u)*3);--u4:calc(var(--u)*4);--u6:calc(var(--u)*6);
   --night:#120a28;--land:#1a0f36;--key:#33215f;--big:#4a3390;--press:#6a4fc0;--line:#4a3390;--milk:#fff4dc;--milk-big:#ffc56b;--moon:#cfc2f2;--far:#a596dc;--ink:#1d1140;--warn:#ff9fae;--warn-bg:#5a1c3c;--r1:0px;--r2:0px;--r3:0px;background:var(--night);font-synthesis:none}
 html.pixel body{font:400 var(--f1)/20px "Jersey 10",ui-monospace,system-ui,sans-serif;background:var(--night);-webkit-font-smoothing:none;font-synthesis:none}
+/* The letters of Jersey are small for their size. Where those of the device stand in for them, they get as small as these. */
+html.pixel:is(:lang(el),:lang(ru),:lang(uk),:lang(ja),:lang(ko),:lang(zh)) *{font-size-adjust:from-font}
 html.pixel #app :is(button,span,small,p,b,i,input,textarea,li,h2,label){font-size:var(--f1);line-height:20px;font-weight:400;letter-spacing:0;font-family:inherit}
 html.pixel #app :is(h1,.big,#besc){font:400 var(--f2)/28px "Jersey 15","Jersey 10",system-ui,sans-serif;letter-spacing:0}
 html.pixel .sky{background:#1f1136}

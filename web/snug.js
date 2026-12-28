@@ -23,10 +23,10 @@ function snugOne(b) {
     const over = () => l.some(x => snugOver(b, x)); if (!over() || getComputedStyle(e).textOverflow === 'ellipsis') continue;
     const was = parseFloat(getComputedStyle(e).fontSize);
     for (let k = .95; k >= SNUG_LEAST && over(); k -= .05) e.style.fontSize = `${(was * k).toFixed(2)}px`;
-    e.dataset.snug = 1;
+    e.dataset.snug = 1; if (over()) e.style.cssText += ';overflow-wrap:anywhere;word-break:normal';      // too long even so: then it is cut
   }
 }
-const snugLoose = l => l.forEach(e => { if (e.dataset.snug) { e.style.fontSize = ''; delete e.dataset.snug; } });
+const snugLoose = l => l.forEach(e => { if (e.dataset.snug) { e.style.fontSize = e.style.overflowWrap = e.style.wordBreak = ''; delete e.dataset.snug; } });
 /* Everything once more: other letters, another size, another theme. */
 function snug() { snugLoose(document.querySelectorAll('[data-snug]')); document.querySelectorAll('button').forEach(snugOne); }
 new MutationObserver(l => {
