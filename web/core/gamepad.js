@@ -137,7 +137,8 @@ const gamepad = (() => {
   /* The phone as a wheel: how far it is turned, in degrees, with the right side down as more. A finger on the left stick goes before it. */
   let lean = 0;
   function tilt(degrees) {
-    const n = Math.abs(degrees), far = Math.min(1, Math.max(0, n - 3) / 27);
+    // Little near the middle, more and more towards the end: nobody holds a phone quite still.
+    const n = Math.abs(degrees), far = Math.min(1, Math.max(0, n - 3) / 42) ** 1.4;
     lean = Math.sign(degrees) * far;
   }
   function clear() {
