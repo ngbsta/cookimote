@@ -384,6 +384,7 @@
     "gpPadWait": "Checking",
     "gpSpeed": "Mouse speed",
     "gpTilt": "Steer by tilting",
+    "gpTiltFeel": "Tilt sensitivity",
     "gpTiltNo": "No access to the motion sensor",
     "gpEdit": "Change keys",
     "gpReset": "Default keys",

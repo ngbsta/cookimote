@@ -393,6 +393,7 @@
     "gpPadWait": "正在检查",
     "gpSpeed": "鼠标速度",
     "gpTilt": "倾斜转向",
+    "gpTiltFeel": "灵敏度",
     "gpTiltNo": "无法访问运动传感器",
     "gpEdit": "更改按键",
     "gpReset": "默认按键",

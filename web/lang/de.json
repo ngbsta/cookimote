@@ -384,6 +384,7 @@
     "gpPadWait": "Wird geprüft",
     "gpSpeed": "Mausgeschwindigkeit",
     "gpTilt": "Durch Neigen lenken",
+    "gpTiltFeel": "Neigungsempfindlichkeit",
     "gpTiltNo": "Kein Zugriff auf den Bewegungssensor",
     "gpEdit": "Tasten ändern",
     "gpReset": "Standardtasten",

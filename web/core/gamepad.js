@@ -134,11 +134,11 @@ const gamepad = (() => {
     clicked = button;
     clickOver = now() + CLICK;
   }
-  /* The phone as a wheel: how far it is turned, in degrees, with the right side down as more. A finger on the left stick goes before it. */
+  /* The phone as a wheel: how far it is turned, in degrees, with the right side down as more, and how far it has to be for all of it. A finger on the left stick goes before it. */
   let lean = 0;
-  function tilt(degrees) {
+  function tilt(degrees, most = 45) {
     // Little near the middle, more and more towards the end: nobody holds a phone quite still.
-    const n = Math.abs(degrees), far = Math.min(1, Math.max(0, n - 3) / 42) ** 1.4;
+    const n = Math.abs(degrees), far = Math.min(1, Math.max(0, n - 3) / (most - 3)) ** 1.4;
     lean = Math.sign(degrees) * far;
   }
   function clear() {

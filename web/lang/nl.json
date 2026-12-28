@@ -384,6 +384,7 @@
     "gpPadWait": "Controleren",
     "gpSpeed": "Muissnelheid",
     "gpTilt": "Sturen door te kantelen",
+    "gpTiltFeel": "Gevoeligheid",
     "gpTiltNo": "Geen toegang tot de bewegingssensor",
     "gpEdit": "Toetsen wijzigen",
     "gpReset": "Standaardtoetsen",

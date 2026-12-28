@@ -389,6 +389,7 @@
     "gpPadWait": "Kontrollerer",
     "gpSpeed": "Musehastighet",
     "gpTilt": "Styr ved å vippe",
+    "gpTiltFeel": "Følsomhet",
     "gpTiltNo": "Ingen tilgang til bevegelsessensoren",
     "gpEdit": "Endre taster",
     "gpReset": "Standardtaster",
