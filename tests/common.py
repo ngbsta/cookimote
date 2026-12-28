@@ -111,13 +111,16 @@ LANGUAGES=sorted(f[:-5] for f in os.listdir(os.path.join(ROOT,'web','lang')))
 LAID=['long','tr','el','ru','ja','ko','zh-Hans']
 def longest(page):
     """Puts the longest translation of every text of a page into its English. The Chinese, Japanese and Korean ones are the shortest anyway."""
-    parts={'phone':('both','phone','boards'),'window':('both','window'),'remote':('both','remote')}[page]; w={}
+    parts={'phone':('both','phone'),'window':('both','window'),'remote':('both','remote')}[page]; w={}
     for l in LANGUAGES:
         if l in('ja','ko','zh-Hans'): continue
         d=json.load(open(os.path.join(ROOT,'web','lang',l+'.json'),encoding='utf-8'))
         for x in parts:
             for k,v in d.get(x,{}).items():
                 if isinstance(v,str) and len(v)>len(w.get(k,'')): w[k]=v
+    # These stand beside each other in one line, so they come from one language: the one where they are longest together.
+    if page=='phone':
+        d=[json.load(open(os.path.join(ROOT,'web','lang',l+'.json'),encoding='utf-8'))['phone'] for l in LANGUAGES]; row=('on','pad','play','scr','menu'); w.update({k:v for k,v in max(d,key=lambda x:sum(len(x[k]) for k in row)).items() if k in row})
     return f"(Object.assign(LANGS.en.w,{json.dumps(w)}),LANG='en',0)"
 def tongue(g,lang):
     """Chooses a language in the settings."""

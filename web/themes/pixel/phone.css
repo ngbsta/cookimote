@@ -127,3 +127,4 @@ html.pixel .g-box{border-radius:0;background:#1c1138;box-shadow:0 0 0 3px #120a2
 @media (max-width:680px) and (max-height:340px) and (orientation:landscape){html.pixel #app #ms{display:none}html.pixel #app #st{gap:5px;margin-left:10px}html.pixel #app #tmenu{min-width:30px}html.pixel #app #tabs>[data-v]{padding:0 4px}}
 @media (max-height:400px) and (max-width:700px) and (orientation:landscape){html.pixel #app .tile>span{letter-spacing:-.35px}}
 @media (max-width:290px){html.pixel #app #tabs.tiny{padding:0 4px}html.pixel #app #tabs.tiny>[data-v]{padding:0 2px;letter-spacing:-.7px}html.pixel #app #tabs.tiny #tmenu{min-width:28px;padding:0 5px}}
+@media (max-width:339.98px){html.pixel:is(:lang(el),:lang(ru),:lang(uk)) #app.afar #ms{display:none}}
