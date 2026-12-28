@@ -179,3 +179,5 @@ html.oven .g-box{background:linear-gradient(#1b5650,#0d3330);box-shadow:0 0 0 1.
 html.oven #gpad.g-edits .g-round text,html.oven .g-round text{fill:#fdf0d2}html.oven .card.gp{background:linear-gradient(#2a7a71,#175650)}
 @media (min-width:1000px) and (min-height:600px) and (orientation:landscape){html.oven #app.art :is(#ttl,#ttl.lng){padding-right:30px}}
 @media (orientation:landscape) and (max-height:599.98px) and (max-width:700px){html.oven:is(:lang(el),:lang(ru),:lang(uk)) #app #ms{display:none}}
+@media (orientation:landscape) and (max-height:340px){html.oven #app:not(.art):not(.idle) #ttl:is(:lang(el),:lang(ja)){font-size:15px;line-height:19px;-webkit-line-clamp:2}}
+@media (orientation:landscape) and (max-height:300px){html.oven #app #none h1{font-size:15px;line-height:18px}}

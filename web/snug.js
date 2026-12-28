@@ -1,5 +1,5 @@
 /* ---- words that are a little too long ----
-   In another language, another theme or with larger letters a word may be wider than its button. Then its letters get smaller, step by step, down to three quarters, and nothing else moves.
+   In another language, another theme or with larger letters a word may be wider than its button. Then its letters get smaller, step by step, down to three quarters, and nothing else moves. The big round key of a remote has larger ones to begin with, and may go further.
    What is cut off with dots is meant to be, and the tabs of the phone look after themselves. This works for whatever is put into the page, before anybody sees it. */
 const SNUG_LEAST = .76;
 const snugWords = b => {
@@ -12,7 +12,7 @@ const snugOver = (b, x) => {
   const r = document.createRange(); r.selectNodeContents(x);
   const o = b.getBoundingClientRect(), i = r.getBoundingClientRect();
   // On a remote the word would run into the room at one end only: there it has to fit between both.
-  const s = b.classList.contains('b-key') && getComputedStyle(b), room = s ? o.width - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) + 1 : Infinity;
+  const s = b.classList.contains('b-key') && getComputedStyle(b), room = s ? o.width - Math.max(6, parseFloat(s.paddingLeft) + parseFloat(s.paddingRight) - 1) : Infinity;
   return i.width > 0 && (i.width > room || i.left < o.left + air || i.right > o.right - air);
 };
 /* The bar, the keys at the bottom and those for typing are made for their few short words. */
@@ -25,7 +25,7 @@ function snugOne(b) {
     const over = () => l.some(x => snugOver(b, x)); if (!over() || getComputedStyle(e).textOverflow === 'ellipsis') { e.style.transitionProperty = ''; continue; }
     e.style.transitionProperty = 'none';      // or the old size is measured while it is on its way
     const was = parseFloat(getComputedStyle(e).fontSize);
-    for (let k = .95; k >= SNUG_LEAST && over(); k -= .05) e.style.fontSize = `${(was * k).toFixed(2)}px`;
+    for (let k = .95; k >= (b.matches('.b-key.main') ? .5 : SNUG_LEAST) && over(); k -= .05) e.style.fontSize = `${(was * k).toFixed(2)}px`;
     void e.offsetWidth; e.style.transitionProperty = ''; e.dataset.snug = 1; if (over()) e.style.cssText += ';overflow-wrap:anywhere;word-break:normal';      // too long even so: then it is cut
   }
 }

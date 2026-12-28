@@ -240,3 +240,4 @@ html.plain .g-big,html.plain .g-round path{background:var(--key);fill:var(--key)
 html.plain .card.gp{background:var(--key);margin-bottom:6px}html.plain .card.gp small{color:var(--dim)}
 /* very narrow, or large letters: what is on top of the panel may take a second line */
 @media (max-width:300px){html.plain .mods .btn{padding:0 1px;font-size:13.5px}}
+@media (max-width:300px){html.plain :is(#sheetb,#p-list)>h2{font-size:17px;padding-left:8px;padding-right:8px}html.plain .hd h2{min-width:0;font-size:15px;overflow-wrap:anywhere}}

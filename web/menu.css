@@ -57,3 +57,5 @@
 }
 /* the tabs in the middle of the bar, and a delay of three digits before them */
 @media (min-width:820px) and (max-width:999.98px) and (min-height:600px){#app.on:not(.v-scr) #tabs{--gap:14px}#app.on.afar #tabs{padding-left:34px}#app.on #st{gap:5px}#app.on #ms{font-size:13px}}
+/* Longer words than there is room for: then the buttons stand in a line of their own. */
+@media (max-width:300px){.mh{flex-wrap:wrap;height:auto;row-gap:0}.mh h2{flex:1 0 auto}.mh button{padding:0 7px}}

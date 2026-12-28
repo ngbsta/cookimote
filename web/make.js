@@ -7,7 +7,6 @@ const KEYS = [...'abcdefghijklmnopqrstuvwxyz0123456789', ...[...Array(12)].map((
 const NAMES = { esc: 'Esc', back: 'Bksp', tab: 'Tab', enter: 'Enter', del: 'Del', ins: 'Ins', home: 'Home', end: 'End', pgup: 'PgUp', pgdn: 'PgDn', prtsc: 'PrtSc', left: '←', up: '↑', right: '→', down: '↓', plus: '+', minus: '−' };
 const keyName = k => NAMES[k] || (k.length < 4 ? k.toUpperCase() : t({ space: 'mkSpace', play: 'playpause', next: 'next', prev: 'prev' }[k]));
 const comboName = w => { const [m, k] = w.split(','); return [...MODS.filter(x => m.includes(x[0])).map(x => x[1]), keyName(k)].join(' + '); };
-const pushSays = b => b.kind === 'keys' ? comboName(b.what) : b.kind === 'program' ? b.says || '' : b.what;
 const field = (id, k, max, more = '') => `<label class="fld"><span>${esc(t(k))}</span><input id="${id}" maxlength="${max}" autocomplete="off" ${more}></label>`;
 
 function makeRemote(id) {

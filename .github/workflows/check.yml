@@ -64,7 +64,7 @@ jobs:
           tests\windows\moving.ps1 (Resolve-Path out\Cookimote-Setup.exe) (Resolve-Path out\Cookimote.zip) '${{ matrix.what }}' '${{ matrix.version }}'
           exit $LASTEXITCODE
 
-  # From the files of 3.0.0 and 3.1.0, as people have them, to this version and back: whoever is paired stays paired. It uses the page and the service that are online.
+  # From the files of 3.1.0 and 3.2.1, as people have them, to this version and back: whoever is paired stays paired. It uses the page and the service that are online.
   updating:
     needs: build
     if: contains(github.ref_name, 'moving') || contains(github.ref_name, 'all')
@@ -73,7 +73,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: [3.0.0, 3.1.0]
+        version: [3.1.0, 3.2.1]
         what: [exe, setup]
     defaults:
       run:

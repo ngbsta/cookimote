@@ -36,6 +36,8 @@ final class Phones: XCTestCase {
     // ---- the page ----
     func thing(_ label: String) -> XCUIElement { page.webViews.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch }
     func tap(_ label: String) -> Bool { let e = thing(label); guard e.waitForExistence(timeout: 6) else { return false }; e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); rest(0.6); return true }
+    /// A button with more than one line is called by all of them.
+    func tap(begins l: String) -> Bool { let e = page.webViews.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", l)).firstMatch; guard e.waitForExistence(timeout: 6) else { return false }; e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); rest(0.6); return true }
     func at(_ x: Double, _ y: Double) -> XCUICoordinate { page.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)) }
     func drag(_ a: XCUICoordinate, _ b: XCUICoordinate) { a.press(forDuration: 0.03, thenDragTo: b, withVelocity: .default, thenHoldForDuration: 0.05) }
     /// What stands on the page, or on whatever else, in one line. Of one moment, as things may come and go while they are read.
@@ -105,7 +107,7 @@ final class Phones: XCTestCase {
         }
         // the clipboard, on a page Safari does not trust
         let words = "Grüße 🍪 こんにちは\nsecond line"; if !tap("Clipboard") { _ = tap("Menu"); rest(1); check("the menu, and the clipboard in it", tap("Clipboard")) }; rest(1.5); clear()
-        ask("/set?j=" + enc("{\"clip\":{\"text\":\"Grüße 🍪 こんにちは\\nsecond line\"}}")); check("the button for it", tap(pad ? "To this tablet" : "To this phone")); rest(1.5); shot("b-clip")
+        ask("/set?j=" + enc("{\"clip\":{\"text\":\"Grüße 🍪 こんにちは\\nsecond line\"}}")); check("the button for it", tap(begins: pad ? "Get on this tablet" : "Get on this phone"), words()); rest(1.5); shot("b-clip")
         // The answer may take longer than the finger. Then there is a button.
         if until(6, { self.thing("From the PC").exists }) {
             // Another remote may have a "Copy" of its own.
@@ -113,7 +115,7 @@ final class Phones: XCTestCase {
             (0..<l.count).map { l.element(boundBy: $0) }.first { $0.frame.midY > top && $0.frame.midY < low && $0.frame.width > 150 }?.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); rest(1.5); check("the sheet is gone after a tap on Copy", !thing("From the PC").exists)
         }; print("CLIP", ask("/clip")); ask("/set?j=" + enc("{\"clip\":{\"text\":\"something else\"}}"))
         // What is on the phone's clipboard now goes back to the PC, by the other button.
-        check("the other button", tap("To the PC")); rest(1.5); shot("c-paste"); let box = thing("Press and hold here, then tap Paste"); check("the box waits for it", box.exists)
+        check("the other button", tap(begins: "Send to the computer"), words()); rest(1.5); shot("c-paste"); let box = thing("Press and hold here, then tap Paste"); check("the box waits for it", box.exists)
         if box.exists { box.press(forDuration: 1.2); rest(1); shot("d-menu"); for q in [page.menuItems["Paste"], page.buttons["Paste"], page.collectionViews.buttons["Paste"]] where q.firstMatch.exists { q.firstMatch.tap(); break } }
         rest(1.5); shot("e-pasted"); let c = json("/get")["clip"] as? [Any] ?? []; check("the text of the PC was on the phone, and it is back on the PC", (c.last as? String) == words, "\(c)")
         check("settings", tap("Settings")); rest(1); shot("a-settings"); print("SETTINGS", page.webViews.firstMatch.debugDescription)
