@@ -385,6 +385,7 @@
     "gpSpeed": "Musehastighed",
     "gpTilt": "Styr ved at vippe",
     "gpTiltFeel": "Følsomhed",
+    "gpTiltMin": "Mindste sving",
     "gpTiltNo": "Ingen adgang til bevægelsessensoren",
     "gpEdit": "Skift taster",
     "gpReset": "Standardtaster",

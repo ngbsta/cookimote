@@ -385,6 +385,7 @@
     "gpSpeed": "Mushastighet",
     "gpTilt": "Styr genom att luta",
     "gpTiltFeel": "Känslighet",
+    "gpTiltMin": "Minsta sväng",
     "gpTiltNo": "Ingen åtkomst till rörelsesensorn",
     "gpEdit": "Ändra tangenter",
     "gpReset": "Standardtangenter",

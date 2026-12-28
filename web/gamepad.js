@@ -78,7 +78,7 @@ const pads = (() => {
   const upside = () => { const a = window.orientation ?? screen.orientation?.angle ?? 0; return turned ? Math.abs(a) === 180 : a === -90 || a === 270; };
   function leans(e) {
     if (box.hidden || edits || asks || e.beta === null) return; const s = Math.asin(Math.sin(e.beta * Math.PI / 180)) * 180 / Math.PI;
-    O.tilt(upside() ? -s : s, 75 - feels * .6, keys() ? 0 : .2); changed();
+    O.tilt(upside() ? -s : s, 75 - feels * .6, keys() ? 0 : begins / 200); changed();
   }
   function tiltOff() { tilts = false; removeEventListener('deviceorientation', leans); O.tilt(0); }
   async function tiltOn() {
@@ -87,18 +87,18 @@ const pads = (() => {
     tiltOff(); if (ok && !box.hidden) { tilts = true; addEventListener('deviceorientation', leans); } else if (!ok && !box.hidden) note(t('gpTiltNo'), 5000);
   }
   let slides = -1, picks = '';
-  /* Two of these: how fast the mouse is, which the PC keeps, and how much tilting does, which this phone keeps. */
-  let slider = 'gps', feels = +store.get('tiltfeel', 50);
-  const level = () => slider === 'gps' ? set.speed : feels;
+  /* Three of these: how fast the mouse is, which the PC keeps, and two for tilting, which this phone keeps: how much it does, and where the stick begins (half of what the slider says: up to 50 %). */
+  let slider = 'gps', feels = +store.get('tiltfeel', 50), begins = +store.get('tiltmin', 50);
+  const level = () => slider === 'gps' ? set.speed : slider === 'gpt' ? feels : begins, reads = (id, v) => pct(id === 'gpm' ? Math.round(v / 2) : v);
   function slideTo(v) {
-    v = Math.round(Math.max(0, Math.min(100, v))); if (slider === 'gps') set.speed = v; else feels = v;
-    const e = $(slider); e.style.setProperty('--n', v); e.setAttribute('aria-valuenow', v); e.nextElementSibling.textContent = pct(v);
+    v = Math.round(Math.max(0, Math.min(100, v))); if (slider === 'gps') set.speed = v; else if (slider === 'gpt') feels = v; else begins = v;
+    const e = $(slider); e.style.setProperty('--n', v); e.setAttribute('aria-valuenow', v); e.nextElementSibling.textContent = reads(slider, v);
   }
-  const slid = () => { if (slider === 'gps') ask({ t: 'pad', do: 'speed', v: set.speed }); else store.set('tiltfeel', feels); };
+  const slid = () => { if (slider === 'gps') ask({ t: 'pad', do: 'speed', v: set.speed }); else store.set(slider === 'gpt' ? 'tiltfeel' : 'tiltmin', level()); };
   const slide_ = e => { const r = $(slider).getBoundingClientRect(); slideTo(100 * (turned ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width)); };
-  const sliderHtml = (id, name, v) => `<div class="g-speed"><span id="${id}l">${esc(t(name))}</span><div id="${id}" role="slider" tabindex="0" aria-labelledby="${id}l" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${v}" style="--n:${v}"><i></i></div><b>${pct(v)}</b></div>`;
+  const sliderHtml = (id, name, v) => `<div class="g-speed"><span id="${id}l">${esc(t(name))}</span><div id="${id}" role="slider" tabindex="0" aria-labelledby="${id}l" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${v}" style="--n:${v}"><i></i></div><b>${reads(id, v)}</b></div>`;
   box.addEventListener('pointerdown', e => {
-    if (e.button || box.hidden) return; const l = e.target.closest('#gps,#gpt'); if (l) { slider = l.id; slides = e.pointerId; slide_(e); return; }
+    if (e.button || box.hidden) return; const l = e.target.closest('#gps,#gpt,#gpm'); if (l) { slider = l.id; slides = e.pointerId; slide_(e); return; }
     const x = e.target.closest('.g-exit'); if (x) { e.preventDefault(); x.classList.add('down'); clearTimeout(leaves); leaves = setTimeout(close, HOLD); buzz(); return; }
     if (e.target.closest('.g-bar button,.g-box,.g-veil')) return; const p = inside(e);
     if (edits) { picks = O.single(...p); return; }
@@ -113,14 +113,14 @@ const pads = (() => {
     if (O.up(e.pointerId)) setTimeout(changed, 150); changed();
   });
   // Nothing of it is for the browser: no magnifier, no scrolling, no way back by a swipe.
-  for (const k of ['touchstart', 'touchmove']) box.addEventListener(k, e => { if (e.cancelable && (e.target.closest('#gps,#gpt') || !e.target.closest('.g-box,.g-veil,.g-bar button'))) e.preventDefault(); }, { passive: false });
+  for (const k of ['touchstart', 'touchmove']) box.addEventListener(k, e => { if (e.cancelable && (e.target.closest('#gps,#gpt,#gpm') || !e.target.closest('.g-box,.g-veil,.g-bar button'))) e.preventDefault(); }, { passive: false });
   box.addEventListener('contextmenu', e => e.preventDefault());
 
   /* ---- what opens on it ---- */
   const head = (a, b, close_) => `<header><b>${esc(a)}</b><span>${esc(b)}</span><button data-do="${close_}" aria-label="${esc(t('close'))}">${icon('x', 21)}</button></header>`, veil = close_ => `<button class="g-veil" data-do="${close_}" tabindex="-1" aria-label="${esc(t('close'))}"></button>`;
   function settingsHtml() {
     const no = set.xbox !== true, why = set.xbox === null ? 'gpPadWait' : 'gpPadNo';
-    return `${veil('asks')}<div class="g-box" role="dialog" aria-label="${esc(t('gpSet'))}">${head(t('gpSet'), '', 'asks')}<div class="g-two" role="radiogroup">${[['k', 'kbd', 'gpKeys'], ['x', 'game', 'gpPad']].map(([v, i, n]) => `<button class="g-key" role="radio" data-kind="${v}" aria-checked="${kind === v}"${v === 'x' && no ? ' disabled' : ''}>${icon(i, 23)}<span>${esc(t(n))}${v === 'x' && no ? `<small>${esc(t(why))}</small>` : ''}</span></button>`).join('')}</div><p>${esc(t(keys() ? 'gpKeysB' : 'gpPadB'))}</p>${keys() ? `${sliderHtml('gps', 'gpSpeed', set.speed)}<div class="g-two"><button class="g-key" data-do="edits">${icon('pen', 20)}<span>${esc(t('gpEdit'))}</span></button><button class="g-key" data-do="reset"><span>${esc(t('gpReset'))}</span></button></div>` : ''}<div class="g-two"><button class="g-key" data-do="tilt" role="radio" aria-checked="${tilts}">${icon('game', 20)}<span>${esc(t('gpTilt'))}</span></button></div>${tilts ? sliderHtml('gpt', 'gpTiltFeel', feels) : ''}<p>${esc(t('gpTip'))}</p></div>`;
+    return `${veil('asks')}<div class="g-box" role="dialog" aria-label="${esc(t('gpSet'))}">${head(t('gpSet'), '', 'asks')}<div class="g-two" role="radiogroup">${[['k', 'kbd', 'gpKeys'], ['x', 'game', 'gpPad']].map(([v, i, n]) => `<button class="g-key" role="radio" data-kind="${v}" aria-checked="${kind === v}"${v === 'x' && no ? ' disabled' : ''}>${icon(i, 23)}<span>${esc(t(n))}${v === 'x' && no ? `<small>${esc(t(why))}</small>` : ''}</span></button>`).join('')}</div><p>${esc(t(keys() ? 'gpKeysB' : 'gpPadB'))}</p>${keys() ? `${sliderHtml('gps', 'gpSpeed', set.speed)}<div class="g-two"><button class="g-key" data-do="edits">${icon('pen', 20)}<span>${esc(t('gpEdit'))}</span></button><button class="g-key" data-do="reset"><span>${esc(t('gpReset'))}</span></button></div>` : ''}<div class="g-two"><button class="g-key" data-do="tilt" role="radio" aria-checked="${tilts}">${icon('game', 20)}<span>${esc(t('gpTilt'))}</span></button></div>${tilts ? sliderHtml('gpt', 'gpTiltFeel', feels) + (keys() ? '' : sliderHtml('gpm', 'gpTiltMin', begins)) : ''}<p>${esc(t('gpTip'))}</p></div>`;
   }
   const choiceHtml = () => `${veil('one')}<div class="g-box" role="dialog" aria-label="${esc(named(one))}">${head(named(one), says(of(one)), 'one')}${CHOICE.map(l => `<div class="g-keys${/^Key/.test(l[0]) ? ' near' : ''}">${l.map(k => `<button data-key="${k}" aria-pressed="${of(one) === k}">${esc(says(k))}</button>`).join('')}</div>`).join('')}</div>`;
   const DO = {
@@ -135,7 +135,7 @@ const pads = (() => {
     // For whoever walks through it with a keyboard: a press that is short.
     else if (!e.detail && g) { if (edits) { one = g; draw(); } else { O.click(g); changed(); setTimeout(changed, 150); } } else if (!e.detail && b.matches('.g-exit')) close();
   });
-  box.addEventListener('keydown', e => { if (!['gps', 'gpt'].includes(e.target.id)) return; slider = e.target.id; const n = { ArrowLeft: -5, ArrowDown: -5, ArrowRight: 5, ArrowUp: 5 }[e.key]; if (!n) return; e.preventDefault(); slideTo(level() + n); slid(); });
+  box.addEventListener('keydown', e => { if (!['gps', 'gpt', 'gpm'].includes(e.target.id)) return; slider = e.target.id; const n = { ArrowLeft: -5, ArrowDown: -5, ArrowRight: 5, ArrowUp: 5 }[e.key]; if (!n) return; e.preventDefault(); slideTo(level() + n); slid(); });
 
   /* ---- opening and leaving it ---- */
   function open() {

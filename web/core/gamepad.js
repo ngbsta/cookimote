@@ -137,8 +137,8 @@ const gamepad = (() => {
   /* The phone as a wheel: how far it is turned, in degrees, with the right side down as more, and how far it has to be for all of it. A finger on the left stick goes before it. */
   let lean = 0;
   function tilt(degrees, most = 45, start = 0) {
-    // Games do not heed the first part of a stick. So it begins just before the place where they do, and from there it goes evenly.
-    const n = Math.abs(degrees), far = n < 2 ? 0 : start + (1 - start) * Math.min(1, (n - 2) / (most - 2)) ** 1.15;
+    // Games do not heed the first part of a stick. So it begins just before the place where they do, and from there it goes evenly. That place is another one in every game.
+    const n = Math.abs(degrees), far = n < 2 ? 0 : start + (1 - start) * Math.min(1, (n - 2) / (most - 2));
     lean = Math.sign(degrees) * far;
   }
   function clear() {

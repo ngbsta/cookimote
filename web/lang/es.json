@@ -385,6 +385,7 @@
     "gpSpeed": "Velocidad del ratón",
     "gpTilt": "Dirigir inclinando",
     "gpTiltFeel": "Sensibilidad",
+    "gpTiltMin": "Giro mínimo",
     "gpTiltNo": "Sin acceso al sensor de movimiento",
     "gpEdit": "Cambiar teclas",
     "gpReset": "Teclas predeterminadas",
