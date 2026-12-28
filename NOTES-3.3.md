@@ -430,3 +430,6 @@ In his words: nothing else is to be added; the rest of the work is to be done ("
 2. **Perhaps make the design of the gamepad a little better** (with LB, RB, LT, RT, see above).
 3. **Compile it for the Mac.** A big job of its own: everything in `src/win` (screen, mouse and keys, sound, clipboard, window, tray, notifications, setup) needs a second half, and permissions of macOS. Not said whether in 3.3 or later: ask, and propose a version of its own.
 4. **A tutorial for people who use it for the first time.** Not said whether on the phone, on the PC or both, nor for which version: ask, with a proposal.
+5. **Gamepad by tilting the phone (gyro)**, 15:48: he saw an app that takes left and right from it, "we can try that too, add it to the list". A trial, off at first, chosen in the gamepad's settings: tilt gives left and right of the left stick (steering), perhaps later aiming with the right one. To find out first: the browser gives the
+   sensors only to a page with https, and on iPhone only after a tap and Apple's question (`DeviceMotionEvent.requestPermission`); whether that also holds for the icon on the home screen, and what is left where the page comes from the address at home without https. A middle position to be set, a dead zone, how strong, the page being drawn
+   turned by 90 degrees, and nothing held when the line breaks.
