@@ -16,7 +16,7 @@ How the tests are run, and what GitHub's machines are like: `git show origin/wor
 | 6 Sound, clipboard, files | written and tried with two pretend PCs (`test_sound.py`, `test_share.py`), and on windows-latest without a loudspeaker (`tests/windows/far.py carry`). See "Sound, clipboard, files" |
 | 7 Menu, remotes, gamepad, second pre-release | done and tried, but for the second pre-release (build 29), which comes with step 9 |
 | 8 Texts of the phone, 16 languages | done and tried here; three runs on GitHub to look at, see the end of this file |
-| 9 Security look, all tests, report | not begun |
+| 9 Security look, all tests, report | **half done, stopped on 28 December because of the quota.** Read "What is left" at the end of this file first |
 
 ## 3.2.1, measured once, to compare with at the end
 
@@ -338,3 +338,60 @@ with long words; all of it is mended and tried here one by one, the last run was
 **To look at in step 9**: `test_gamepad` "all of them up: nothing" (once on GitHub, never here), `test_skins` "looks as if it had been opened in it".
 **Next (effort: high)**: security look by a separate agent, all tests once, measurements, build 29, report. For the report: the new languages were written and checked by script (missing, empty, English, placeholders, buttons), and read while writing;
 nobody who speaks them has read them.
+
+## What is left (28 December, 12:40). START HERE after "Devam"
+
+The owner's order for then: read this file and ALL his instructions for 3.3 again from the beginning (the prompt of 26 December with its 18 parts, design v1 and v2, his later messages in the chat; none of it is in the repository), compare
+them one by one, complete whatever is missing, mend the faults, finish the security look and all the tests, send the last Setup and the report. Skip nothing; what cannot be done goes into the report. main stays untouched until he writes "Onaylıyorum".
+
+### Security look: done and what remains
+A separate agent looked through the eyes of six people. Nothing serious. Mended on 28 December, tried only with the pretend PC:
+- M1 a hostile PC could send requests of this PC to any private address: its slot is checked, only addresses of the same house count (`remote/pairing.rs`, `remote/line.rs`).
+- M2 whoever knows the access password can add a removed device again: "Remove all" makes a new password; removing one shows a hint (`knows` in `window` of every language).
+- M3 files from another PC get Windows' mark "from the internet" (`from_afar` in `src/win/sys.rs`). **Never run on a real Windows**; the check is in `tests/windows/far.py carry`.
+- m1 a PC proves that it has the private half of its key (`PROOF` in `remote/pairing.rs`, `test_pairing.py liar`). This changed what two PCs say while pairing: **both need build 29 or newer to pair** (TALK is 3; build 28 has 1).
+- m2 a PC that lost its line takes 7 s to answer only once, then as fast as a number that nobody has (`signal/worker.js`, not online before approval).
+- m3 a line of the door at home ends after 20 s without a first letter that could be opened (`Until` in `remote/line.rs`). **No test of its own yet**: slow bytes, and that an honest line lives longer than 20 s.
+- m5 `docs/remote.md` says one way now.
+Open:
+- M3, second half: old Office types with macros (`doc, xls, ppt, pps`) are still in `PAPERS` of `src/shares.rs`. Take them out, or say why not.
+- m4 the count of wrong passwords is lost when the program restarts. Harmless; for the report, or mend it.
+- Parts the agent did not review: a real Windows, every `innerHTML`, `src/send.rs`, `src/hear.rs`, `src/gamepad.rs`, `src/win/sign.rs`, `door/`, `setup/`. And the mends above, by somebody who did not write them.
+- For the report: how M2 behaves.
+
+### Faults that are known
+- `test_skins code`, "pixel, 460 high at 2x: the code is read, also by a camera": one of six pictures not read on GitHub (52259263879); passes here with today's code. Look whether the QR code in Pixel is too small in a low window.
+- `test_devices` "... and in the events" (order), `test_gamepad` "... and right is right" (twice on GitHub, never here) and "all of them up: nothing" (once): find out whether the test or the program is at fault.
+- `test_pairing`/`sound` on GitHub: "The code is incorrect or has expired" (52259263879), passes here.
+- `check-setup` "chosen in the window, told to both phones ready / plain": now and then red with the same program.
+- iPhone and iPad: the clipboard part of `testPhone` looked for old words. The test is changed (`tap(begins:)`), **not run since**. On the iPad also "is asked for a name", "connects" and "a correction arrives" were red in 52266555313 (slow machine?). xcode-27 `testNew` had 10 failures in 52206132339 and has had no result since.
+- Android 34, Chrome: "pasted there it is on the PC, as it was" red once. Android 36, Brave: everything passed up to the larger letters, then the browser did not answer for 40 s, twice (`tests/phones/android.py`, line 246).
+- The stand-in window on windows-11-arm does not come to the front (remotes there not checked; they are on windows-latest).
+- `test_far` plain with only DejaVu installed (no Chinese letters): "no room for its name" in zh-Hans. Comes from that font set, GitHub passes.
+
+### Tests that have not been run with the code of build 29
+Run on 28 December with the security mends, before the last changes of style: number, pairing 98/0, session 164/0, share 132/0, security 44/0, window in milk, oven and plain 2812/0 each, devices 110/0, nets 22/0, `test_signal.mjs`.
+After the last changes: only code 36/0, language 263/0, skins code 16/0, and those sizes of `test_layout` that had been red on GitHub (with a wide font; all fine in the end).
+Not run at all with this code:
+- `check-all` once: all pages (all layouts in four themes, webkit, window-pixel and -plain, far in four themes, skins, player, typing, files, computer, clip, fuzz, trouble, offline, remote, sound, icon ...). 52261241637 and 52266555313 (code before this) were cancelled for the quota.
+  The last edits of `web/phone.css`, `web/menu.css`, `web/snug.js`, themes oven and plain need layout, window, far, menu and gamepad again. `test_window` has the new line `knows` now ("remove it?" with a number) and has not been run with it.
+- Real Windows: `far.py`, `there.py`, `pc.py`, `players.py`, moving, updating, menu, two.
+- Update from the released 3.2.1 and back, exe and setup: `updating` in check.yml takes 3.1.0 and 3.2.1 now; never run with 3.2.1.
+- iOS and Android proof apps (`app` was green in 52266555313, code before this), five iPhone jobs, Brave on Android 16. Macs were short on GitHub on 28 December ("not acquired by Runner"): those jobs are cancelled by GitHub, not by us.
+- Measurements against 3.2.1 (table at the top): setup time, processor and memory at rest, size of the phone's page, size of the downloads, pictures per second, delay at home and outside, sound, gamepad.
+- Two real Windows connected with each other: no way found yet; say so if none is found.
+
+### Not done yet
+1. The rest of step 9: the order of the code once more (looked over by script on 28 December: no unused words, functions, ids or classes; core has no page access), then the whole prompt with every "Bitti sayılması için" list, ticked one by one. **This comparison has not been done**, only read.
+2. `docs/layers.md`: check that it says what an iOS or Android app changes and what it uses as it is. All docs against the code after the security mends (`docs/protocol.md`: `proof` in the card; `docs/remote.md`).
+3. Mends, then `v3.3` again (next build) without this file, main and the latest release untouched.
+4. Final report in Turkish with Setup and Portable: every step done or why not; at most 10 things to try; picture rate, sound and delay at home and outside; Alt+Tab and the Windows key; remotes not tried with the real program and buttons left out; gamepad; uncertain
+   translations by language with one picture of the window and one of the phone in Greek, Russian, Japanese, Korean, Chinese; iOS/Android proof; what differs from his text and the design; what could not be tried; known faults; the way back to 3.2.1; part 17 in short.
+5. Say in the report what works only after approval: nine-digit numbers of the real service, the new cookimote.github.io page and its languages.
+6. After "Onaylıyorum": part 15 of the prompt.
+
+### Needs a decision of the owner (ask at the end of the final report)
+A test job was blocked by the session's own rules: it fetches `LABSN/sound-ci-helpers` (a pretend sound card) on GitHub's Windows, turns on `Server-Media-Foundation` there and runs `tests/windows/sound.py`. Not done in another way. So **sound was never tried on a Windows with a loudspeaker**.
+
+### Never tried on a real Windows
+PowerPoint, JRiver, brightness, a second monitor, keys of the film sites; the Xbox pad only with an ARM build on windows-11-arm, not on an x64 Windows 11. ViGEmBus not tried. YouTube has no speed button.
