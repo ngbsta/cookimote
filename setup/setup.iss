@@ -795,7 +795,7 @@ var
   FirstText: TNewStaticText;
   FirstBox: TNewComboBox;
   FirstOK, FirstCancel: TNewButton;
-  Codes, Names, Titles, Says, OKs, Cancels: TArrayOfString;
+  Codes, Called, Titles, Says, OKs, Cancels: TArrayOfString;
   Again: Boolean;
 
 #include "languages.pas"
@@ -867,9 +867,9 @@ begin
     FirstOK.ModalResult := mrOk;
     FirstOK.Default := True;
     FirstOK.OnClick := @FirstDone;
-    Tongues(Codes, Names, Titles, Says, OKs, Cancels);
+    Tongues(Codes, Called, Titles, Says, OKs, Cancels);
     for I := 0 to GetArrayLength(Codes) - 1 do begin
-      FirstBox.Items.Add(Names[I]);
+      FirstBox.Items.Add(Called[I]);
       if Codes[I] = ActiveLanguage then FirstBox.ItemIndex := I;
     end;
     FirstBox.OnChange := @FirstSpeak;

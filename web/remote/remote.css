@@ -25,7 +25,7 @@
 #menu .seg button{flex:1 0 auto;display:block;height:31px;padding:0 9px;border-radius:9px;font-size:14px;text-align:center}
 #menu .seg button[aria-checked=true]{background:var(--milk-big);color:var(--ink)}
 #menu .seg button:not([aria-checked=true]){background:none}
-#menu .r{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:3px 0 6px 3px;font-size:15px;white-space:nowrap}
+#menu .r{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:3px 0 6px 3px;font-size:15px;}
 #mute{width:0;min-width:100%;margin-bottom:6px;line-height:1.35;text-wrap:pretty}
 #menu .r:has(+#mute:not([hidden])){padding-bottom:0}
 #menu .btn{display:grid;height:38px;min-height:0;padding:0 14px;border-radius:11px;background:var(--press);font-size:14.5px;text-align:center}

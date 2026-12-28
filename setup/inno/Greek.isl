@@ -94,9 +94,9 @@ ButtonBack=< &Πίσω
 ButtonNext=&Επόμενο >
 ButtonInstall=&Εγκατάσταση
 ButtonOK=ΟΚ
-ButtonCancel=&Ακυρο
+ButtonCancel=Ά&κυρο
 ButtonYes=Ν&αι
-ButtonYesToAll=Ναι σε &Ολα
+ButtonYesToAll=Ναι σε ό&λα
 ButtonNo=Ό&χι
 ButtonNoToAll=Όχι &σε όλα
 ButtonFinish=&Τέλος
@@ -116,7 +116,7 @@ BrowseDialogLabel=Επιλέξτε ένα φάκελο από την ακόλο�
 NewFolderName=Νέος φάκελος
 
 ; *** "Welcome" wizard page
-WelcomeLabel1=Καλως ορίσατε στον Οδηγό Εγκατάστασης του [name]
+WelcomeLabel1=Καλώς ορίσατε στον Οδηγό Εγκατάστασης του [name]
 WelcomeLabel2=Θα γίνει εγκατάσταση του [name/ver] στον υπολογιστή σας.%n%nΣυνιστάται να κλείσετε όλες τις άλλες εφαρμογές πριν συνεχίσετε.
 
 ; *** "Password" wizard page
@@ -144,7 +144,7 @@ InfoAfterClickLabel=Όταν είστε έτοιμοι να συνεχίσετε
 ; *** "User Information" wizard page
 WizardUserInfo=Πληροφορίες Χρήστη
 UserInfoDesc=Παρακαλώ εισάγετε τα στοιχεία σας.
-UserInfoName=&Ονομα Χρήστη:
+UserInfoName=Ό&νομα χρήστη:
 UserInfoOrg=&Εταιρεία:
 UserInfoSerial=&Σειριακός Αριθμός:
 UserInfoNameRequired=Πρέπει να εισάγετε ένα όνομα.
@@ -260,7 +260,7 @@ FinishedRestartLabel=Για να ολοκληρώσετε την εγκατάσ�
 FinishedRestartMessage=Για να ολοκληρώσετε την εγκατάσταση του [name], ο Οδηγός Εγκατάστασης πρέπει να κάνει επανεκκίνηση του υπολογιστή σας.%n%nΘα θέλατε να κάνετε επανεκκίνηση τώρα;
 ShowReadmeCheck=Ναι, θα ήθελα να δω το αρχείο README
 YesRadio=&Ναι, να γίνει επανεκκίνηση τώρα
-NoRadio=&Οχι, θα κάνω επανεκκίνηση αργότερα
+NoRadio=Ό&χι, θα κάνω επανεκκίνηση αργότερα
 ; used for example as 'Run MyProg.exe'
 RunEntryExec=Εκτέλεση του %1
 ; used for example as 'View Readme.txt'
@@ -278,7 +278,7 @@ SetupAborted=Η εγκατάσταση δεν ολοκληρώθηκε.%n%nΠα�
 AbortRetryIgnoreSelectAction=Επιλέξτε ενέργεια
 AbortRetryIgnoreRetry=&Δοκιμή
 AbortRetryIgnoreIgnore=&Αγνόηση και συνέχεια
-AbortRetryIgnoreCancel=Ακυρώση εγκατάστασης
+AbortRetryIgnoreCancel=Ακύρωση εγκατάστασης
 RetryCancelSelectAction=Επιλέξτε ενέργεια
 RetryCancelRetry=&Δοκιμή ξανά
 RetryCancelCancel=Ακύρωση
@@ -359,7 +359,7 @@ UninstallDisplayNameMark=%1 (%2)
 UninstallDisplayNameMarks=%1 (%2, %3)
 UninstallDisplayNameMark32Bit=32-bit
 UninstallDisplayNameMark64Bit=64-bit
-UninstallDisplayNameMarkAllUsers=Ολοι οι χρήστες
+UninstallDisplayNameMarkAllUsers=Όλοι οι χρήστες
 UninstallDisplayNameMarkCurrentUser=Τρέχων χρήστης
 
 ; *** Post-installation errors

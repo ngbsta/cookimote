@@ -1,5 +1,5 @@
 """Languages: which one the phone and the window start in, that a choice on either side changes both and every other phone, and that a switch leaves nothing behind in the old one, not even in the list of events."""
-import re
+import math, re
 from common import *
 from client import Ws
 from test_layout import F, A, PCS
@@ -80,7 +80,7 @@ with Server(2796) as s, sync_playwright() as pw:
     # ---- the list in the window by keyboard and mouse. It takes the whole window, and there is a way back ----
     st=lambda:g.evaluate("[$('langs').checkVisibility(),!$('land').inert,(document.activeElement.dataset||{}).l||document.activeElement.id]"); names=g.evaluate("[...document.querySelectorAll('#langs button')].map(e=>[e.dataset.l,e.lang,e.textContent])")
     c('every language stands there under its own name',names==[[l,l,json.load(open(f'{ROOT}/web/lang/{l}.json'))['name']] for l in LANGS],names)
-    g.focus('#lang'); g.keyboard.press('Enter'); c('Enter opens the list on the current language',st()==[True,False,LANGS[-1]] and g.evaluate("document.activeElement.getAttribute('aria-selected')")=='true',st()); g.keyboard.press('ArrowUp'); a=st()[2]; g.keyboard.press('ArrowLeft'); c('arrows move in it, up and down as well as from one column to the next',a==LANGS[-2] and st()[2]==LANGS[-2-3],(a,st())); g.keyboard.press('Escape'); c('Esc closes it',st()==[False,True,'lang'],st())
+    g.focus('#lang'); g.keyboard.press('Enter'); c('Enter opens the list on the current language',st()==[True,False,LANGS[-1]] and g.evaluate("document.activeElement.getAttribute('aria-selected')")=='true',st()); g.keyboard.press('ArrowUp'); a=st()[2]; g.keyboard.press('ArrowLeft'); c('arrows move in it, up and down as well as from one column to the next',a==LANGS[-2] and st()[2]==LANGS[-2-math.ceil(len(LANGS)/3)],(a,st())); g.keyboard.press('Escape'); c('Esc closes it',st()==[False,True,'lang'],st())
     g.click('#lang'); g.click('#deepx'); c('so does "Back"',st()==[False,True,'lang'],st()); g.click('#lang'); g.keyboard.press('Enter'); g.wait_for_timeout(200); c('Enter takes the focused one',st()[:2]==[False,True] and g.evaluate('LANG')==LANGS[-1],st())
     c('no page errors in the window',not er,er); cfg=json.load(open(f'{s.home}/settings.json')); c('the choice is saved',cfg['lang']==LANGS[-1],cfg['lang']); b.close()
 # ---- the window without a choice follows Windows; a file from the setup that holds nothing but the language is enough ----
