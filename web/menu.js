@@ -43,7 +43,7 @@ function drawMenu() {
 const menuBox = () => $('sheetb');
 /* There is more below than can be seen: the lower edge fades. */
 const goesOn = () => { const e = $('sheetb'); $('sheet').classList.toggle('goeson', menuOpen() && e.scrollHeight - e.scrollTop - e.clientHeight > 8); };
-$('sheetb').addEventListener('scroll', goesOn, { passive: true });
+$('sheetb').addEventListener('scroll', goesOn, { passive: true }); new ResizeObserver(goesOn).observe($('sheetb'));
 function openMenu() {
   if (aside() && S.view !== 'scr') return;      // it is there already
   editing = false; menuWas = ''; sheet(menuHtml, e => { menuWas = menuHtml(); bindMenu(e); }, () => setTimeout(menuNow, 0), 'menu'); requestAnimationFrame(goesOn); menuNow();
