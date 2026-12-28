@@ -3,7 +3,7 @@
 #v-board{display:flex;flex-direction:column}
 #bhead{flex:none;display:flex;align-items:center;gap:4px;min-height:44px;padding:4px 7px 0 17px}
 #bup{flex:none;margin:0 0 0 -10px}#bto{display:flex;align-items:center;gap:5px;min-width:0;min-height:40px;margin-right:auto;text-align:left}#bto b{overflow:hidden;text-overflow:ellipsis;font-size:20px;white-space:nowrap}#bto .i{color:var(--far)}#bto:disabled{cursor:default}
-#bsay{flex:none;min-height:40px;font-variant-numeric:tabular-nums;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14.5px;color:var(--moon)}#bhead .ib{width:42px;height:42px;border-radius:13px}
+#bsay{flex:none;min-height:40px;font-variant-numeric:tabular-nums;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14.5px;color:var(--moon)}#bhead .ib{flex:none;width:42px;height:42px;border-radius:13px}
 #board{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:none;padding:8px 12px 20px}
 #board>*{flex:none}#board>.fill{flex:1 0 auto}
 /* so many side by side as the PC says, and fewer where they would get too narrow for their words */
