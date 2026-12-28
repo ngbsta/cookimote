@@ -61,7 +61,7 @@ const layout = {
   waits() { waiting = inbox.filter(x => waits(x) && x.id !== noteOf).reduce((n, x) => n + x.f.length, 0); keyNow(); },      // what stands at the top right now is not waiting
   step: s => esc(s).replace(/^(.{12,}?[.。]) (.+)$/, '<div>$1<small>$2</small></div>'), timer: () => keyNow(), placed,
   /* ---- the menu: where to go stands above what the page has in it, and which PC it is below ---- */
-  over: () => S.view === 'scr' ? scrRows() : `<div class="p-top">${[['pad', 'pad'], ['play', 'play'], ['scr', 'scr']].map(([v, w]) => `<button data-go="${v}"${v === 'pad' ? ' aria-pressed="true"' : ''}>${esc(t(w))}</button>`).join('')}<i></i>${top_('power', 'power', W ? soon() : '')}${top_('settings', 'gear')}</div>`,
+  over: () => S.view === 'scr' ? scrRows() : `<div class="p-top">${[['pad', 'pad'], ['play', 'play'], ['scr', 'scr']].map(([v, w]) => `<button data-go="${v}"${v === 'pad' ? ' aria-pressed="true"' : ''}>${esc(t(w))}</button>`).join('')}<i></i>${top_('power', 'power', W ? brief(wLeft()) : '', soon())}${top_('settings', 'gear')}</div>`,
   under: () => live && info.pc ? row('conn', info.pc, t('on'), 'pc') : '',
   binds(b) {
     bindRows(b); bind(b); const e = b.querySelector('.p-top'); if (!e) return;      // in every language they stand in one line
@@ -98,7 +98,7 @@ function restHtml() {
 const soon = () => W ? t({ sleep: 'willSleep', restart: 'willAgain' }[W.do] || 'willShut', span(wLeft())) : '';
 /* On the live screen what belongs to that comes first. */
 const scrRows = () => rowSeg('touch', 'how', [[true, t('asTouch')], [false, t('asPad')]]) + rowSeg('quality', 'quality', [[0, t('q0')], [1, t('q1')], [2, t('q2')]]) + ((info.mons || []).length > 1 ? rowSeg('mon', 'monitor', info.mons.map((m, i) => [i, String(i + 1)]), info.mons.indexOf(mon())) : '') + row('pad', t('exit'), '', 'x');
-const top_ = (to, pic, says = '') => `<button class="ib" data-go="${to}" aria-label="${esc(t(to))}">${icon(pic, 25)}${says ? `<small>${esc(says)}</small>` : ''}</button>`;
+const top_ = (to, pic, says = '', whole = '') => `<button class="ib" data-go="${to}" aria-label="${esc(whole || t(to))}">${icon(pic, 25)}${says ? `<small>${esc(says)}</small>` : ''}</button>`;
 /* The PC only stands in there while it is connected. */
 after('state', () => { if (LAY !== layout) return; if (!live && at('conn')) closeSheet(); else drawMenu(); });
 

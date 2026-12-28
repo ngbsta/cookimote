@@ -115,6 +115,7 @@ def places(pw,c):
                             if not e.startswith('list '): bad[where,k,e]='missing'      # lines of a list may be just out of sight
                             continue
                         d=[round(y-x,1) for x,y in zip(m[e],a[e])]
+                        if (where,e)==('menu','grab'): continue      # the panel is as high as what is in it, and names of remotes take one line or two
                         if worded(e): d=[0,d[1],0,d[3]] if not e.startswith('list ') else [0]*4
                         if max(map(abs,d))>tight.get(name,{}).get(e,.6): bad[where,k,e]=d
                 p.ev("dress('milk')")
@@ -267,7 +268,7 @@ def grid(pw,c):
                 for name,x0,y0,x1,y1 in g.evaluate(WHERE):
                     x0,y0,x1,y1=(round(q*d) for q in (x0,y0,x1,y1)); X=x0+3*u+1; Y=y0+3*u+1; t=4*u
                     for l in (m[Y,x0-1:x0+t],m[Y,x1-t:x1+1],m[y0-1:y0+t,X],m[y1-t:y1+1,X]): n+=1; r=runs(l); bad+=[(v,name[:12],r)] if any(q%u for q in r) else []
-                for name,x0,y0,x1,y1 in g.evaluate(MARKS) if v[-8:] not in ('Sheet()','nMenu()') else []:
+                for name,x0,y0,x1,y1 in g.evaluate(MARKS) if not v.endswith(('Sheet()','nMenu()')) else []:
                     q=m[round(y0*d):round(y1*d),round(x0*d):round(x1*d)]; n+=1
                     for l in (*q,*q.swapaxes(0,1)):
                         r=runs(l)

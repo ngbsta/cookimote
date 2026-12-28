@@ -113,7 +113,7 @@ def window(pw):
 def stays(pw):
     """The number stays the same, and without a service that gives numbers everything is as before."""
     w = Two(pw, numbers=True); A, B = w.A, w.B; n, m = number(A.s), number(B.s); c('two PCs have two numbers', n != m); pw_ = password(A.s, do='show')['v']; A.off(); A.on_again(); c('after a restart it is the same one', number(A.s) == n and password(A.s, do='show')['v'] == pw_, number(A.s)); w.end()
-    old = '/tmp/ck-old-worker.js'; open(old, 'w').write(subprocess.run(['git', '-C', ROOT, 'show', 'origin/main:signal/worker.js'], capture_output=True, text=True, check=True).stdout); os.environ['WORKER'] = old
+    old = '/tmp/ck-old-worker.js'; open(old, 'w').write(subprocess.run(['git', '-c', 'safe.directory=*', '-C', ROOT, 'show', 'origin/main:signal/worker.js'], capture_output=True, text=True, check=True).stdout); os.environ['WORKER'] = old
     try: w = Two(pw); A, B = w.A, w.B; time.sleep(1); c('the service as it is online today: no number', A.st.get('number') is None and A.st['remote']['up'], A.st.get('number')); w.pair(); c('  … and two PCs are paired with the six digits', A.pcs()[0]['to'] and B.pcs()[0]['to']); w.end()
     finally: del os.environ['WORKER']
 

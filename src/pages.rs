@@ -83,7 +83,7 @@ pub fn phone_alone() -> Arc<Page> {
 }
 fn phone_in(t: &Theme, alone: bool) -> Page {
     let css = [web!("base.css"), web!("off.css"), web!("phone.css"), web!("menu.css"), web!("board.css"), web!("gamepad.css"), web!("theme.css")];
-    let js = [web!("shared.js"), web!("words.js"), web!("store.js"), web!("host.js"), web!("crypto.js"), web!("way.js"), web!("core/retry.js"), web!("qr.js"), web!("scan.js"), web!("off.js"), web!("core/link.js"), web!("state.js"), web!("oops.js"), web!("shape.js"), web!("pad.js"), web!("typing.js"), web!("player.js"), web!("core/mirror.js"), web!("screen.js"), web!("core/clip.js"), web!("clip.js"), web!("core/board.js"), web!("boards.js"), web!("make.js"), web!("core/gamepad.js"), web!("gamepad.js"), web!("favs.js"), web!("ups.js"), web!("menu.js"), web!("power.js"), web!("files.js"), web!("theme.js"), web!("theme-phone.js")];
+    let js = [web!("shared.js"), web!("words.js"), web!("store.js"), web!("host.js"), web!("crypto.js"), web!("way.js"), web!("core/retry.js"), web!("qr.js"), web!("scan.js"), web!("off.js"), web!("core/link.js"), web!("state.js"), web!("oops.js"), web!("shape.js"), web!("pad.js"), web!("typing.js"), web!("player.js"), web!("core/mirror.js"), web!("screen.js"), web!("core/clip.js"), web!("clip.js"), web!("core/board.js"), web!("boards.js"), web!("make.js"), web!("core/gamepad.js"), web!("gamepad.js"), web!("favs.js"), web!("ups.js"), web!("menu.js"), web!("power.js"), web!("files.js"), web!("theme.js"), web!("theme-phone.js"), web!("snug.js")];
     build(web!("phone.html").replace("<!--OFF-->", web!("off.html").trim_end()), &css, &js, &web!("phone.js"), "phone", t, alone)
 }
 
@@ -118,7 +118,7 @@ fn own(html: String, css: &[String], js: &[String], start: String, part: &str, t
 pub fn pc() -> Arc<Page> {
     kept("window", |t| {
         let css = [web!("base.css"), web!("own/own.css"), web!("window/window.css"), web!("theme.css")];
-        let js = [vec![web!("shared.js"), web!("words.js"), web!("store.js"), web!("theme.js")], core(), vec![web!("window/deep.js"), web!("window/add.js"), web!("window/devices.js"), web!("window/files.js"), web!("window/settings.js"), web!("own/drop.js")]].concat();
+        let js = [vec![web!("shared.js"), web!("words.js"), web!("store.js"), web!("theme.js"), web!("snug.js")], core(), vec![web!("window/deep.js"), web!("window/add.js"), web!("window/devices.js"), web!("window/files.js"), web!("window/settings.js"), web!("own/drop.js")]].concat();
         own(web!("window/window.html"), &css, &js, web!("window/window.js"), "window", t)
     })
 }
@@ -129,7 +129,7 @@ pub fn far() -> Arc<Page> {
         let css = [web!("base.css"), web!("own/own.css"), web!("remote/remote.css"), web!("theme.css")];
         let line = vec![web!("core/far.js"), web!("core/retry.js"), web!("core/link.js"), web!("core/mirror.js"), web!("core/sound.js"), web!("core/clip.js"), web!("own/clip.js"), web!("own/carry.js"), web!("own/drop.js")];
         let screens = vec![web!("remote/order.js"), web!("remote/stage.js"), web!("remote/pointer.js"), web!("remote/mouse.js"), web!("remote/clips.js"), web!("remote/keys.js"), web!("remote/bar.js"), web!("remote/says.js")];
-        let js = [vec![web!("shared.js"), web!("words.js"), web!("store.js"), web!("theme.js")], core(), line, screens].concat();
+        let js = [vec![web!("shared.js"), web!("words.js"), web!("store.js"), web!("theme.js"), web!("snug.js")], core(), line, screens].concat();
         own(web!("remote/remote.html"), &css, &js, web!("remote/remote.js"), "remote", t)
     })
 }

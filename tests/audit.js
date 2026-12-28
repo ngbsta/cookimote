@@ -22,7 +22,7 @@ window.audit = function (notch) {
         if (!soft && !c.scroll && (r[0] < c.r[0] - 1 || r[2] > c.r[2] + 1 || r[1] < c.r[1] - 3 || r[3] > c.r[3] + 3)) say('text cut off', e, JSON.stringify(r.map(Math.round)));
         if (c.scroll && !soft && !(own && e.closest('#strip')) && (r[0] < c.r[0] - 1 || r[2] > c.r[2] + 1)) say('text overflows sideways', e);
         const p = e.closest('button'); if (p && !soft) { const pb = box(p); const g = getComputedStyle(p).backgroundColor === 'rgba(0, 0, 0, 0)' ? -1 : 2; if (r[0] < pb[0] + g || r[2] > pb[2] - g) say('does not fit its button', p, Math.round(r[2] - r[0]) + '/' + Math.round(pb[2] - pb[0])); if (r[1] < pb[1] - 1 || r[3] > pb[3] + 1) say('leaves its button vertically', p); }
-        if (soft && e.scrollWidth > e.clientWidth + 1 && !e.matches('#by,#ttl,#tph,#stt') && !e.closest('#name,#chips,#tmenu,#bto,#bsay,.up,.favs,.dn,.who,.win,#called,.gotb,#note,#p-line,.r em,#pc.whom #sub,#shared,.b-item')) say('shortened', e);
+        if (soft && e.scrollWidth > e.clientWidth + 1 && !e.matches('#by,#ttl,#tph,#stt') && !e.closest('#p-board,#name,#chips,#tmenu,#bto,#bsay,.up,.favs,.dn,.who,.win,#called,.gotb,#note,#p-line,.r em,#pc.whom #sub,#shared,.b-item')) say('shortened', e);
         if (e.matches('#notet') && e.clientWidth < 110) say('no room for its name', e);
         texts.push({ e, r: v, c });
       }

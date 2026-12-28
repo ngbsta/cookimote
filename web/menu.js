@@ -64,7 +64,8 @@ $('tmenu').onclick = () => { buzz(); if (S.board && (S.view !== 'board' || aside
 function fitTabs() {
   const e = $('tabs'); if (!e.offsetWidth) return; const word = $('tmenu').lastElementChild, over = () => e.scrollWidth > e.clientWidth + 1 || word.scrollWidth > word.clientWidth;
   e.classList.remove('tiny'); for (const [size, gap] of [['', ''], ['15px', '11px'], ['14px', '9px'], ['13px', '8px']]) { e.style.setProperty('--size', size); e.style.setProperty('--gap', gap); if (!over()) break; }
-  if (over() && word.clientWidth < 48) e.classList.add('tiny'); markNow();
+  if (over() && word.clientWidth < 48) e.classList.add('tiny');
+  if (e.classList.contains('tiny') && over()) { e.style.setProperty('--size', '12px'); e.style.setProperty('--gap', '2px'); } markNow();
 }
 /* The mark under the open tab, wherever that is. Where player and touchpad are one page it lies under both. */
 function markNow() {

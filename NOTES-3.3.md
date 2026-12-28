@@ -14,7 +14,7 @@ How the tests are run, and what GitHub's machines are like: `git show origin/wor
 | 4 Mouse and keyboard | done and tried (the same, and `tests/windows/there.py`) |
 | 5 First pre-release | out as 3.3.0 (builds 27 and 28) from the branch `v3.3`: the tree of this branch without this file, one commit on top of main, and one more for every renewal. The owner tries it; he said on 27 December to go on to the end without waiting at the stops. main still needs his word |
 | 6 Sound, clipboard, files | written and tried with two pretend PCs (`test_sound.py`, `test_share.py`), and on windows-latest without a loudspeaker (`tests/windows/far.py carry`). See "Sound, clipboard, files" |
-| 7 Menu, remotes, gamepad, second pre-release | not begun |
+| 7 Menu, remotes, gamepad, second pre-release | written and tried, except the last buttons of the ready remotes (effort: low). See "Step 7" below |
 | 8 Texts of the phone, 16 languages | not begun |
 | 9 Security look, all tests, report | not begun |
 
@@ -290,3 +290,21 @@ No speed for YouTube: its keys only go in steps, and nobody could say which spee
 are good. `test_layout` only for the iPhone SE and 13 mini in four themes; the other sizes in step 9. WebKit cannot be installed here, `check-pages` has it.
 **To look at first**: `check-window` 52155389673, `check-pages` 52155395398, `check-phones` 52155397554. They were still running or waiting.
 On a real Windows programs, tasks, own remotes and a script as a favourite worked (`check-window` 52145512199).
+
+
+## Step 7, files and gamepad: done (27 December, 23:30)
+
+- **Remote for files, shared folders**: `src/shares.rs`, `src/boards/made/files.rs`. The phone sends the number of a folder and of an item, never a path. Links, junctions, hidden and system files are not listed; only kinds of files that cannot
+  run anything are opened. Playlists are not among them: a playlist can name an address or another file. Folders are only changed in the window of the PC. Tried on both Windows machines of GitHub (`tests/windows/play.py folders`).
+- **Gamepad** after the first design: `src/gamepad.rs`, `src/win/pad.rs`, `web/core/gamepad.js`, `web/gamepad.js`, `web/gamepad.css`. Keys and mouse tried on both Windows machines: 0.3 to 0.5 ms from the letter to the key.
+- **Xbox pad**: Windows' own `InputInjector`, no driver, nothing in Setup. What was found out with a small program on windows-11-arm:
+  - It works from an ordinary program without administrator rights, and XInput (what games ask) sees it. Four pads at once, every button, 0.5 ms.
+  - The class falls over now and then while a pad is made (about one time in six right after another one). So each pad is a process of its own, `Cookimote.exe --pad`, and is tried again.
+  - Its process needs 5 s to end, and nothing is killed before that.
+  - While something of Windows itself is in front (its search, the Game Bar), a pad moves that, and games see it with nothing pressed. On an empty desktop A opens the search. In the trials that looked like a pad that had gone
+    mute; it is how Windows treats every pad.
+  - Windows Server 2025 (windows-latest) does not have the class (80040154), and an x64 program on Windows for ARM cannot use it (800700c1). There the choice is grey. **There is no x64 Windows 11 on GitHub, so the finished program
+    has not been seen with it**: `src/win/pad.rs` itself was tried, built for ARM.
+- ViGEmBus was not tried: it would have to be installed on the machine first, and Windows' own way works.
+- **Words that are too long for their button** get smaller letters by themselves now (`web/snug.js`, phone and both windows). Made for the sixteen languages to come.
+- The findings of `check-pages` 52181169397 were gone through: bar of tablets and small phones in Pixel and Oven, countdown in Plain, and faults of the tests themselves (menu left open, place for the picture in `test_fuzz`, icons behind the menu).

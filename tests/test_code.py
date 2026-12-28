@@ -7,7 +7,7 @@ def bare(s):
     """JavaScript without its comments. Good enough for this code: no // inside of quotes except in addresses."""
     s=re.sub(r'/\*.*?\*/',' ',s,flags=re.S); return re.sub(r"(?<![:\"'\\\w])//.*",'',s)
 BROWSER=set("""AbortController Array ArrayBuffer BigInt Blob Boolean CSS ClipboardItem DOMParser DataView Date DecompressionStream Error Event File Float32Array Float64Array HTMLCanvasElement Image Infinity Int16Array Int32Array Intl JSON Map Math
-AudioContext AudioDecoder AudioWorkletNode AudioWorkletProcessor EncodedAudioChunk registerProcessor MutationObserver IntersectionObserver Number Object OffscreenCanvas Promise RTCPeerConnection RangeError ResizeObserver Response Set String TextDecoder TextEncoder TypeError URL URLSearchParams Uint32Array Uint8Array Uint8ClampedArray WebSocket Worker XMLHttpRequest
+AudioContext AudioDecoder AudioWorkletNode AudioWorkletProcessor EncodedAudioChunk registerProcessor MutationObserver IntersectionObserver NodeFilter Number Object OffscreenCanvas Promise RTCPeerConnection RangeError ResizeObserver Response Set String TextDecoder TextEncoder TypeError URL URLSearchParams Uint32Array Uint8Array Uint8ClampedArray WebSocket Worker XMLHttpRequest
 addEventListener atob btoa caches cancelAnimationFrame chrome clearInterval clearTimeout createImageBitmap crypto devicePixelRatio document encodeURIComponent fetch getComputedStyle globalThis history indexedDB innerHeight
 innerWidth isSecureContext localStorage location matchMedia navigator parseFloat parseInt performance queueMicrotask removeEventListener requestAnimationFrame screen self setInterval setTimeout undefined visualViewport window""".split())
 def main():

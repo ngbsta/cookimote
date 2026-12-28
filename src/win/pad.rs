@@ -1,6 +1,6 @@
 //! A gamepad that Windows shows to games like a real one, by its own InputInjector. No driver is brought along or installed.
 //!
-//! Each pad lives in a small process of its own, this very program started once more. That is not for show: now and then InputInjector takes the process down with it while a pad is being made
+//! Each pad lives in a small process of its own, this very program started once more. That is not for show: about one time in six InputInjector takes the process down with it while a pad is being made
 //! (seen on Windows 11, when another one had just been taken away), and that must never be the one with everything in it. And a pad is only gone for good when its process is. It ends by itself when nobody holds the other end of its line.
 
 use crate::geom::PadState;
@@ -21,6 +21,11 @@ const ARG: &str = "--pad";
 /// So often it is tried again when Windows takes one down, and so long one may take until it can be seen.
 const TRIES: usize = 12;
 const COMES: Duration = Duration::from_secs(3);
+/// A process that has had a pad needs about five seconds to end.
+const GOES: Duration = Duration::from_secs(12);
+const PAUSE: Duration = Duration::from_millis(100);
+/// What it says when games can see its pad.
+const HERE: &str = "here";
 
 pub struct Pad(Arc<Line>);
 struct Line {
@@ -64,7 +69,8 @@ impl Line {
         let mut left = TRIES;
         while left > 0 && !self.over.load(Relaxed) {
             left -= 1;
-            let Some((mut c, seen)) = make() else { return };
+            let Some((mut c, word)) = make() else { return };
+            let seen = word == HERE;
             if seen {
                 left = TRIES;
                 let to = c.stdin.take();
@@ -77,22 +83,27 @@ impl Line {
             }
             end(c, seen);
             *self.to.get() = None;
+            if !seen {
+                std::thread::sleep(PAUSE);
+            }
         }
     }
 }
-/// Starts one. Whether games can see it, it says itself.
-fn make() -> Option<(Child, bool)> {
+/// Starts one. Whether games can see it, it says itself: HERE, or why not. Nothing at all: Windows has taken it down.
+fn make() -> Option<(Child, String)> {
     let mut c = Command::new(std::env::current_exe().ok()?).arg(ARG).creation_flags(CREATE_NO_WINDOW.0).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().ok()?;
     let mut word = String::new();
-    let seen = c.stdout.take().is_some_and(|o| std::io::BufReader::new(o).read_line(&mut word).is_ok()) && word.trim() == "here";
-    Some((c, seen))
+    if let Some(o) = c.stdout.take() {
+        let _ = std::io::BufReader::new(o).read_line(&mut word);
+    }
+    Some((c, word.trim().to_string()))
 }
-/// Waits for one that is in use. One that is of no use is asked to go: if it is just taken away, Windows is not done with its pad for a while, and the next one falls over it.
+/// Waits for one that is in use. One that is of no use is asked to go and has the time for it.
 fn end(mut c: Child, wanted: bool) {
     if !wanted {
         drop(c.stdin.take());
         let t0 = Instant::now();
-        while t0.elapsed() < COMES && matches!(c.try_wait(), Ok(None)) {
+        while t0.elapsed() < GOES && matches!(c.try_wait(), Ok(None)) {
             std::thread::sleep(Duration::from_millis(20));
         }
         let _ = c.kill();
@@ -102,43 +113,64 @@ fn end(mut c: Child, wanted: bool) {
 
 // ---- whether this PC can do it. That is only known once it has worked ----
 
-/// 0: nobody has tried. 1: somebody is trying. 2: no. 3: yes.
+/// 0: nobody has tried. 1: somebody is trying. 2: no. 3: yes. 4: not this time, it may be tried again.
 static KNOWN: AtomicU8 = AtomicU8::new(0);
 /// null as long as it is not known.
 pub fn pads() -> Option<bool> {
     match KNOWN.load(Relaxed) {
-        2 => Some(false),
+        2 | 4 => Some(false),
         3 => Some(true),
         _ => None,
     }
 }
 pub fn try_pads() {
-    if KNOWN.compare_exchange(0, 1, Relaxed, Relaxed).is_err() {
+    if KNOWN.compare_exchange(0, 1, Relaxed, Relaxed).is_err() && KNOWN.compare_exchange(4, 1, Relaxed, Relaxed).is_err() {
         return;
     }
     let find = || {
-        let ok = (0..TRIES).any(|_| match make() {
-            Some((c, seen)) => {
-                end(c, false);
-                seen
+        // Only what falls over is worth another try: whoever says no says it again.
+        for n in 1..=TRIES {
+            let (c, word) = make().map_or((None, "not started".into()), |(c, word)| (Some(c), word));
+            if !word.is_empty() || n == TRIES {
+                found(&word);
             }
-            None => false,
-        });
-        crate::log::line("gamepad", if ok { "Windows can show games a pad" } else { "Windows cannot show games a pad" });
-        KNOWN.store(if ok { 3 } else { 2 }, Relaxed);
-        crate::gamepad::known();
+            if let Some(c) = c {
+                end(c, false);
+            }
+            if !word.is_empty() {
+                break;
+            }
+            std::thread::sleep(PAUSE);
+        }
     };
     if std::thread::Builder::new().name("pads".into()).stack_size(128 << 10).spawn(find).is_err() {
         KNOWN.store(0, Relaxed);
     }
 }
+fn found(word: &str) {
+    let ok = word == HERE;
+    crate::log::line("gamepad", &if ok { "Windows can show games a pad".to_string() } else { format!("Windows cannot show games a pad: {}", if word.is_empty() { "it falls over" } else { word }) });
+    KNOWN.store(if ok { 3 } else if word.is_empty() { 4 } else { 2 }, Relaxed);
+    crate::gamepad::known();
+}
 
 // ---- the process with the pad ----
+
+static SAID: AtomicBool = AtomicBool::new(false);
 
 pub fn helper(args: &[String]) -> bool {
     let is = args.first().is_some_and(|a| a == ARG);
     if is {
-        let _ = run();
+        // Should Windows keep it waiting for ever, the program must not wait with it.
+        std::thread::spawn(|| {
+            std::thread::sleep(COMES * 3);
+            if !SAID.load(Relaxed) {
+                std::process::exit(0);
+            }
+        });
+        if let Err(e) = run() {
+            println!("{:08x}", e.code().0);
+        }
         std::process::exit(0);
     }
     is
@@ -157,15 +189,18 @@ fn run() -> windows::core::Result<()> {
     let t0 = Instant::now();
     loop {
         i.InjectGamepadInput(&InjectedInputGamepadInfo::new()?)?;
+        // Only that it is there. What it says nobody but Windows hears as long as something of Windows itself is in front, as its search or its Game Bar: those are moved with a pad too.
         if count() > before {
             break;
         }
         if t0.elapsed() > COMES {
+            println!("unseen");
             return Ok(());
         }
         std::thread::sleep(Duration::from_millis(30));
     }
-    println!("here");
+    SAID.store(true, Relaxed);
+    println!("{HERE}");
     for l in std::io::stdin().lock().lines() {
         let Ok(l) = l else { break };
         let n: Vec<f64> = l.split(' ').filter_map(|x| x.parse().ok()).collect();
@@ -184,6 +219,9 @@ fn run() -> windows::core::Result<()> {
             i.InjectGamepadInput(&p)?;
         }
     }
+    // It goes with nothing pressed.
+    i.InjectGamepadInput(&InjectedInputGamepadInfo::new()?)?;
+    std::thread::sleep(Duration::from_millis(30));
     Ok(())
 }
 fn buttons(b: u16) -> GamepadButtons {

@@ -86,11 +86,15 @@ def home():
             n%6 or s.set(guard=1,clear=1)
         print('     ',n,'greetings'); well(s,'the greeting',before,visits(s)); n=0; end=time.time()+SEC*2; w=None; before=mem(s.p.pid)
         half=False
+        def looking():
+            # The first one that really looks at the screen gets a place for its picture, and that stays. So it has to be there before anything is measured.
+            while '"view"' not in str(m:=message()): pass
+            return m
         while time.time()<end:
             if not half and time.time()>end-SEC: half=True; before=mem(s.p.pid)
             try:
                 if not w: s.set(guard=1); w=Ws('127.0.0.1',s.port,s.key); w.s.settimeout(3); n0=n
-                m=message(); n+=1
+                m=message() if half or n%3 else looking(); n+=1
                 if R.random()<.03: w.s.sendall(frame())
                 else: w.send(m,1 if R.random()<.97 else 2)
                 if n-n0>400: w.close(); w=None
