@@ -48,7 +48,7 @@ function Say($s) { "{0:mm\:ss} {1}" -f ((Get-Date) - $script:t0), $s | Out-Host 
 function Check($name, $ok, $info) { if ($ok) { Say "ok    $name" } else { Say "FAIL  $name  $info"; $script:bad++; Shot "fail-$($name -replace '[^\w]+', '-')" } }
 
 # ---- the words of a language: Inno Setup's own file, then the wizard's ----
-$file = [ordered]@{}; foreach ($x in Get-Content "$root\setup\languages.iss" -Encoding UTF8) { if ($x -match '^Name: (\w+); MessagesFile: (.+)$') { $n = $matches[1]; $m = $matches[2]; $file[$n] = if ($m -like 'compiler:*') { "$inno\" + $m.Substring(9) } else { "$root\setup\$m" } } }
+$file = [ordered]@{}; foreach ($x in Get-Content "$root\setup\languages.iss" -Encoding UTF8) { if ($x -match '^Name: (\w+); MessagesFile: (.+)$') { $tongue = $matches[1]; $m = $matches[2]; $file[$tongue] = if ($m -like 'compiler:*') { "$inno\" + $m.Substring(9) } else { "$root\setup\$m" } } }
 $known = @{}
 function Words($l) { if ($known[$l]) { return $known[$l] }; $w = @{}; foreach ($x in (Get-Content "$inno\Default.isl" -Encoding UTF8) + (Get-Content $file[$l] -Encoding UTF8) + ((Get-Content "$root\setup\languages.iss" -Encoding UTF8) -match "^$l\." -replace "^$l\.", '')) { if ($x -match '^(\w+)=(.*)$') { $w[$matches[1]] = $matches[2].Replace('%n', "`n") } }; $script:known[$l] = $w; $w }
 function Plain($s) { ($s -replace '&', '' -replace '\s*[<>]\s*', '' -replace '\s+', ' ').Trim() }

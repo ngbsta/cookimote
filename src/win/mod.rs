@@ -10,6 +10,7 @@ mod letters;
 mod media;
 mod ole;
 mod pad;
+mod vigem;
 mod players;
 mod run;
 mod screens;

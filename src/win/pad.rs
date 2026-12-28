@@ -1,8 +1,9 @@
-//! A gamepad that Windows shows to games like a real one, by its own InputInjector. No driver is brought along or installed.
+//! A gamepad that Windows shows to games like a real one, by its own InputInjector. No driver is brought along or installed. Where that way leads nowhere and the PC already has ViGEmBus, that one is asked.
 //!
 //! Each pad lives in a small process of its own, this very program started once more. That is not for show: about one time in six InputInjector takes the process down with it while a pad is being made
 //! (seen on Windows 11, when another one had just been taken away), and that must never be the one with everything in it. And a pad is only gone for good when its process is. It ends by itself when nobody holds the other end of its line.
 
+use super::vigem::{self, Bus};
 use crate::geom::PadState;
 use crate::util::Lock;
 use std::io::{BufRead, Write};
@@ -18,14 +19,19 @@ use windows::Win32::UI::Input::XboxController::{XInputGetState, XINPUT_STATE};
 use windows::UI::Input::Preview::Injection::{InjectedInputGamepadInfo, InputInjector};
 
 const ARG: &str = "--pad";
+const DRIVER: &str = "bus";
 /// So often it is tried again when Windows takes one down, and so long one may take until it can be seen.
 const TRIES: usize = 12;
-const COMES: Duration = Duration::from_secs(3);
+const COMES: Duration = Duration::from_secs(4);
+/// The same if there is nothing else to be tried after it: the first one of a PC may take longer.
+const LAST: Duration = Duration::from_secs(20);
 /// A process that has had a pad needs about five seconds to end.
 const GOES: Duration = Duration::from_secs(12);
 const PAUSE: Duration = Duration::from_millis(100);
 /// What it says when games can see its pad.
 const HERE: &str = "here";
+/// The same, by the driver.
+const BUS: &str = "here by ViGEmBus";
 
 pub struct Pad(Arc<Line>);
 struct Line {
@@ -70,7 +76,7 @@ impl Line {
         while left > 0 && !self.over.load(Relaxed) {
             left -= 1;
             let Some((mut c, word)) = make() else { return };
-            let seen = word == HERE;
+            let seen = word == HERE || word == BUS;
             if seen {
                 left = TRIES;
                 let to = c.stdin.take();
@@ -91,7 +97,7 @@ impl Line {
 }
 /// Starts one. Whether games can see it, it says itself: HERE, or why not. Nothing at all: Windows has taken it down.
 fn make() -> Option<(Child, String)> {
-    let mut c = Command::new(std::env::current_exe().ok()?).arg(ARG).creation_flags(CREATE_NO_WINDOW.0).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().ok()?;
+    let mut c = Command::new(std::env::current_exe().ok()?).arg(ARG).args(BY_BUS.load(Relaxed).then_some(DRIVER)).creation_flags(CREATE_NO_WINDOW.0).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().ok()?;
     let mut word = String::new();
     if let Some(o) = c.stdout.take() {
         let _ = std::io::BufReader::new(o).read_line(&mut word);
@@ -113,12 +119,14 @@ fn end(mut c: Child, wanted: bool) {
 
 // ---- whether this PC can do it. That is only known once it has worked ----
 
-/// 0: nobody has tried. 1: somebody is trying. 2: no. 3: yes. 4: not this time, it may be tried again.
+/// The driver is the way that works here: then nobody waits for the other one again.
+static BY_BUS: AtomicBool = AtomicBool::new(false);
+/// 0: nobody has tried. 1: somebody is trying. 3: yes. 4: not this time. It is tried again when the settings are opened again.
 static KNOWN: AtomicU8 = AtomicU8::new(0);
 /// null as long as it is not known.
 pub fn pads() -> Option<bool> {
     match KNOWN.load(Relaxed) {
-        2 | 4 => Some(false),
+        4 => Some(false),
         3 => Some(true),
         _ => None,
     }
@@ -148,9 +156,10 @@ pub fn try_pads() {
     }
 }
 fn found(word: &str) {
-    let ok = word == HERE;
-    crate::log::line("gamepad", &if ok { "Windows can show games a pad".to_string() } else { format!("Windows cannot show games a pad: {}", if word.is_empty() { "it falls over" } else { word }) });
-    KNOWN.store(if ok { 3 } else if word.is_empty() { 4 } else { 2 }, Relaxed);
+    let ok = word == HERE || word == BUS;
+    BY_BUS.store(word == BUS, Relaxed);
+    crate::log::line("gamepad", &if ok { format!("games can see a pad: {word}") } else { format!("games cannot see a pad: {}", if word.is_empty() { "it falls over" } else { word }) });
+    KNOWN.store(if ok { 3 } else { 4 }, Relaxed);
     crate::gamepad::known();
 }
 
@@ -163,12 +172,12 @@ pub fn helper(args: &[String]) -> bool {
     if is {
         // Should Windows keep it waiting for ever, the program must not wait with it.
         std::thread::spawn(|| {
-            std::thread::sleep(COMES * 3);
+            std::thread::sleep(COMES + LAST * 2);
             if !SAID.load(Relaxed) {
                 std::process::exit(0);
             }
         });
-        if let Err(e) = run() {
+        if let Err(e) = run(args.iter().any(|a| a == DRIVER)) {
             println!("{:08x}", e.code().0);
         }
         std::process::exit(0);
@@ -179,49 +188,100 @@ pub fn helper(args: &[String]) -> bool {
 fn count() -> usize {
     (0..4).filter(|i| unsafe { XInputGetState(*i, &mut XINPUT_STATE::default()) } == 0).count()
 }
-fn run() -> windows::core::Result<()> {
+/// Who shows it to games: Windows itself, or a driver that somebody has installed.
+enum Way {
+    Own(InputInjector),
+    Bus(Bus),
+}
+impl Way {
+    fn show(&self, b: u16, [lx, ly, rx, ry]: [f64; 4]) -> windows::core::Result<()> {
+        let i = match self {
+            Way::Bus(v) => return v.show(b, [lx, ly, rx, ry]),
+            Way::Own(i) => i,
+        };
+        let p = InjectedInputGamepadInfo::new()?;
+        let on = |i: u16| (b >> i & 1) as f64;
+        p.SetButtons(buttons(b))?;
+        p.SetLeftTrigger(on(6))?;
+        p.SetRightTrigger(on(7))?;
+        // Windows counts upwards.
+        p.SetLeftThumbstickX(lx)?;
+        p.SetLeftThumbstickY(-ly)?;
+        p.SetRightThumbstickX(rx)?;
+        p.SetRightThumbstickY(-ry)?;
+        i.InjectGamepadInput(&p)
+    }
+    /// Whether games see one more than before. Only that it is there. What it says nobody but Windows hears as long as something of Windows itself is in front, as its search or its Game Bar: those are moved with a pad too.
+    fn seen(&self, before: usize, long: Duration) -> windows::core::Result<bool> {
+        let t0 = Instant::now();
+        while t0.elapsed() < long {
+            self.show(0, [0.0; 4])?;
+            if count() > before {
+                return Ok(true);
+            }
+            std::thread::sleep(Duration::from_millis(30));
+        }
+        Ok(false)
+    }
+}
+fn own() -> windows::core::Result<Way> {
+    let i = InputInjector::TryCreate()?;
+    i.InitializeGamepadInjection()?;
+    Ok(Way::Own(i))
+}
+/// Windows' own way first. If that does not get as far as the games: the driver, if this PC has it. In the end why neither did, for the log.
+fn find(bus: bool) -> Result<Way, String> {
+    let (before, driver) = (count(), vigem::there());
+    let mut why = format!("games saw {before} before");
+    if !bus {
+        let t0 = Instant::now();
+        let r = own().and_then(|w| Ok(w.seen(before, if driver { COMES } else { LAST })?.then_some(w)));
+        match r {
+            Ok(Some(w)) => return Ok(w),
+            Ok(None) => why += &format!(", Windows' own pad was taken and not seen for {} s, by other programs: {}", t0.elapsed().as_secs(), others()),
+            Err(e) => why += &format!(", Windows' own way: {:08x}", e.code().0),
+        }
+    }
+    if !driver {
+        return Err(why + ", ViGEmBus is not installed");
+    }
+    // The other one may only just have gone.
+    let before = count();
+    match Bus::plug().map(Way::Bus).and_then(|w| Ok(w.seen(before, LAST)?.then_some(w))) {
+        Ok(Some(w)) => Ok(w),
+        Ok(None) => Err(why + ", ViGEmBus took one and it was not seen"),
+        Err(e) => Err(why + &format!(", ViGEmBus: {:08x}", e.code().0)),
+    }
+}
+/// How many pads the newer way of Windows knows, which some programs ask instead.
+fn others() -> String {
+    windows::Gaming::Input::Gamepad::Gamepads().and_then(|l| l.Size()).map_or_else(|e| format!("{:08x}", e.code().0), |n| n.to_string())
+}
+fn run(bus: bool) -> windows::core::Result<()> {
     unsafe {
         let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
     }
-    let before = count();
-    let i = InputInjector::TryCreate()?;
-    i.InitializeGamepadInjection()?;
-    let t0 = Instant::now();
-    loop {
-        i.InjectGamepadInput(&InjectedInputGamepadInfo::new()?)?;
-        // Only that it is there. What it says nobody but Windows hears as long as something of Windows itself is in front, as its search or its Game Bar: those are moved with a pad too.
-        if count() > before {
-            break;
-        }
-        if t0.elapsed() > COMES {
-            println!("unseen");
+    let w = match find(bus) {
+        Ok(w) => w,
+        Err(why) => {
+            println!("{why}");
             return Ok(());
         }
-        std::thread::sleep(Duration::from_millis(30));
-    }
+    };
     SAID.store(true, Relaxed);
-    println!("{HERE}");
+    println!("{}", if matches!(w, Way::Bus(_)) { BUS } else { HERE });
     for l in std::io::stdin().lock().lines() {
         let Ok(l) = l else { break };
         let n: Vec<f64> = l.split(' ').filter_map(|x| x.parse().ok()).collect();
         if let &[b, lx, ly, rx, ry] = n.as_slice() {
-            let p = InjectedInputGamepadInfo::new()?;
-            let b = b as u16;
-            let on = |i: u16| (b >> i & 1) as f64;
-            p.SetButtons(buttons(b))?;
-            p.SetLeftTrigger(on(6))?;
-            p.SetRightTrigger(on(7))?;
-            // Windows counts upwards.
-            p.SetLeftThumbstickX(lx)?;
-            p.SetLeftThumbstickY(-ly)?;
-            p.SetRightThumbstickX(rx)?;
-            p.SetRightThumbstickY(-ry)?;
-            i.InjectGamepadInput(&p)?;
+            w.show(b as u16, [lx, ly, rx, ry])?;
         }
     }
     // It goes with nothing pressed.
-    i.InjectGamepadInput(&InjectedInputGamepadInfo::new()?)?;
+    w.show(0, [0.0; 4])?;
     std::thread::sleep(Duration::from_millis(30));
+    // The process ends right after this, and nobody would let go of it by then.
+    drop(w);
     Ok(())
 }
 fn buttons(b: u16) -> GamepadButtons {
