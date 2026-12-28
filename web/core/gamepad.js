@@ -134,8 +134,15 @@ const gamepad = (() => {
     clicked = button;
     clickOver = now() + CLICK;
   }
+  /* The phone as a wheel: how far it is turned, in degrees, with the right side down as more. A finger on the left stick goes before it. */
+  let lean = 0;
+  function tilt(degrees) {
+    const n = Math.abs(degrees), far = Math.min(1, Math.max(0, n - 3) / 27);
+    lean = Math.sign(degrees) * far;
+  }
   function clear() {
     fingers.clear();
+    lean = 0;
     clicked = '';
   }
 
@@ -150,6 +157,7 @@ const gamepad = (() => {
       } else if (f.part === 'D') f.ways.forEach(k => held.add(k));
       else held.add(f.part);
     }
+    if (!sticks.L.held) sticks.L.to = [lean, 0];
     return { held, sticks };
   }
   /* The whole of it, see docs/protocol.md. `pad`: as a pad that games take for a real one. */
@@ -157,5 +165,5 @@ const gamepad = (() => {
     const bits = BUTTONS.reduce((n, b, i) => n + (held.has(b) ? 1 << i : 0), 0);
     return 'G' + [pad ? 'x' : 'k', bits, ...[...sticks.L.to, ...sticks.R.to].map(v => Math.round(v * 1000))].join();
   }
-  return { BUTTONS, layout, under, single, down, move, up, click, clear, look, letter, get at() { return at; } };
+  return { BUTTONS, layout, under, single, down, move, up, click, tilt, clear, look, letter, get at() { return at; } };
 })();

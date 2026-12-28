@@ -383,6 +383,8 @@
     "gpPadNo": "Niedostępne na tym komputerze.",
     "gpPadWait": "Sprawdzanie",
     "gpSpeed": "Szybkość myszy",
+    "gpTilt": "Sterowanie przechylaniem",
+    "gpTiltNo": "Brak dostępu do czujnika ruchu",
     "gpEdit": "Zmień klawisze",
     "gpReset": "Klawisze domyślne",
     "gpResetOk": "Przywrócono klawisze domyślne",

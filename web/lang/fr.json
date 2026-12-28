@@ -389,6 +389,8 @@
     "gpPadNo": "Indisponible sur cet ordinateur.",
     "gpPadWait": "Vérification",
     "gpSpeed": "Vitesse de la souris",
+    "gpTilt": "Diriger en inclinant",
+    "gpTiltNo": "Capteur de mouvement inaccessible",
     "gpEdit": "Changer les touches",
     "gpReset": "Touches par défaut",
     "gpResetOk": "Touches par défaut rétablies",

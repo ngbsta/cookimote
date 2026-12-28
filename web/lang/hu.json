@@ -383,6 +383,8 @@
     "gpPadNo": "Ezen a számítógépen nem érhető el.",
     "gpPadWait": "Ellenőrzés",
     "gpSpeed": "Egér sebessége",
+    "gpTilt": "Kormányzás döntéssel",
+    "gpTiltNo": "A mozgásérzékelő nem érhető el",
     "gpEdit": "Billentyűk módosítása",
     "gpReset": "Alapértelmezett billentyűk",
     "gpResetOk": "Alapértelmezett billentyűk visszaállítva",

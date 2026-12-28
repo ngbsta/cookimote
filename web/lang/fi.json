@@ -389,6 +389,8 @@
     "gpPadNo": "Ei käytettävissä tässä tietokoneessa.",
     "gpPadWait": "Tarkistetaan",
     "gpSpeed": "Hiiren nopeus",
+    "gpTilt": "Ohjaa kallistamalla",
+    "gpTiltNo": "Liiketunnistin ei ole käytettävissä",
     "gpEdit": "Muuta näppäimiä",
     "gpReset": "Oletusnäppäimet",
     "gpResetOk": "Oletusnäppäimet palautettu",

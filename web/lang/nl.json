@@ -383,6 +383,8 @@
     "gpPadNo": "Niet beschikbaar op deze computer.",
     "gpPadWait": "Controleren",
     "gpSpeed": "Muissnelheid",
+    "gpTilt": "Sturen door te kantelen",
+    "gpTiltNo": "Geen toegang tot de bewegingssensor",
     "gpEdit": "Toetsen wijzigen",
     "gpReset": "Standaardtoetsen",
     "gpResetOk": "Standaardtoetsen hersteld",
