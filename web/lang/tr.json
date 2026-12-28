@@ -383,6 +383,8 @@
     "gpPadNo": "Bu bilgisayarda kullanılamıyor.",
     "gpPadWait": "Denetleniyor",
     "gpSpeed": "Fare hızı",
+    "gpTilt": "Eğerek yönlendir",
+    "gpTiltNo": "Hareket sensörüne erişilemiyor",
     "gpEdit": "Tuşları değiştir",
     "gpReset": "Varsayılan tuşlar",
     "gpResetOk": "Varsayılan tuşlara dönüldü",

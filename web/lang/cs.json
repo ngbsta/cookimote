@@ -383,6 +383,8 @@
     "gpPadNo": "V tomto počítači není k dispozici.",
     "gpPadWait": "Zjišťuje se",
     "gpSpeed": "Rychlost myši",
+    "gpTilt": "Řídit nakláněním",
+    "gpTiltNo": "Pohybový senzor není přístupný",
     "gpEdit": "Změnit klávesy",
     "gpReset": "Výchozí klávesy",
     "gpResetOk": "Výchozí klávesy obnoveny",

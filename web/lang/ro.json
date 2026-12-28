@@ -387,6 +387,8 @@
     "gpPadNo": "Indisponibil pe acest computer.",
     "gpPadWait": "Se verifică",
     "gpSpeed": "Viteza mouse-ului",
+    "gpTilt": "Direcție prin înclinare",
+    "gpTiltNo": "Senzorul de mișcare nu este accesibil",
     "gpEdit": "Modificare taste",
     "gpReset": "Taste implicite",
     "gpResetOk": "Taste implicite restabilite",

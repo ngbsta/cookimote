@@ -387,6 +387,8 @@
     "gpPadNo": "Tidak tersedia di komputer ini.",
     "gpPadWait": "Memeriksa",
     "gpSpeed": "Kecepatan mouse",
+    "gpTilt": "Kemudikan dengan memiringkan",
+    "gpTiltNo": "Sensor gerak tidak dapat diakses",
     "gpEdit": "Ubah tombol",
     "gpReset": "Tombol default",
     "gpResetOk": "Tombol default dipulihkan",

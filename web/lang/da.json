@@ -383,6 +383,8 @@
     "gpPadNo": "Ikke tilgængelig på denne computer.",
     "gpPadWait": "Kontrollerer",
     "gpSpeed": "Musehastighed",
+    "gpTilt": "Styr ved at vippe",
+    "gpTiltNo": "Ingen adgang til bevægelsessensoren",
     "gpEdit": "Skift taster",
     "gpReset": "Standardtaster",
     "gpResetOk": "Standardtaster gendannet",

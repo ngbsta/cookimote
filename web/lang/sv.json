@@ -383,6 +383,8 @@
     "gpPadNo": "Inte tillgängligt på den här datorn.",
     "gpPadWait": "Kontrollerar",
     "gpSpeed": "Mushastighet",
+    "gpTilt": "Styr genom att luta",
+    "gpTiltNo": "Ingen åtkomst till rörelsesensorn",
     "gpEdit": "Ändra tangenter",
     "gpReset": "Standardtangenter",
     "gpResetOk": "Standardtangenter återställda",

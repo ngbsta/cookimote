@@ -383,6 +383,8 @@
     "gpPadNo": "No disponible en este ordenador.",
     "gpPadWait": "Comprobando",
     "gpSpeed": "Velocidad del ratón",
+    "gpTilt": "Dirigir inclinando",
+    "gpTiltNo": "Sin acceso al sensor de movimiento",
     "gpEdit": "Cambiar teclas",
     "gpReset": "Teclas predeterminadas",
     "gpResetOk": "Teclas predeterminadas restablecidas",

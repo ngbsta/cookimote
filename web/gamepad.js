@@ -73,6 +73,19 @@ const pads = (() => {
 
   /* ---- fingers ---- */
   const inside = e => { const p = $('gpi'); return turned ? [e.clientY - p.offsetLeft, innerWidth - e.clientX - p.offsetTop] : [e.clientX - p.offsetLeft, e.clientY - p.offsetTop]; };
+  /* ---- the phone as a wheel. Its long side is x of the pad, and beta says how far that is up. An iPhone asks its owner, and only while he taps ---- */
+  let tilts = false;
+  const upside = () => { const a = window.orientation ?? screen.orientation?.angle ?? 0; return turned ? Math.abs(a) === 180 : a === -90 || a === 270; };
+  function leans(e) {
+    if (box.hidden || edits || asks || e.beta === null) return; const s = Math.asin(Math.sin(e.beta * Math.PI / 180)) * 180 / Math.PI;
+    O.tilt(upside() ? -s : s); changed();
+  }
+  function tiltOff() { tilts = false; removeEventListener('deviceorientation', leans); O.tilt(0); }
+  async function tiltOn() {
+    const D = window.DeviceOrientationEvent; let ok = !!D && isSecureContext;
+    try { if (ok && D.requestPermission) ok = await D.requestPermission() === 'granted'; } catch (e) { ok = false; }
+    tiltOff(); if (ok && !box.hidden) { tilts = true; addEventListener('deviceorientation', leans); } else if (!ok && !box.hidden) note(t('gpTiltNo'), 5000);
+  }
   let slides = -1, picks = '';
   const slide_ = e => { const r = $('gps').getBoundingClientRect(), v = turned ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width; set.speed = Math.round(Math.max(0, Math.min(1, v)) * 100); speedIs(); };
   const speedIs = () => { const e = $('gps'); e.style.setProperty('--n', set.speed); e.setAttribute('aria-valuenow', set.speed); e.nextElementSibling.textContent = pct(set.speed); };
@@ -99,11 +112,12 @@ const pads = (() => {
   const head = (a, b, close_) => `<header><b>${esc(a)}</b><span>${esc(b)}</span><button data-do="${close_}" aria-label="${esc(t('close'))}">${icon('x', 21)}</button></header>`, veil = close_ => `<button class="g-veil" data-do="${close_}" tabindex="-1" aria-label="${esc(t('close'))}"></button>`;
   function settingsHtml() {
     const no = set.xbox !== true, why = set.xbox === null ? 'gpPadWait' : 'gpPadNo';
-    return `${veil('asks')}<div class="g-box" role="dialog" aria-label="${esc(t('gpSet'))}">${head(t('gpSet'), '', 'asks')}<div class="g-two" role="radiogroup">${[['k', 'kbd', 'gpKeys'], ['x', 'game', 'gpPad']].map(([v, i, n]) => `<button class="g-key" role="radio" data-kind="${v}" aria-checked="${kind === v}"${v === 'x' && no ? ' disabled' : ''}>${icon(i, 23)}<span>${esc(t(n))}${v === 'x' && no ? `<small>${esc(t(why))}</small>` : ''}</span></button>`).join('')}</div><p>${esc(t(keys() ? 'gpKeysB' : 'gpPadB'))}</p>${keys() ? `<div class="g-speed"><span id="gpsl">${esc(t('gpSpeed'))}</span><div id="gps" role="slider" tabindex="0" aria-labelledby="gpsl" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${set.speed}" style="--n:${set.speed}"><i></i></div><b>${pct(set.speed)}</b></div><div class="g-two"><button class="g-key" data-do="edits">${icon('pen', 20)}<span>${esc(t('gpEdit'))}</span></button><button class="g-key" data-do="reset"><span>${esc(t('gpReset'))}</span></button></div>` : ''}<p>${esc(t('gpTip'))}</p></div>`;
+    return `${veil('asks')}<div class="g-box" role="dialog" aria-label="${esc(t('gpSet'))}">${head(t('gpSet'), '', 'asks')}<div class="g-two" role="radiogroup">${[['k', 'kbd', 'gpKeys'], ['x', 'game', 'gpPad']].map(([v, i, n]) => `<button class="g-key" role="radio" data-kind="${v}" aria-checked="${kind === v}"${v === 'x' && no ? ' disabled' : ''}>${icon(i, 23)}<span>${esc(t(n))}${v === 'x' && no ? `<small>${esc(t(why))}</small>` : ''}</span></button>`).join('')}</div><p>${esc(t(keys() ? 'gpKeysB' : 'gpPadB'))}</p>${keys() ? `<div class="g-speed"><span id="gpsl">${esc(t('gpSpeed'))}</span><div id="gps" role="slider" tabindex="0" aria-labelledby="gpsl" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${set.speed}" style="--n:${set.speed}"><i></i></div><b>${pct(set.speed)}</b></div><div class="g-two"><button class="g-key" data-do="edits">${icon('pen', 20)}<span>${esc(t('gpEdit'))}</span></button><button class="g-key" data-do="reset"><span>${esc(t('gpReset'))}</span></button></div>` : ''}<div class="g-two"><button class="g-key" data-do="tilt" role="radio" aria-checked="${tilts}">${icon('game', 20)}<span>${esc(t('gpTilt'))}</span></button></div><p>${esc(t('gpTip'))}</p></div>`;
   }
   const choiceHtml = () => `${veil('one')}<div class="g-box" role="dialog" aria-label="${esc(named(one))}">${head(named(one), says(of(one)), 'one')}${CHOICE.map(l => `<div class="g-keys${/^Key/.test(l[0]) ? ' near' : ''}">${l.map(k => `<button data-key="${k}" aria-pressed="${of(one) === k}">${esc(says(k))}</button>`).join('')}</div>`).join('')}</div>`;
   const DO = {
     asks() { asks = !asks; letGo(); if (asks) ask({ t: 'pad', do: 'open' }); draw(); }, edits() { edits = !edits; asks = false; one = ''; letGo(); draw(); }, one() { one = ''; draw(); },
+    tilt() { const v = !tilts; store.set('tilt', v ? 'on' : ''); asks = false; (v ? tiltOn() : Promise.resolve(tiltOff())).then(() => { letGo(); draw(); }); },
     reset() { ask({ t: 'pad', do: 'reset' }); asks = false; draw(); note(t('gpResetOk')); },
   };
   box.addEventListener('click', e => {
@@ -118,10 +132,10 @@ const pads = (() => {
   /* ---- opening and leaving it ---- */
   function open() {
     wentTo = S.view; if (typing()) closeType(); closeSheet(); if (S.view === 'scr') go('pad'); asks = edits = false; one = word = wrong = ''; wordOver = player = 0; O.clear(); box.hidden = false; app.inert = true; document.documentElement.classList.add('gaming');
-    host.awake(true); host.sideways(true); ask({ t: 'pad', do: 'open' }); draw(); last = ''; push(true); clearInterval(beat); beat = setInterval(() => { if (document.hidden) return; push(true); tell(); }, BEAT);
+    if (store.get('tilt', '')) tiltOn(); host.awake(true); host.sideways(true); ask({ t: 'pad', do: 'open' }); draw(); last = ''; push(true); clearInterval(beat); beat = setInterval(() => { if (document.hidden) return; push(true); tell(); }, BEAT);
   }
   function close() {
-    if (box.hidden) return; clearTimeout(leaves); clearInterval(beat); O.clear(); if (live) send('G'); box.hidden = true; box.innerHTML = ''; app.inert = false; document.documentElement.classList.remove('gaming'); host.sideways(false); awakeAgain(); go(wentTo);
+    if (box.hidden) return; clearTimeout(leaves); clearInterval(beat); tiltOff(); O.clear(); if (live) send('G'); box.hidden = true; box.innerHTML = ''; app.inert = false; document.documentElement.classList.remove('gaming'); host.sideways(false); awakeAgain(); go(wentTo);
   }
   /* Android's gesture for back, and Esc: first whatever lies on the pad, then a word about how to leave, and only the second time in a row out of it. */
   function backs() {
