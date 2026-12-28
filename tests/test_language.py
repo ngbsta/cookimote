@@ -73,8 +73,8 @@ with Server(2796) as s, sync_playwright() as pw:
     s.set(events=[[i,args.get(i,['Zed'])] for i in ID]); g.wait_for_timeout(300); c('every kind of event is in the list',g.evaluate("document.querySelectorAll('#log div').length")>=len(ID),g.evaluate("document.querySelectorAll('#log div').length"))
     for l in LANGS:
         tongue(g,l); g.wait_for_timeout(250); w=json.load(open(f'{ROOT}/web/lang/{l}.json'))
-        say=lambda k,a:re.sub(r'%(\d)',lambda m:a[int(m[1])-1],w['window'][k]).replace('Wi-Fi','Wi-\u2060Fi'); hrs=(w['both']['hours'].replace('%1','1')+' '+w['both']['mins'].replace('%1','35')).replace(' ','\u00a0').replace('\u00a0'+w['both']['mins'].replace('%1','35').replace(' ','\u00a0'),' '+w['both']['mins'].replace('%1','35').replace(' ','\u00a0'))
-        want=[say('e:'+i,[hrs] if i=='timer-on' else args.get(i,['Zed'])) for i in ID]; hrs=hrs.replace(' ','') if l in('ja','zh-Hans') else hrs; have=g.evaluate("[...document.querySelectorAll('#log div span')].map(e=>e.textContent)"); lost=[x for x in want if x not in have]
+        say=lambda k,a:re.sub(r'%(\d)',lambda m:a[int(m[1])-1],w['window'][k]).replace('Wi-Fi','Wi-\u2060Fi'); hrs=(w['both']['hours'].replace('%1','1')+' '+w['both']['mins'].replace('%1','35')).replace(' ','\u00a0').replace('\u00a0'+w['both']['mins'].replace('%1','35').replace(' ','\u00a0'),' '+w['both']['mins'].replace('%1','35').replace(' ','\u00a0')); hrs=hrs.replace(' ','') if l in('ja','zh-Hans') else hrs
+        want=[say('e:'+i,[hrs] if i=='timer-on' else args.get(i,['Zed'])) for i in ID]; have=g.evaluate("[...document.querySelectorAll('#log div span')].map(e=>e.textContent)"); lost=[x for x in want if x not in have]
         c(f'window in {l}: every event is in it',not lost,(lost[:2],have[:2])); c(f'  … and the rest too',g.evaluate(TEXTS)==[l,w['name'],*(w['window'][k] for k in ('on','add','tDevs','tFiles','tSet','auto','row'))],g.evaluate(TEXTS))
     follows.g.reload(); c('it is known at once the next time, before there is a connection',follows.ev('LANG')==LANGS[-1],follows.ev('LANG'))
     # ---- the list in the window by keyboard and mouse. It takes the whole window, and there is a way back ----
