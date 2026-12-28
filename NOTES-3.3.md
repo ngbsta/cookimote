@@ -433,3 +433,9 @@ In his words: nothing else is to be added; the rest of the work is to be done ("
 5. **Gamepad by tilting the phone (gyro)**, 15:48: he saw an app that takes left and right from it, "we can try that too, add it to the list". A trial, off at first, chosen in the gamepad's settings: tilt gives left and right of the left stick (steering), perhaps later aiming with the right one. To find out first: the browser gives the
    sensors only to a page with https, and on iPhone only after a tap and Apple's question (`DeviceMotionEvent.requestPermission`); whether that also holds for the icon on the home screen, and what is left where the page comes from the address at home without https. A middle position to be set, a dead zone, how strong, the page being drawn
    turned by 90 degrees, and nothing held when the line breaks.
+
+### What the owner tried with build 33 (28 December, 15:55)
+Works on his PC: daily use, files both ways, monitor, power menu, PowerPoint in general. He says to try these again where needed. He does not want to try installing over the old one: **that is for us to find out** (`0 devices` after an installation).
+Faults:
+- **YouTube open in Chrome: the player says "Chrome" and has no buttons of YouTube.** Look at how the site is told from the title of the window (another tab in front, a title in another language, the media session of Windows naming only Chrome), with the real title he has.
+- **PowerPoint: no buttons for the previous and the next slide.** Before a show begins the two places are meant to have "from the beginning" and "from this slide"; if he was in a show, the program did not notice it (COM, presenter view, another version). Ask nothing: make it right in both cases, and let previous and next be there before the show as well.
