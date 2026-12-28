@@ -847,8 +847,8 @@
     "inno": "inno\\Indonesian.isl",
     "first": [
       "Pilih Bahasa Pemandu",
-      "Pilih bahasa untuk digunakan ketika memasang.",
-      "Oke",
+      "Pilih bahasa untuk digunakan ketika menginstal.",
+      "OK",
       "Batal"
     ],
     "messages": {

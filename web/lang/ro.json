@@ -846,10 +846,10 @@
   "setup": {
     "inno": "inno\\Romanian.isl",
     "first": [
-      "Selectarea Limbii Instalatorului",
-      "Selectează limba folosită pentru instalare:",
+      "Selectarea limbii de instalare",
+      "Selectați limba folosită în timpul instalării.",
       "OK",
-      "Anulează"
+      "Anulare"
     ],
     "messages": {
       "WelcomeLabel2": "Telefonul devine touchpadul, tastatura, telecomanda playerului și ecranul live al acestui PC.%n%n[name] este compilat pe acest PC. Pentru aceasta se descarcă compilatoarele (aproximativ 250 MB), care se șterg la final. Durează câteva minute și necesită temporar 3 GB de spațiu liber.",
