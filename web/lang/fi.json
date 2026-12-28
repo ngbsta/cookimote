@@ -390,6 +390,7 @@
     "gpPadWait": "Tarkistetaan",
     "gpSpeed": "Hiiren nopeus",
     "gpTilt": "Ohjaa kallistamalla",
+    "gpTiltFeel": "Herkkyys",
     "gpTiltNo": "Liiketunnistin ei ole käytettävissä",
     "gpEdit": "Muuta näppäimiä",
     "gpReset": "Oletusnäppäimet",

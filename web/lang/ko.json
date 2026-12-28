@@ -384,6 +384,7 @@
     "gpPadWait": "확인 중",
     "gpSpeed": "마우스 속도",
     "gpTilt": "기울여서 조종",
+    "gpTiltFeel": "감도",
     "gpTiltNo": "동작 센서에 접근할 수 없음",
     "gpEdit": "키 변경",
     "gpReset": "기본 키",

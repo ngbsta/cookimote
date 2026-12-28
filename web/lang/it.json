@@ -384,6 +384,7 @@
     "gpPadWait": "Verifica",
     "gpSpeed": "Velocità mouse",
     "gpTilt": "Guida inclinando",
+    "gpTiltFeel": "Sensibilità",
     "gpTiltNo": "Sensore di movimento non accessibile",
     "gpEdit": "Cambia tasti",
     "gpReset": "Tasti predefiniti",

@@ -384,6 +384,7 @@
     "gpPadWait": "Kontrollerar",
     "gpSpeed": "Mushastighet",
     "gpTilt": "Styr genom att luta",
+    "gpTiltFeel": "Känslighet",
     "gpTiltNo": "Ingen åtkomst till rörelsesensorn",
     "gpEdit": "Ändra tangenter",
     "gpReset": "Standardtangenter",

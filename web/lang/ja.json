@@ -384,6 +384,7 @@
     "gpPadWait": "確認中",
     "gpSpeed": "マウスの速度",
     "gpTilt": "傾けて操作",
+    "gpTiltFeel": "感度",
     "gpTiltNo": "モーションセンサーを使用できません",
     "gpEdit": "キーを変更",
     "gpReset": "既定のキー",

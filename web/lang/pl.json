@@ -384,6 +384,7 @@
     "gpPadWait": "Sprawdzanie",
     "gpSpeed": "Szybkość myszy",
     "gpTilt": "Sterowanie przechylaniem",
+    "gpTiltFeel": "Czułość przechylania",
     "gpTiltNo": "Brak dostępu do czujnika ruchu",
     "gpEdit": "Zmień klawisze",
     "gpReset": "Klawisze domyślne",

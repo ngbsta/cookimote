@@ -388,6 +388,7 @@
     "gpPadWait": "Memeriksa",
     "gpSpeed": "Kecepatan mouse",
     "gpTilt": "Kemudikan dengan memiringkan",
+    "gpTiltFeel": "Sensitivitas",
     "gpTiltNo": "Sensor gerak tidak dapat diakses",
     "gpEdit": "Ubah tombol",
     "gpReset": "Tombol default",
