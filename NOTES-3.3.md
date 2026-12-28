@@ -401,3 +401,8 @@ Out as the pre-release 3.3.0 from `v3.3` (5f6249e), run 52286658531. Its setup w
 "it answers": the wizard stood still for 4.7 s on a slow machine that took 7.5 minutes; the second attempt, started from the owner's account, was green with the same program. Look at that time again when measuring the setup.
 Session tokens may not rerun jobs (403): push again instead. `tests/windows/wizard.ps1` line 51 used `$n`, which counts the pictures, so none were kept; mended in work-3.3, not run since.
 Downloads have grown: Setup 5.5 MB (3.2.1: 4.8), Portable 4.8 MB (3.8). His rule: not clearly more than 3.2. Look at what it is (`look.webp`, `preview.webp`, languages, remotes) and make it smaller, or say why not.
+
+### From the owner's PC, build 29 (28 December)
+- **Xbox pad greyed out.** Windows 11 Pro 26H2, build 26300 (x64). The log says `Windows cannot show games a pad: unseen`: `InputInjector` is there and takes the pad without an error, but XInput never counts one more within `COMES` (`src/win/pad.rs`). No driver is reported missing.
+  To find out: whether it only takes longer the first time (try again, wait longer), whether four pads were taken already, whether it needs something in front. Say all of that in the log. If it cannot be done there: ViGEmBus only if he installs it himself.
+- In the log also: `ResizeObserver loop completed with undelivered notifications` on the iPhone (`web/snug.js` or `web/menu.js`); harmless as it seems, but it is written down as an error. Mend it.
