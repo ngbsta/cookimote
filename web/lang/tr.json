@@ -385,6 +385,7 @@
     "gpSpeed": "Fare hızı",
     "gpTilt": "Eğerek yönlendir",
     "gpTiltFeel": "Eğme hassasiyeti",
+    "gpTiltMin": "En az kırma",
     "gpTiltNo": "Hareket sensörüne erişilemiyor",
     "gpEdit": "Tuşları değiştir",
     "gpReset": "Varsayılan tuşlar",

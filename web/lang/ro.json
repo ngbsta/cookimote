@@ -389,6 +389,7 @@
     "gpSpeed": "Viteza mouse-ului",
     "gpTilt": "Direcție prin înclinare",
     "gpTiltFeel": "Sensibilitate",
+    "gpTiltMin": "Viraj minim",
     "gpTiltNo": "Senzorul de mișcare nu este accesibil",
     "gpEdit": "Modificare taste",
     "gpReset": "Taste implicite",

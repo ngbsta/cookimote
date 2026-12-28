@@ -385,6 +385,7 @@
     "gpSpeed": "Egér sebessége",
     "gpTilt": "Kormányzás döntéssel",
     "gpTiltFeel": "Érzékenység",
+    "gpTiltMin": "Legkisebb kormányzás",
     "gpTiltNo": "A mozgásérzékelő nem érhető el",
     "gpEdit": "Billentyűk módosítása",
     "gpReset": "Alapértelmezett billentyűk",

@@ -385,6 +385,7 @@
     "gpSpeed": "Mausgeschwindigkeit",
     "gpTilt": "Durch Neigen lenken",
     "gpTiltFeel": "Neigungsempfindlichkeit",
+    "gpTiltMin": "Kleinste Lenkung",
     "gpTiltNo": "Kein Zugriff auf den Bewegungssensor",
     "gpEdit": "Tasten ändern",
     "gpReset": "Standardtasten",

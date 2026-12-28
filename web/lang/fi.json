@@ -391,6 +391,7 @@
     "gpSpeed": "Hiiren nopeus",
     "gpTilt": "Ohjaa kallistamalla",
     "gpTiltFeel": "Herkkyys",
+    "gpTiltMin": "Pienin käännös",
     "gpTiltNo": "Liiketunnistin ei ole käytettävissä",
     "gpEdit": "Muuta näppäimiä",
     "gpReset": "Oletusnäppäimet",

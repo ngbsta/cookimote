@@ -385,6 +385,7 @@
     "gpSpeed": "Muissnelheid",
     "gpTilt": "Sturen door te kantelen",
     "gpTiltFeel": "Gevoeligheid",
+    "gpTiltMin": "Kleinste bocht",
     "gpTiltNo": "Geen toegang tot de bewegingssensor",
     "gpEdit": "Toetsen wijzigen",
     "gpReset": "Standaardtoetsen",

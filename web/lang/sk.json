@@ -385,6 +385,7 @@
     "gpSpeed": "Rýchlosť myši",
     "gpTilt": "Riadiť nakláňaním",
     "gpTiltFeel": "Citlivosť náklonu",
+    "gpTiltMin": "Najmenšie zatočenie",
     "gpTiltNo": "Pohybový senzor nie je prístupný",
     "gpEdit": "Zmeniť klávesy",
     "gpReset": "Predvolené klávesy",

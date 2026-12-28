@@ -385,6 +385,7 @@
     "gpSpeed": "Mouse speed",
     "gpTilt": "Steer by tilting",
     "gpTiltFeel": "Tilt sensitivity",
+    "gpTiltMin": "Smallest turn",
     "gpTiltNo": "No access to the motion sensor",
     "gpEdit": "Change keys",
     "gpReset": "Default keys",

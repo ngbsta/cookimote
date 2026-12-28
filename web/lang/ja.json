@@ -385,6 +385,7 @@
     "gpSpeed": "マウスの速度",
     "gpTilt": "傾けて操作",
     "gpTiltFeel": "感度",
+    "gpTiltMin": "最小の曲がり",
     "gpTiltNo": "モーションセンサーを使用できません",
     "gpEdit": "キーを変更",
     "gpReset": "既定のキー",
