@@ -81,7 +81,7 @@
 #land{position:relative;display:grid;grid-template-rows:62px minmax(0,1fr);padding:0 56px;background:var(--land)}
 #tabs{display:flex;align-items:center;gap:8px}
 #tabs>div{flex:1;display:flex;gap:32px;min-width:0}
-#tabs [role=tab]{position:relative;height:48px;font-size:18.5px;font-weight:550;color:var(--far);white-space:nowrap}
+#tabs [role=tab]{position:relative;height:48px;min-width:36px;font-size:18.5px;font-weight:550;color:var(--far);white-space:nowrap}
 #tabs [role=tab]:hover{color:var(--milk)}
 #tabs [aria-selected=true]{color:var(--milk);font-weight:650}
 #tabs [aria-selected=true]::after{content:"";position:absolute;left:50%;bottom:3px;width:24px;height:3px;margin-left:-12px;border-radius:2px;background:var(--milk)}
@@ -257,7 +257,7 @@ button.dev:focus-visible{outline-offset:-2px;border-radius:12px}
 @media (max-width:760px){
   #tabs{gap:6px}
   #tabs>div{gap:14px;flex:1 0 auto}
-  #pc #tabs .lk{padding:0 11px;font-size:14px;white-space:nowrap}
+  #pc #tabs .lk{padding:0 11px;font-size:14px;white-space:normal;line-height:1.12;text-wrap:balance}
   #pc #files .lk{padding:0 11px;font-size:14px}
   /* … and where even that is too much, web/snug.js makes the letters smaller */
   #pc,#land{grid-template-columns:minmax(0,1fr)}
