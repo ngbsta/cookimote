@@ -45,6 +45,7 @@ WizardImageFile=wizard-202.png,wizard-336.png,wizard-534.png
 WizardSmallImageFile=small-58.png,small-92.png,small-147.png
 ShowLanguageDialog=no
 
+; made by languages.py out of web/lang
 #include "languages.iss"
 
 [Tasks]
@@ -744,15 +745,17 @@ end;
 // The language chosen here is the app's first one. If one was chosen there before, that stays.
 procedure FirstLanguage;
 var
-  Name, S: String;
+  Name, S, L: String;
   Raw: AnsiString;
 begin
+  L := ActiveLanguage;
+  StringChangeEx(L, '_', '-', True);      // pt_BR is pt-BR there
   Name := ExpandConstant('{userappdata}\Cookimote\settings.json');
   if LoadStringFromFile(Name, Raw) then begin
     S := UTF8Decode(Raw);      // the favourites in there may have names in any script
-    if StringChangeEx(S, '"lang": ""', '"lang": "' + ActiveLanguage + '"', True) = 0 then Exit;
+    if StringChangeEx(S, '"lang": ""', '"lang": "' + L + '"', True) = 0 then Exit;
   end else
-    S := '{"lang":"' + ActiveLanguage + '"}';
+    S := '{"lang":"' + L + '"}';
   ForceDirectories(ExtractFileDir(Name));
   SaveStringToFile(Name, UTF8Encode(S), False);
 end;
@@ -792,23 +795,20 @@ var
   FirstText: TNewStaticText;
   FirstBox: TNewComboBox;
   FirstOK, FirstCancel: TNewButton;
-  Codes: TArrayOfString;
+  Codes, Called, Titles, Says, OKs, Cancels: TArrayOfString;
   Again: Boolean;
+
+#include "languages.pas"
 
 procedure FirstSpeak(Sender: TObject);
 var
   I: Integer;
-  T: TArrayOfString;
 begin
   I := FirstBox.ItemIndex;
-  T := ['Výběr jazyka průvodce instalací', 'Setup-Sprache auswählen', 'Select Setup Language', 'Seleccione el Idioma de la Instalación', 'Langue de l''assistant d''installation', 'Język instalacji', 'Výber jazyka Sprievodcu inštaláciou', 'Kurulum Yardımcısı dilini seçin'];
-  First.Caption := T[I];
-  T := ['Zvolte jazyk, který se má použít během instalace.', 'Wählen Sie die Sprache aus, die während der Installation benutzt werden soll:', 'Select the language to use during the installation.', 'Seleccione el idioma a utilizar durante la instalación.', 'Veuillez sélectionner la langue qui sera utilisée par l''assistant d''installation.', 'Wybierz język używany podczas instalacji:', 'Zvoľte jazyk, ktorý sa má použiť pri inštalácii.', 'Kurulum süresince kullanılacak dili seçin.'];
-  FirstText.Caption := T[I];
-  T := ['OK', 'OK', 'OK', 'Aceptar', 'OK', 'OK', 'OK', 'Tamam'];
-  FirstOK.Caption := T[I];
-  T := ['Zrušit', 'Abbrechen', 'Cancel', 'Cancelar', 'Annuler', 'Anuluj', 'Zrušiť', 'İptal'];
-  FirstCancel.Caption := T[I];
+  First.Caption := Titles[I];
+  FirstText.Caption := Says[I];
+  FirstOK.Caption := OKs[I];
+  FirstCancel.Caption := Cancels[I];
 end;
 
 // Setup reads its texts only once, when it starts. In another language it has to start again. Exec refuses that to rule out endless
@@ -832,7 +832,6 @@ function InitializeSetup: Boolean;
 var
   Icon: TBitmapImage;
   I: Integer;
-  T: TArrayOfString;
 begin
   Result := True;
   if WizardSilent or (ExpandConstant('{param:LANG|}') <> '') then Exit;
@@ -855,7 +854,7 @@ begin
     FirstBox := TNewComboBox.Create(First);
     FirstBox.Parent := First;
     FirstBox.Style := csDropDownList;
-    FirstBox.DropDownCount := 16;
+    FirstBox.DropDownCount := 24;
     FirstBox.SetBounds(ScaleX(62), ScaleY(58), First.ClientWidth - ScaleX(74), FirstBox.Height);
     FirstCancel := TNewButton.Create(First);
     FirstCancel.Parent := First;
@@ -868,10 +867,9 @@ begin
     FirstOK.ModalResult := mrOk;
     FirstOK.Default := True;
     FirstOK.OnClick := @FirstDone;
-    Codes := ['cs', 'de', 'en', 'es', 'fr', 'pl', 'sk', 'tr'];
-    T := ['Čeština', 'Deutsch', 'English', 'Español', 'Français', 'Polski', 'Slovenčina', 'Türkçe'];
+    Tongues(Codes, Called, Titles, Says, OKs, Cancels);
     for I := 0 to GetArrayLength(Codes) - 1 do begin
-      FirstBox.Items.Add(T[I]);
+      FirstBox.Items.Add(Called[I]);
       if Codes[I] = ActiveLanguage then FirstBox.ItemIndex := I;
     end;
     FirstBox.OnChange := @FirstSpeak;

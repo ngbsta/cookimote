@@ -8,7 +8,7 @@ const files = (() => {
     return `<button class="dev in" data-in="${esc(x.id)}"><i class="dk">${icon('in', 21)}</i><span class="dn"><b>${esc(name(x))}</b><span>${esc(t('fCame', nameOf(x.from)))}, ${esc(clock(x.at))}</span></span></button>`;
   }
   function goes(x) {
-    const live = GOES.includes(x.s), bad = !live && x.s !== 'there', k = x.s === 'wait' && !x.on ? 'later' : x.s, what = t('s-' + k, x.to || t('phone'), pct(Math.floor(x.p * 100)));
+    const live = GOES.includes(x.s), bad = !live && x.s !== 'there', k = x.s !== 'wait' ? x.s : !x.on ? x.pc ? 'pc' : 'later' : x.pc ? 'next' : 'wait', what = t('s-' + k, x.to || t('phone'), pct(Math.floor(x.p * 100)));
     const button = live ? `<button class="lk" data-no="${esc(x.id)}">${esc(t('cancel'))}</button>` : bad ? `<button class="lk" data-again="${esc(x.id)}">${esc(t('again'))}</button>` : '';
     const time = live ? '' : ', ' + clock(x.at);      // how far it is says enough while it goes
     return `<div class="dev${x.s === 'go' ? ' goes' : ''}${bad ? ' bad' : ''}" style="--p:${x.s === 'go' ? x.p : 0}"><i class="dk">${icon('to', 21)}</i><div class="dn"><b>${esc(name(x))}</b><span>${esc(what + time)}</span></div>${button}</div>`;

@@ -2,15 +2,16 @@
 
 Turns your phone or tablet into the touchpad, keyboard, player remote and live touch screen of your Windows 11 PC, at home and from anywhere. Files go both ways. And with Cookimote on two PCs, you control one from the other.
 
-There is no app to install on the phone, everything runs in the browser. It speaks Čeština, Deutsch, English, Español, Français, Polski, Slovenčina and Türkçe.
+There is no app to install on the phone, everything runs in the browser. It speaks 24 languages: Čeština, Dansk, Deutsch, English, Español, Français, Indonesia, Italiano, Magyar, Nederlands, Norsk, Polski, Português (Brasil), Română, Slovenčina, Suomi, Svenska, Türkçe, Ελληνικά, Русский, Українська, 日本語, 한국어 and 简体中文.
 
 <p align="center">
   <img src="docs/touchpad.png" width="24%" alt="Touchpad tab with click buttons, keys and volume">
   <img src="docs/player.png" width="24%" alt="Player tab with cover, time bar and playback buttons">
-  <img src="docs/shortcuts.png" width="24%" alt="Shortcuts tab with favourites, sending files and window keys">
+  <img src="docs/menu.png" width="24%" alt="The menu with favourites, remotes, files and the clipboard">
   <img src="docs/timer.png" width="24%" alt="Sleep, shut down and the shutdown timer">
 </p>
 <p align="center"><img src="docs/screen.png" width="80%" alt="The PC's screen live on the phone, held sideways"></p>
+<p align="center"><img src="docs/gamepad.png" width="80%" alt="The phone as a gamepad, held sideways"></p>
 <p align="center"><img src="docs/tablet.png" width="80%" alt="On a tablet the player and the touchpad stand side by side"></p>
 <p align="center"><img src="docs/themes.png" width="80%" alt="The player in the four themes: Milk, Oven, Pixel and Plain"></p>
 <p align="center"><img src="docs/window.png" width="60%" alt="The window on the PC"></p>
@@ -60,7 +61,11 @@ If it is blocked without a message, right-click the zip, open **Properties**, ti
 
 **Screen:** Your finger touches the PC. Pinch to zoom, tap with two fingers to right-click. The light button in the middle (Touch / Pointer) switches to using the screen as a touchpad. The phone does not lock itself while this tab is open.
 
-**Shortcuts:** Favourites (change them with Edit; an address, a program or something like `steam://…` works), files that have come from the PC, sending photos, files, text and links there, the clipboard, window and browser shortcuts. **Switch window** lists what is open on the PC: bring it to the front, minimise it, close it or move it to the other monitor.
+**Menu:** Favourites and everything that has no tab: files, the clipboard, the remotes, the gamepad, Sleep and shut down, the settings. A favourite is an address, a program or something like `steam://…`; change them with Edit. Files that have come from the PC wait here, and photos, files, text and links go there.
+
+**Remotes:** Each is a set of buttons for one thing: presentation, meeting, browser, editing, windows, programs, tasks, photos, monitor, files. The one that fits the program in front stands at the top. **Windows** and **Tasks** list what is open on the PC: bring it to the front, minimise it, close it or move it to the other monitor. **Files** opens films, music, pictures and documents on the PC, only from the folders that are switched on under **Files** → **Shared folders** in its window. **Add remote** makes one of your own; it is kept on the PC and appears on every paired phone.
+
+**Gamepad:** In the menu. Turn the phone sideways. It presses keys and moves the mouse, which almost every PC game understands, and you can choose the key behind every button. On Windows 11 it can also be an Xbox pad for games: Windows brings that along, nothing is installed. If your PC cannot do that, the choice is grey. Size, buttons, vibration and the speed of the mouse are behind the gear. Hold the cross to leave. If the connection breaks, all keys are let go. Some games with protection against cheating do not accept input that does not come from a real device.
 
 **Clipboard:** **To the PC** and **To this phone** take text, links and pictures across. Only when you press one of them, never by itself. What a password manager has marked as secret is only sent if you say so.
 
@@ -70,7 +75,7 @@ If it is blocked without a message, right-click the zip, open **Properties**, ti
 
 **Tablets:** Player and touchpad stand side by side, and the keys of both are always there.
 
-**Theme and language:** In the window on the PC or in the phone's settings. The PC and every phone share both and change together. The themes are Milk, Oven, Pixel and Plain. They change at once, and nothing is interrupted.
+**Theme and language:** In the window on the PC or in the phone's settings. The PC and every phone share both and change together. The themes are Milk, Oven, Pixel and Plain. They change at once, and nothing is interrupted. Most of the languages were not checked by somebody who grew up with them: if a text is wrong or sounds odd, please [tell me](https://github.com/ngbsta/cookimote/issues/new/choose) which language, what it says and what it should say.
 
 **Plain** has a layout of its own, for those who want nothing but the touchpad in front of them. There are no tabs, only four keys at the bottom: the cookie, the keyboard, volume and play. The cookie opens the menu with everything else, and wherever you are, it closes it again. What is playing stands in a line above the keys; tap it for the player. It is also the lightest of the four.
 
@@ -93,7 +98,7 @@ The setup adds the row to the right-click menu unless you untick it; the portabl
 
 If one device is connected, it gets the files. If there are several, the window asks, with the one that used the PC last at the top. If there is none, choose one of the paired devices: the files wait and go when it connects, for a day at most and as long as Cookimote runs. Several files are one sending. Folders cannot be sent.
 
-On the phone a notice comes up at the top with **Get** and **Later**. It comes when the page is open, or as soon as you open it. What you put off waits under Shortcuts. No page may save anything by itself, so the rest depends on the phone:
+On the phone a notice comes up at the top with **Get** and **Later**. It comes when the page is open, or as soon as you open it. What you put off waits in the menu. No page may save anything by itself, so the rest depends on the phone:
 
 | | |
 | --- | --- |
@@ -104,7 +109,7 @@ On the phone a notice comes up at the top with **Get** and **Later**. It comes w
 
 ## One PC from another
 
-Install Cookimote on both. On one of them press **Add device** in the window and type the code that the other one shows below its QR code. In the same house that is all; otherwise both windows show the same four digits and ask. From then on each of the two can control the other, so pair only your own. The first time needs the internet.
+Install Cookimote on both. On one of them press **Add device** in the window and type the number and the access password of the other one. From then on this PC can control that one, and nobody has to say yes there. It only goes this way: if the other PC is to control this one as well, do the same there. The first time needs the internet.
 
 Press **Connect** in the list. The screen of the other PC opens in a window of its own, with your mouse and your keyboard:
 
@@ -122,14 +127,15 @@ This works at home and from anywhere, as with a phone. At home, two PCs that are
 
 **A paired device can use the PC from anywhere: on your Wi-Fi, on mobile data, in another country.** There is nothing to switch on. If a phone is lost, or somebody should not have access any more, take it off the list: **Remove pairing** under **Devices** in the window on the PC, or in the settings of any other paired phone. It is out at once and gets in from nowhere. On that phone somebody can press **Request access**; then the window asks you, and a no is for good.
 
-The phone and the PC talk directly to each other, encrypted from end to end. At home that stays within your network. There is no server in between that could read along. Two small free services help them find each other, **at home as well**: a page on GitHub, and one on Cloudflare that passes on a few sealed letters. They see your internet addresses and when the two look for each other, but no names, no keys and nothing of what you do. [How it works, and what it protects against](docs/remote.md).
+The phone and the PC talk directly to each other, encrypted from end to end. At home that stays within your network. There is no server in between that could read along. Two small free services help them find each other, **at home as well**: a page on GitHub, and one on Cloudflare that passes on a few sealed letters. They see your internet addresses and when the two look for each other, but no names, no passwords and nothing of what you do. The one on Cloudflare keeps one thing for good: which number of nine digits belongs to which PC, as a number that stands for its key. [How it works, and what it protects against](docs/remote.md).
 
 Good to know:
 
 - **New connection** on the phone reads the QR code in the window by itself: press **Scan the QR code** there. That also pairs an icon that is on the home screen already, where it stands. If the page gets no camera, take a photo of the code instead.
-- Below the QR code the window shows six digits. Type them on the phone under **New connection**, with the same result. The phone has to be in the same network, anywhere else the window asks.
+- Beside the QR code the window shows the number of the PC and its access password. Type both on the phone under **New connection**, from wherever you are: that lets it in without a question. The number never changes. The password is made up at first; change it in the settings of the window, or switch this way off there.
 - Tap **Connected** at the top of the page to disconnect for now, or to go to another PC that this phone knows. It stays paired.
 - Without internet at home the window shows another code, for the address in your own network. That one works at home only. The icon says when the internet is missing and leads there with one tap.
+- Providers in Russia slow Cloudflare down, and in China both services may be out of reach. Connecting from outside is not certain there. At home it works without them: the window then shows the code for the address in your own network.
 - A PC that sleeps cannot be reached. Cookimote does not change Windows' power settings.
 - A few networks do not let two devices find each other directly. The phone says so then, and what you can try.
 - An icon from before version 3.2 goes on working at home. For one that works everywhere, tap **Add to Home Screen** in its settings.
@@ -151,8 +157,8 @@ A key goes only to the player that the phone shows, never to another program. Ho
 ## If something does not work
 
 - **The phone can't reach the PC:** Is the PC on and awake, and does it have internet? At home without internet both have to be on the same Wi-Fi. Guest networks keep devices apart. If the window shows a firewall warning, press **Fix**. If the phone says "Approve this network on the PC", answer the question in the window.
-- **The camera won't open the QR code:** Open [cookimote.github.io](https://cookimote.github.io) in the phone's browser and type the 6 digits that stand below the code.
-- **The icon says that the pairing was removed, or asks for a code:** Nothing has to be deleted. **Request access** asks the PC, and **New connection** takes the 6 digits.
+- **The camera won't open the QR code:** Open [cookimote.github.io](https://cookimote.github.io) in the phone's browser and type the number and the access password that stand beside the code.
+- **The icon says that the pairing was removed, or asks for a code:** Nothing has to be deleted. **Request access** asks the PC, and **New connection** takes the number and the access password of the PC.
 - **An old shortcut stops working one day:** One from before version 3.2 leads to the address in your network. If your network does not allow `cookimote.local`, it uses the PC's IP address and breaks when that changes. Remove it and add a new one from the QR code.
 - **A film is black on the phone:** Sites like Netflix protect their picture, so it can be black in the live view. It plays normally on the PC and the player buttons keep working.
 - **While the PC is locked or shows a permission prompt**, Windows lets no program see the screen or type. It also blocks clicks from outside in windows opened as administrator, such as Task Manager. The phone says so and offers another window.
@@ -162,12 +168,12 @@ New versions are announced on the [releases page](https://github.com/ngbsta/cook
 
 ## Security
 
-- A device pairs only with the QR code or with a 6-digit code that lives for 3 minutes. Each gets a key of its own that never crosses the network in readable form; both sides prove that they know it.
+- A device pairs only with the QR code or with the number and the access password of the PC. **Whoever knows both can control the PC from anywhere**, so give them to nobody, whatever somebody tells you on the phone. The password never leaves the PC and is never sent, not even in a form in which somebody could find it by trying. When a device came in that way, the PC and all paired phones say so. Each device gets a key of its own that never crosses the network in readable form; both sides prove that they know it.
 - The connection is encrypted from end to end, at home as well. Only by the address in the home network (no internet, icons from before 3.2) it is plain HTTP: whoever is in the same Wi-Fi and records everything can read what you type there. The same goes for files that are too large for a page, see [above](#files-from-the-pc).
 - The PC opens no port to the internet, and its web server accepts only devices in the same network. A stranger gets no answer that would tell him there is a PC.
 - If a version turns out to have a serious hole, the service on Cloudflare can say so. Then nobody gets in from outside any more until you update; at home it keeps working.
-- A file from the PC goes only to the device you choose, and only its name goes with it, not its folder. Its address cannot be guessed, works for this one device and ends when the file is there, when you call it off, or after a day. No phone can look into the folders of the PC.
-- Wrong tries have to wait longer and longer. In the window you can take off one device or all of them.
+- A file from the PC goes only to the device you choose, and only its name goes with it, not its folder. Its address cannot be guessed, works for this one device and ends when the file is there, when you call it off, or after a day. Phones can only look into folders that you share in the window on the PC (Files → Shared folders). None is shared at first. What is in there can be opened on the PC and nothing else: not deleted, not moved, not copied to the phone.
+- Wrong tries have to wait longer and longer. A wrong password, a number that nobody has and a PC that is off get the same answer. In the window you can take off one device or all of them.
 - A PC that is paired with yours can control it, and it is held to the same rules as a phone. Nothing that comes from it can start a program or open a file on the PC you sit at.
 - Keys are locked with Windows' own protection for your account. There are no statistics, no tracking and no ads.
 
@@ -186,7 +192,7 @@ To remove it after using the setup, uninstall it in Windows' list of installed a
 
 ## Building from source
 
-On Windows, with Rust (gnu), MinGW-w64 and NASM installed: `cargo build --release`. The setup is made from `setup/setup.iss` with Inno Setup, and [release.yml](https://github.com/ngbsta/cookimote/blob/main/.github/workflows/release.yml) shows how both files of a release come about. Every language is one file in `web/lang`, those of the setup are in `setup/languages.iss`. The fonts are Gabarito for Milk, Corben, Jost and Caveat for Oven, and Jersey for Pixel, all under the SIL Open Font License (the texts are beside them); Plain uses that of the device. The licences of everything that is built in are in `licences.txt`, which comes with both files.
+On Windows, with Rust (gnu), MinGW-w64 and NASM installed: `cargo build --release`. The setup is made from `setup/setup.iss` with Inno Setup, and [release.yml](https://github.com/ngbsta/cookimote/blob/main/.github/workflows/release.yml) shows how both files of a release come about. Every language is one file in `web/lang`, the texts of the setup included; [docs/languages.md](docs/languages.md) tells how to add one. The fonts are Gabarito for Milk, Corben, Jost and Caveat for Oven, and Jersey for Pixel, all under the SIL Open Font License (the texts are beside them); Plain uses that of the device. The licences of everything that is built in are in `licences.txt`, which comes with both files.
 
 [docs/layers.md](docs/layers.md) says which part does what, [docs/protocol.md](docs/protocol.md) what phone and PC say to each other, [web/themes/README.md](web/themes/README.md) how to make a theme.
 

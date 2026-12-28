@@ -74,9 +74,22 @@ pub struct Device {
     /// Where it was last, to know it again: network card and address together. Behind some repeaters several phones share a card.
     pub mac: String,
     pub ip: String,
+    /// When it came last as an icon on its home screen, by way of the page on the internet. An iPhone does not tell its browser that there is one.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub icon: u64,
     /// Only if it is a PC: how we come to it. Kept in a file of its own, see mates.rs.
     #[serde(skip)]
     pub pc: Option<Mate>,
+}
+fn is_zero(n: &u64) -> bool {
+    *n == 0
+}
+/// An icon that nobody has used for so long is probably gone, and may be offered again.
+const ICON: u64 = 21 * 24 * 3600 * 1000;
+impl Device {
+    pub fn has_icon(&self) -> bool {
+        self.icon + ICON > crate::util::unix_ms()
+    }
 }
 /// For the settings: all but the PCs.
 pub fn phones<S: Serializer>(l: &[Device], s: S) -> Result<S::Ok, S::Error> {
@@ -212,19 +225,23 @@ impl App {
         c.devices.push(Device { id: id.clone(), name, tablet, made: unix_ms(), seen: unix_ms(), mac, ip, ..Default::default() });
         (id, true)
     }
-    /// Another PC, with both ways between the two. If it was on the list already it keeps its name there, and only the keys are new. Gives its place.
-    pub fn add_pc(&self, name: &str, far: Far, mate: Mate) -> String {
+    /// Another PC. `far`: how it comes to us, and `mate` may say how we come to it. If it was on the list already it keeps its name there and the other of the two ways. Gives its place.
+    pub fn add_pc(&self, name: &str, far: Option<Far>, mate: Mate) -> String {
         let now = unix_ms();
         let id = {
             let mut c = self.cfg.get();
             let known = c.devices.iter_mut().find(|d| d.pc.as_ref().is_some_and(|p| p.key == mate.key));
             if let Some(d) = known {
-                let window = d.pc.take().map(|p| p.window).unwrap_or_default();
-                (d.far, d.pc, d.seen) = (vec![far], Some(Mate { window, ..mate }), now);
+                let old = d.pc.take().unwrap_or_default();
+                d.pc = Some(if mate.is_open() { Mate { window: old.window, ..mate } } else { Mate { hub: mate.hub, ..old } });
+                if let Some(f) = far {
+                    d.far = vec![f];
+                }
+                d.seen = now;
                 d.id.clone()
             } else {
                 let (id, name) = (random_text::<8>(), free_name(&c.devices, name, ""));
-                c.devices.push(Device { id: id.clone(), name, made: now, seen: now, far: vec![far], pc: Some(mate), ..Default::default() });
+                c.devices.push(Device { id: id.clone(), name, made: now, seen: now, far: far.into_iter().collect(), pc: Some(mate), ..Default::default() });
                 id
             }
         };
@@ -289,6 +306,22 @@ impl App {
         self.save();
     }
     /// Gives it the name, or the nearest one that is free, and tells everybody who shows it.
+    /// It has come by its icon. Written down once a day at most.
+    pub fn came_as_icon(&self, id: &str) {
+        let new = {
+            let mut c = self.cfg.get();
+            let Some(d) = c.devices.iter_mut().find(|d| d.id == id) else { return };
+            let now = unix_ms();
+            let new = d.icon + 24 * 3600 * 1000 < now;
+            if new {
+                d.icon = now;
+            }
+            new
+        };
+        if new {
+            self.save();
+        }
+    }
     pub fn rename(&self, id: &str, want: &str) {
         let name = {
             let mut c = self.cfg.get();
@@ -351,6 +384,7 @@ impl App {
         };
         self.end_window(id, "gone", "");
         crate::send::forget(|d| d == id);
+        plat::close_unseen(id);
         Some(d)
     }
     /// Starts over: every phone has to pair again.
@@ -364,28 +398,34 @@ impl App {
             }
             c.remote.uninvite(None);
             c.shared = None;
+            // Whoever is out now may know it.
+            c.access.renew();
             drop(c);
+            self.remote.password_changed();
             *self.code.get() = None;
             self.tickets.clear();
             self.remote.shut(None);
             self.cut_off(|_| true);
             all
         };
-        all.iter().for_each(|d| self.end_window(&d.id, "gone", ""));
+        for d in &all {
+            self.end_window(&d.id, "gone", "");
+            plat::close_unseen(&d.id);
+        }
         crate::send::forget(|_| true);
         self.save();
         self.event("new-key", &[]);
         all.iter().for_each(part);
     }
     fn cut_off(&self, who: impl Fn(&crate::session::Session) -> bool) {
-        self.phones().iter().filter(|s| who(s)).for_each(|s| s.dismiss("gone"));
+        self.phones().iter().chain(self.carriers.get().iter()).filter(|s| who(s)).for_each(|s| s.dismiss("gone"));
     }
     /// The list as the window shows it: who is there first, then who was there last.
     pub fn device_list(&self) -> Value {
         let here = self.phones();
         let mut l: Vec<(bool, Device)> = self.cfg.get().devices.iter().map(|d| (here.iter().any(|s| s.device == d.id), d.clone())).collect();
         l.sort_by_key(|(on, d)| (!on, std::cmp::Reverse(d.seen)));
-        l.iter().map(|(on, d)| json!({"id": d.id, "name": d.name, "tablet": d.tablet, "on": on, "seen": d.seen, "pc": d.pc.is_some()})).collect()
+        l.iter().map(|(on, d)| json!({"id": d.id, "name": d.name, "tablet": d.tablet, "on": on, "seen": d.seen, "pc": d.pc.is_some(), "to": d.pc.as_ref().is_some_and(Mate::is_open), "by": d.pc.is_some() && !d.far.is_empty()})).collect()
     }
     /// Whether phones of an older version may still be on their way, which would have to pair again.
     pub fn late_ones(&self) -> bool {

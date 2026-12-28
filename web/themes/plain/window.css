@@ -2,32 +2,33 @@
 html.plain body{font:400 15.5px/1.35 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;background:var(--bg)}
 html.plain #pc{background:var(--bg);--hair:#383838}
 html.plain :is(#stars,#hz){display:none}
-html.plain #top{background:none;--h:36px}
-html.plain #pc.asks #top{--h:29px}
-html.plain #pc.asks #top:has(h1.long){--h:23px}
-html.plain #say h1{font-weight:700;line-height:1.1;letter-spacing:0}
+html.plain #top{background:none;--h:42px}
+html.plain #pc.adds #top{--h:38px}
+html.plain #pc.asks #top{--h:33px}
+html.plain #pc.asks #top:has(h1.long){--h:26px}
+html.plain :is(#say h1,#add h2,#deep h2){font-weight:700;line-height:1.1;letter-spacing:0}
 html.plain #pc #head{animation:none}
 html.plain #pc.on:not(.asks,.adds,.added) #head::before{content:"";display:inline-block;width:11px;height:11px;margin:0 13px 4px 0;border-radius:50%;background:var(--grn)}
-@media (max-height:493px){html.plain #top{--h:29px}}
+@media (max-height:640px){html.plain #top{--h:36px}html.plain #pc.adds #top{--h:31px}}
+@media (max-height:560px){html.plain #top{--h:31px}html.plain #pc.adds #top{--h:26px}}
 html.plain #alert{color:#ffd2ca}
 html.plain #alert .btn{background:#6d4640}
 html.plain #alert.calm{background:var(--key);color:var(--milk)}
 html.plain #alert.calm .btn{background:var(--down)}
-html.plain #kod{background:var(--night);box-shadow:inset 0 0 0 1.5px var(--down)}
-html.plain #kod:focus{box-shadow:inset 0 0 0 2px var(--milk)}
-html.plain :is(#addw:not(.calm),.late){color:#ffd2ca}
+html.plain .field{background:var(--night);box-shadow:inset 0 0 0 1.5px var(--down)}
+html.plain .field:focus{box-shadow:inset 0 0 0 2px var(--milk)}
+html.plain .card{--card:var(--key);--line:#fff0}
+html.plain :is(#addw.bad,#passw.bad,.late){color:#ffd2ca}
 /* what there is to see */
 html.plain #show>*{transition:opacity .16s,visibility 0s .16s}
 html.plain #moon{transform:none}
-html.plain #qr path{fill:var(--ink)}
-html.plain :is(#dig,#dig6 b){font-variant-numeric:tabular-nums}
+html.plain .qrc path{fill:var(--ink)}
+html.plain :is(#dig,#ways .n){font-variant-numeric:tabular-nums}
 /* the tabs and what they show */
 html.plain #land{border-top:1px solid var(--line)}
 html.plain .r{color:var(--milk)}
 html.plain .r .lk .i{color:var(--dim)}
-html.plain #skins .i{color:var(--yel)}
+html.plain #deep{background:var(--bg);animation-duration:.12s}
 html.plain .dn input{font-weight:600}
 html.plain .dev.goes .dn span{color:var(--yel)}
 html.plain #tol .dev{border-radius:14px}
-html.plain #dropz::before{background:var(--bg);opacity:.94}
-html.plain #dropz>div{border:2px dashed #7c7c7c;border-radius:24px}

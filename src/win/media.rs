@@ -5,6 +5,7 @@ use super::players::{self, before_name, main_window, Card, Key, Look, Talk};
 use super::smtc::{self, Entry, Smtc};
 use super::sound::Sound;
 use super::{input, talk};
+use crate::sites::{site, Site};
 use crate::keys::tap;
 use crate::media::{Cmd, Pick, Program, Seen, Show, Tracks, Volume};
 use crate::title;
@@ -99,6 +100,18 @@ fn key_for(card: &Card, c: &Cmd) -> Key {
         Cmd::Skip(d) => if *d > 0 { card.keys.on } else { card.keys.back },
         _ => Key::None,
     }
+}
+
+/// What a page takes, if it is one that we know: that counts for more than what most of them do.
+fn page_key(s: &Site, c: &Cmd) -> Option<Key> {
+    let k = match c {
+        Cmd::Subs(_) => s.subs,
+        Cmd::Lang(_) => s.lang,
+        Cmd::Next => s.next,
+        Cmd::Intro => s.intro,
+        _ => return None,
+    };
+    Some(k.map_or(Key::None, |k| Key::Tap(k.0, k.1)))
 }
 
 /// Whether a window belongs to something on Windows' list.
@@ -247,11 +260,24 @@ impl Desk {
                 s.langs = if has(k.next_lang) { Tracks::Step { off: false } } else { Tracks::None };
                 s.full = has(k.full);
                 s.can_skip = !s.can_seek && has(k.back);
+                let title = self.window_of(id, &s.title).map(|w| w.title.clone()).unwrap_or_default();
+                if let Some(p) = card.filter(|c| c.browser).and_then(|_| site(&title)) {
+                    s.subs = if p.subs.is_none() { Tracks::None } else if p.more { Tracks::Step { off: false } } else { Tracks::Switch };
+                    s.langs = if p.lang.is_some() { Tracks::Step { off: false } } else { Tracks::None };
+                    s.can_next |= p.next.is_some();
+                    s.intro = p.intro.is_some();
+                }
             }
             return Some(s);
         }
         let p = self.plain.iter().find(|p| p.id == id)?;
         Some(Show { title: title::shown(on_in(&p.win.title)), playing: p.playing, rate: 1.0, can_skip: true, ..Default::default() })
+    }
+
+    /// The window that shows it: a browser can have several.
+    fn window_of(&self, id: &str, title: &str) -> Option<&Win> {
+        let mine = || self.wins.iter().filter(|w| main_window(w) && fits(id, w));
+        mine().find(|w| !title.is_empty() && w.title.contains(title)).or_else(|| mine().next())
     }
 
     /// Which player it is, if it is one that everybody knows. For the log.
@@ -274,13 +300,10 @@ impl Desk {
             if self.list.act(e, c) {
                 return true;
             }
-            // Its own key instead, in the window that shows it: a browser can have several.
-            let Some(k) = players::by_listed(id).map(|card| key_for(card, c)).filter(|k| *k != Key::None) else { return false };
-            let mine = || self.wins.iter().filter(|w| main_window(w) && fits(id, w));
-            return match mine().find(|w| !e.title.is_empty() && w.title.contains(&e.title)).or_else(|| mine().next()) {
-                Some(w) => press(w, k),
-                None => false,
-            };
+            // Its own key instead, in the window that shows it.
+            let (Some(card), Some(w)) = (players::by_listed(id), self.window_of(id, &e.title)) else { return false };
+            let page = if card.browser { site(&w.title).and_then(|s| page_key(s, c)) } else { None };
+            return press(w, page.unwrap_or_else(|| key_for(card, c)));
         }
         let Some(p) = self.plain.iter_mut().find(|p| p.id == id) else { return false };
         let k = match c {

@@ -1,9 +1,12 @@
 //! Cookimote: a phone becomes the touchpad, keyboard, player remote and live touch screen of a Windows PC.
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
+mod access;
 mod app;
 mod asks;
+mod boards;
 mod before;
+mod carry;
 mod clip;
 mod config;
 mod cpu;
@@ -11,7 +14,9 @@ mod desk;
 mod devices;
 mod events;
 mod files;
+mod gamepad;
 mod geom;
+mod hear;
 mod jpeg;
 mod keys;
 mod lang;
@@ -27,6 +32,9 @@ mod power;
 mod remote;
 mod send;
 mod session;
+mod shares;
+#[cfg_attr(not(windows), allow(dead_code))]
+mod sites;
 mod stream;
 mod tally;
 mod themes;
@@ -57,6 +65,7 @@ pub fn start(dir: std::path::PathBuf, old: Option<std::path::PathBuf>) -> std::i
     util::forever("power", 256, || app::app().power.run())?;
     util::forever("nets", 256, || app::app().nets.run())?;
     remote::start()?;
+    files::tidy();
     if util::test_switch("COOKIMOTE_MDNS").as_deref() != Some("0") {
         util::forever("name", 256, local::mdns::run)?;
     }

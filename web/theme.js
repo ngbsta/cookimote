@@ -44,7 +44,7 @@ function change(n, then, plain, more = 5) {      // more: how often a theme that
   bring(n).then(() => { if (NEXT === n && SKIN !== n) turn(n, then, plain); }, () => { if (NEXT === n) NEXT = SKIN; if (more) setTimeout(() => { if (wanted === n) change(n, then, plain, more - 1); }, 1000); });
 }
 function turn(n, then, plain) {
-  const go = () => { if (NEXT === SKIN) return; page.classList.add('still'); wear(NEXT); if (then) then(); void page.offsetWidth; page.classList.remove('still'); };      // in one go: no colour and no size wanders from the old theme to the new one
+  const go = () => { if (NEXT === SKIN) return; page.classList.add('still'); wear(NEXT); if (then) then(); snug(); void page.offsetWidth; page.classList.remove('still'); };      // in one go: no colour and no size wanders from the old theme to the new one
   const r = pickedAt && pickedAt.isConnected && pickedAt.getBoundingClientRect(); pickedAt = null;
   if (plain || films() > 1 || !document.startViewTransition || document.hidden || !page.dataset.live || matchMedia('(prefers-reduced-motion:reduce)').matches) return go();
   page.style.setProperty('--cx', (r ? r.left + r.width / 2 : innerWidth / 2) + 'px'); page.style.setProperty('--cy', (r ? r.top + r.height / 2 : innerHeight / 2) + 'px');

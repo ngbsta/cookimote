@@ -29,8 +29,8 @@ def cut(b):
         elif k==3: b[i:i]=R.choice(ODD).encode()[:3000]
         else: b[i]^=1<<R.randrange(8)
     return bytes(b)
-SAY=['m5,5','a0.5,0.5','w120,0','cl','cr','bl1','bl0','br1','br0','Td0,0.5,0.5','Tm0,0.6,0.6','Tu0,0.6,0.6','Tc0,0,0;d1,1,1','kcs,esc','k,enter','kw,play','k,next','thello','r3,abc','p7,4','f3','V40','Vm','Pplay','Pnext','Pprev','Pfull','Pseek,1000','Pskip,-10000','Prate,1.5','Pmix,1','Ploop,2','Psub,1','Psub,n','Plang,2','Psrc,chrome','Pouts','Pout,x','Papp,30,vlc','Papp,m,vlc']
-TOLD=[dict(t='view',on=True,v=1,r=[0,0,1,1],w=800,h=450,q=1),dict(t='mon',i=0),dict(t='open',i=0),dict(t='link',u='https://example.org'),dict(t='favs',l=[dict(name='a',url='b.c',icon='')]),dict(t='lang',v='de'),dict(t='skin',v='oven'),dict(t='name',v='x'),dict(t='power',do='timer',min=60),dict(t='power',do='cancel'),dict(t='wins'),dict(t='win',i=1,do='front'),dict(t='fars'),dict(t='move'),dict(t='home'),dict(t='agent',v='Mozilla/5.0',home=False),dict(t='oops',l=[[3,'something']])]
+SAY=['Bwindows,desk','Bbrowser,go,hello','Bedit,copy','m5,5','a0.5,0.5','w120,0','cl','cr','bl1','bl0','br1','br0','Td0,0.5,0.5','Tm0,0.6,0.6','Tu0,0.6,0.6','Tc0,0,0;d1,1,1','kcs,esc','k,enter','kw,play','k,next','thello','r3,abc','p7,4','f3','V40','Vm','Pplay','Pnext','Pprev','Pfull','Pseek,1000','Pskip,-10000','Prate,1.5','Pmix,1','Ploop,2','Psub,1','Psub,n','Plang,2','Psrc,chrome','Pouts','Pout,x','Papp,30,vlc','Papp,m,vlc']
+TOLD=[{'t':'boards','lang':'tr'},{'t':'board','id':'browser','to':'Chrome'},{'t':'menu','v':True},dict(t='view',on=True,v=1,r=[0,0,1,1],w=800,h=450,q=1),dict(t='mon',i=0),dict(t='open',i=0),dict(t='link',u='https://example.org'),dict(t='favs',l=[dict(name='a',url='b.c',icon='')]),dict(t='lang',v='de'),dict(t='skin',v='oven'),dict(t='name',v='x'),dict(t='power',do='timer',min=60),dict(t='power',do='cancel'),dict(t='wins'),dict(t='win',i=1,do='front'),dict(t='fars'),dict(t='move'),dict(t='home'),dict(t='agent',v='Mozilla/5.0',home=False),dict(t='oops',l=[[3,'something']])]
 def message():
     k=R.randrange(5)
     if k==0: return cut(R.choice(SAY).encode())
@@ -86,11 +86,15 @@ def home():
             n%6 or s.set(guard=1,clear=1)
         print('     ',n,'greetings'); well(s,'the greeting',before,visits(s)); n=0; end=time.time()+SEC*2; w=None; before=mem(s.p.pid)
         half=False
+        def looking():
+            # The first one that really looks at the screen gets a place for its picture, and that stays. So it has to be there before anything is measured.
+            while '"view"' not in str(m:=message()): pass
+            return m
         while time.time()<end:
             if not half and time.time()>end-SEC: half=True; before=mem(s.p.pid)
             try:
                 if not w: s.set(guard=1); w=Ws('127.0.0.1',s.port,s.key); w.s.settimeout(3); n0=n
-                m=message(); n+=1
+                m=message() if half or n%3 else looking(); n+=1
                 if R.random()<.03: w.s.sendall(frame())
                 else: w.send(m,1 if R.random()<.97 else 2)
                 if n-n0>400: w.close(); w=None

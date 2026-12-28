@@ -43,13 +43,13 @@ fn letters() -> String {
 /// One page, dressed in the theme that is worn: so nobody sees another one first.
 fn build(html: String, css: &[String], js: &[String], start: &str, part: &str, theme: &Theme, alone: bool) -> Page {
     let (more_css, more_js) = theme.inside(part, alone);
-    let js = js.concat().replace("/*LANGS*/{}", &crate::lang::for_page(part)).replace("/*THEMES*/[]", &themes::list());
+    let js = js.concat().replace("/*LANGS*/{}", &crate::lang::for_page(part, app().lang())).replace("/*THEMES*/[]", &themes::list());
     Page::new(
         &html
             .replace("/*CSS*/", &format!("{}\n{}\n{more_css}", letters(), css.concat()))
             .replace("<!--ICONS-->", &web!("icons.svg"))
             .replace("/*JS*/", &format!("{js}\n{more_js}\n{start}"))
-            .replace("/*AGED*/{}", &crate::lang::aged())
+            .replace("/*AGED*/{}", &crate::lang::aged(app().lang()))
             .replace("%SKIN%", &theme.id)
             .replace("%PART%", part)
             .replace("%VER%", crate::app::VERSION)
@@ -58,19 +58,24 @@ fn build(html: String, css: &[String], js: &[String], start: &str, part: &str, t
     )
 }
 
-/// Every page is made once for each theme.
+/// Every page is made once for each theme and language. Somebody who tries them all does not leave a hundred of them in memory.
 fn kept(which: &'static str, make: fn(&Theme) -> Page) -> Arc<Page> {
-    static ALL: Mutex<Option<HashMap<(&'static str, String), Arc<Page>>>> = Mutex::new(None);
+    static ALL: Mutex<Option<HashMap<(&'static str, &'static str, String), Arc<Page>>>> = Mutex::new(None);
     let t = themes::or_first(&app().skin());
     if crate::util::test_switch("COOKIMOTE_WEB").is_some() {
         return Arc::new(make(&t));
     }
-    let key = (which, t.id.clone());
+    let key = (which, app().lang(), t.id.clone());
     if let Some(p) = ALL.get().get_or_insert_with(HashMap::new).get(&key) {
         return p.clone();
     }
     let p = Arc::new(make(&t));
-    ALL.get().get_or_insert_with(HashMap::new).insert(key, p.clone());
+    let mut all = ALL.get();
+    let all = all.get_or_insert_with(HashMap::new);
+    if all.len() > 7 {
+        all.clear();
+    }
+    all.insert(key, p.clone());
     p
 }
 
@@ -82,8 +87,8 @@ pub fn phone_alone() -> Arc<Page> {
     kept("phone alone", |t| phone_in(t, true))
 }
 fn phone_in(t: &Theme, alone: bool) -> Page {
-    let css = [web!("base.css"), web!("off.css"), web!("phone.css"), web!("theme.css")];
-    let js = [web!("shared.js"), web!("words.js"), web!("store.js"), web!("host.js"), web!("crypto.js"), web!("way.js"), web!("core/retry.js"), web!("qr.js"), web!("scan.js"), web!("off.js"), web!("core/link.js"), web!("state.js"), web!("oops.js"), web!("shape.js"), web!("pad.js"), web!("typing.js"), web!("player.js"), web!("core/mirror.js"), web!("screen.js"), web!("clip.js"), web!("more.js"), web!("files.js"), web!("theme.js"), web!("theme-phone.js")];
+    let css = [web!("base.css"), web!("off.css"), web!("phone.css"), web!("menu.css"), web!("board.css"), web!("gamepad.css"), web!("theme.css")];
+    let js = [web!("shared.js"), web!("words.js"), web!("store.js"), web!("host.js"), web!("crypto.js"), web!("way.js"), web!("core/retry.js"), web!("qr.js"), web!("scan.js"), web!("off.js"), web!("core/link.js"), web!("state.js"), web!("oops.js"), web!("shape.js"), web!("pad.js"), web!("typing.js"), web!("player.js"), web!("core/mirror.js"), web!("screen.js"), web!("core/clip.js"), web!("clip.js"), web!("core/board.js"), web!("boards.js"), web!("make.js"), web!("core/gamepad.js"), web!("gamepad.js"), web!("favs.js"), web!("ups.js"), web!("menu.js"), web!("power.js"), web!("files.js"), web!("theme.js"), web!("theme-phone.js"), web!("snug.js")];
     build(web!("phone.html").replace("<!--OFF-->", web!("off.html").trim_end()), &css, &js, &web!("phone.js"), "phone", t, alone)
 }
 
@@ -105,17 +110,20 @@ fn plain(s: &str) -> String {
 fn core() -> Vec<String> {
     vec![web!("own/program.js"), web!("core/seal.js"), web!("core/code.js"), web!("core/call.js"), web!("core/known.js")]
 }
-/// A page in one of our own windows. It knows where the servers are that tell a PC its address, and what this PC speaks with others.
-fn own(html: String, css: &[String], js: &[String], start: String, part: &str, theme: &Theme) -> Page {
+/// They know where the servers are that tell a PC its address, and what this PC speaks with others.
+fn filled(s: &str) -> String {
     let stun: Vec<String> = crate::remote::places().map(|p| p.stun.iter().map(|s| format!("stun:{s}")).collect()).unwrap_or_default();
-    let fill = |s: &String| s.replace("/*STUN*/[]", &serde_json::json!(stun).to_string()).replace("/*MATE*/0", &crate::mates::TALK.to_string()).replace("%NUMBER%", env!("BUILD_NUMBER"));
-    build(html, css, &js.iter().map(fill).collect::<Vec<_>>(), &fill(&start), part, theme, false)
+    s.replace("/*STUN*/[]", &serde_json::json!(stun).to_string()).replace("/*MATE*/0", &crate::mates::TALK.to_string()).replace("%NUMBER%", env!("BUILD_NUMBER"))
+}
+/// A page in one of our own windows.
+fn own(html: String, css: &[String], js: &[String], start: String, part: &str, theme: &Theme) -> Page {
+    build(html, css, &js.iter().map(|s| filled(s)).collect::<Vec<_>>(), &filled(&start), part, theme, false)
 }
 /// The main window.
 pub fn pc() -> Arc<Page> {
     kept("window", |t| {
         let css = [web!("base.css"), web!("own/own.css"), web!("window/window.css"), web!("theme.css")];
-        let js = [vec![web!("shared.js"), web!("words.js"), web!("store.js"), web!("theme.js")], core(), vec![web!("window/add.js"), web!("window/devices.js"), web!("window/files.js"), web!("window/settings.js")]].concat();
+        let js = [vec![web!("shared.js"), web!("words.js"), web!("store.js"), web!("theme.js"), web!("snug.js")], core(), vec![web!("window/deep.js"), web!("window/add.js"), web!("window/devices.js"), web!("window/files.js"), web!("window/settings.js"), web!("own/drop.js")]].concat();
         own(web!("window/window.html"), &css, &js, web!("window/window.js"), "window", t)
     })
 }
@@ -124,10 +132,18 @@ pub fn pc() -> Arc<Page> {
 pub fn far() -> Arc<Page> {
     kept("remote", |t| {
         let css = [web!("base.css"), web!("own/own.css"), web!("remote/remote.css"), web!("theme.css")];
-        let line = vec![web!("core/far.js"), web!("core/retry.js"), web!("core/link.js"), web!("core/mirror.js")];
-        let screens = vec![web!("remote/stage.js"), web!("remote/pointer.js"), web!("remote/mouse.js"), web!("remote/keys.js"), web!("remote/bar.js"), web!("remote/says.js")];
-        let js = [vec![web!("shared.js"), web!("words.js"), web!("store.js"), web!("theme.js")], core(), line, screens].concat();
+        let line = vec![web!("core/far.js"), web!("core/retry.js"), web!("core/link.js"), web!("core/mirror.js"), web!("core/sound.js"), web!("core/clip.js"), web!("own/clip.js"), web!("own/carry.js"), web!("own/drop.js")];
+        let screens = vec![web!("remote/order.js"), web!("remote/stage.js"), web!("remote/pointer.js"), web!("remote/mouse.js"), web!("remote/clips.js"), web!("remote/keys.js"), web!("remote/bar.js"), web!("remote/says.js")];
+        let js = [vec![web!("shared.js"), web!("words.js"), web!("store.js"), web!("theme.js"), web!("snug.js")], core(), line, screens].concat();
         own(web!("remote/remote.html"), &css, &js, web!("remote/remote.js"), "remote", t)
+    })
+}
+
+/// A page that nobody sees and that only carries files to another PC and back, see src/carry.rs. It has neither words nor looks.
+pub fn unseen() -> Arc<Page> {
+    kept("unseen", |_| {
+        let js = [core(), vec![web!("core/far.js"), web!("core/link.js"), web!("own/carry.js"), web!("own/unseen.js")]].concat().concat();
+        Page::new(&format!("<!doctype html><meta charset=\"utf-8\"><title>{}</title><script>{}</script>", crate::app::NAME, filled(&js)))
     })
 }
 
@@ -137,6 +153,7 @@ pub fn theme(path: &str) -> Option<(&'static str, Vec<u8>)> {
     let t = themes::all().into_iter().find(|t| t.id == id)?;
     Some(match what.strip_prefix("pics/") {
         Some(n) => ("image/webp", t.picture(n)?.to_vec()),
+        None if what == "preview.webp" => ("image/webp", t.preview()?),
         None if matches!(what, "phone" | "window" | "remote") => ("application/json", t.pack(what)),
         None => return None,
     })

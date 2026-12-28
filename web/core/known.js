@@ -30,6 +30,12 @@ const known = (() => {
       all = all.filter(q => q !== p);
       await store.pcs.drop(p.hub);
     },
+    /* Taken off the list by whoever holds this device. The PC knows nothing of it. */
+    async drop(p) {
+      if (!all.includes(p)) return;
+      all = all.filter(q => q !== p);
+      await store.pcs.drop(p.hub);
+    },
     /* What an invitation says: version, hub, secret, and the PC's public key in its short form. Null if it is none, "new" if it is from a later version than this. */
     async read(text) {
       let b;

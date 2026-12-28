@@ -50,6 +50,8 @@ const mirror = (() => {
       ask({ t: 'view', on: true, v: id, r, w, h, q, free });
     },
     enough() { ask({ t: 'view', on: false }); },
+    /* It is over: nothing of the last picture stays, neither on the screen nor in memory. */
+    wipe() { views = {}; begin(); },
     frame(buffer) {
       const d = new DataView(buffer), v = views[d.getUint32(0)];
       if (!v) return seen(d.getUint32(4));

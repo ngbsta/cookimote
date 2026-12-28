@@ -15,3 +15,5 @@ html.plain .pop button[aria-checked=true]{background:var(--down);color:var(--mil
 html.plain .pop button.sure{background:var(--warn-bg);color:#ffd2ca}
 /* the colours of the frame around a window, as in theme.json */
 html.plain{--bar:#262626;--edge:#414141;--bart:#f3f3f3}
+html.plain #dropz::before{background:var(--bg);opacity:.94}
+html.plain #dropz>div{border:2px dashed #7c7c7c;border-radius:24px}

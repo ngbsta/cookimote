@@ -13,6 +13,8 @@ pub enum What {
     Sleep,
     Off,
     Restart,
+    Hibernate,
+    SignOut,
 }
 impl What {
     /// Its name on the way to the phone and in the list of events.
@@ -21,6 +23,8 @@ impl What {
             What::Sleep => "sleep",
             What::Off => "off",
             What::Restart => "restart",
+            What::Hibernate => "hibernate",
+            What::SignOut => "signout",
         }
     }
 }
@@ -45,6 +49,16 @@ pub fn ask(what: &str, min: u64) {
         "sleep" => Plan { what: What::Sleep, at: now + GRACE, timer: false, warned: true },
         "off" => Plan { what: What::Off, at: now + GRACE, timer: false, warned: true },
         "restart" => Plan { what: What::Restart, at: now + GRACE, timer: false, warned: true },
+        "hibernate" if plat::can_hibernate() => Plan { what: What::Hibernate, at: now + GRACE, timer: false, warned: true },
+        "signout" => Plan { what: What::SignOut, at: now + GRACE, timer: false, warned: true },
+        // Nothing is lost by it, so there is nothing to take back.
+        "lock" => {
+            app().event("lock", &[]);
+            if !plat::lock_up() {
+                app().event("power-failed", &[]);
+            }
+            return;
+        }
         "timer" => {
             let min = min.clamp(1, 24 * 60 - 1);
             app().event("timer-on", &[&min.to_string()]);
@@ -127,6 +141,8 @@ impl Power {
             What::Sleep => plat::sleep(),
             What::Off => plat::shut_down(),
             What::Restart => plat::restart(),
+            What::Hibernate => plat::hibernate(),
+            What::SignOut => plat::sign_out(),
         };
         if !done {
             app().event("power-failed", &[]);

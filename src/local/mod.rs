@@ -2,11 +2,12 @@
 mod give;
 mod greet;
 pub mod mdns;
+mod own;
 pub mod ws;
 use crate::app::{app, NAME};
 use crate::asks::{self, Answer, Ask, Keep};
 use crate::nets::Verdict;
-use crate::util::{pairs, same, Lock};
+use crate::util::{pairs, Lock};
 use crate::{pages, pcui, session};
 use serde_json::json;
 use std::collections::HashMap;
@@ -203,17 +204,20 @@ fn serve(mut s: TcpStream, ip: IpAddr) -> io::Result<()> {
                 if !origin_ok(q.h("origin")) {
                     return reply(&mut s, 403, "text/plain", b"", "", true);
                 }
-                if q.path == "/pcws" && !(ip.is_loopback() && same(q.q("t"), &app().pc_token)) {
+                if q.path == "/pcws" && !own::is_ours(&q) {
                     return reply(&mut s, 403, "text/plain", b"", "", true);
                 }
                 ws::accept(&mut s, &q)?;
                 return match q.path.as_str() {
                     "/ws" => greet::run(s, buf, ip, q.h("user-agent")),
+                    _ if !q.q("unseen").is_empty() => pcui::run_unseen(s, buf, q.q("unseen")),
                     _ if !q.q("far").is_empty() => pcui::run_far(s, buf, q.q("far")),
                     _ => pcui::run(s, buf),
                 };
             }
             ("GET", "/line") if q.ip.is_loopback() && !q.h("sec-websocket-key").is_empty() => return line(s, buf, &q),
+            (_, p) if p.starts_with("/own/") && !own::is_ours(&q) => return reply(&mut s, 403, "text/plain", b"", "", true),
+            ("GET", p) if p.starts_with("/own/") => own::answer(&mut s, &q, None)?,
             ("GET", _) if crate::remote::line::is_letter(&q) => return crate::remote::line::take_in(s, buf, &q),
             ("POST", _) => return take(s, buf, &q),
             ("GET" | "HEAD", p) if p.starts_with("/get/") => return give::give(&mut s, &q),
@@ -238,12 +242,14 @@ fn serve(mut s: TcpStream, ip: IpAddr) -> io::Result<()> {
 
 /// One of our own windows writes to another PC. Like /pcws this is only for them, and nobody comes here from the network.
 fn line(mut s: TcpStream, rest: Vec<u8>, q: &Request) -> io::Result<()> {
-    if !origin_ok(q.h("origin")) || !same(q.q("t"), &app().pc_token) {
+    if !own::is_ours(q) {
         return reply(&mut s, 403, "text/plain", b"", "", true);
     }
     // The page finds the line open or closed, as it would at the introduction service itself.
     let to = (q.q("hub"), q.q("slot"));
-    let Some(line) = crate::remote::line::open(to.0, to.1) else {
+    let number = q.q("number");
+    let found = if number.is_empty() { crate::remote::line::open(to.0, to.1) } else { crate::remote::line::dial(number) };
+    let Some(line) = found else {
         return reply(&mut s, 502, "text/plain", b"", "", true);
     };
     ws::accept(&mut s, q)?;
@@ -270,11 +276,17 @@ impl Read for Body {
     }
 }
 
-/// Something a phone hands in.
+/// Something that is handed in, by a phone or by a window of our own.
 fn take(mut s: TcpStream, first: Vec<u8>, q: &Request) -> io::Result<()> {
     s.set_read_timeout(Some(Duration::from_secs(30)))?;
     let size = q.h("content-length").parse::<u64>().ok();
     let mut body = Body { first, s: s.try_clone()?, left: size.unwrap_or(0) };
+    if q.path.starts_with("/own/") {
+        let r = own::answer(&mut s, q, Some((&mut body, size)));
+        // What was not wanted is let in as well, or the answer would go down with the connection.
+        let _ = io::copy(&mut body, &mut io::sink());
+        return r;
+    }
     let a = asks::answer(Ask { from: session::by_token(q.q("s"), q.ip), post: true, size, body: &mut body, path: &q.path, query: &q.query }).unwrap_or_else(|| Answer::no(404, ""));
     reply(&mut s, a.code, a.kind, &a.body, &q.readable(), true)?;
     if body.left > 0 {
@@ -363,10 +375,11 @@ fn route(s: &mut impl Write, q: &Request) -> io::Result<()> {
     const DAY: &str = "Cache-Control: max-age=86400\r\n";
     match q.path.as_str() {
         "/" => page(s, q, &pages::phone()),
-        "/pc" if q.ip.is_loopback() && same(q.q("t"), &app().pc_token) => page(s, q, &pages::pc()),
-        "/far" if q.ip.is_loopback() && same(q.q("t"), &app().pc_token) => page(s, q, &pages::far()),
+        "/pc" if own::is_ours(q) => page(s, q, &pages::pc()),
+        "/far" if own::is_ours(q) => page(s, q, &pages::far()),
+        "/unseen" if own::is_ours(q) => page(s, q, &pages::unseen()),
         // Lets a phone that came in by IP find a lasting name, and check that it leads to this same PC.
-        "/id" => reply(s, 200, "application/json", json!({"app": NAME, "id": app().run, "names": app().addresses().iter().filter(|a| a.contains(".local")).collect::<Vec<_>>()}).to_string().as_bytes(), &(q.readable() + "Cache-Control: no-store\r\n"), false),
+        "/id" => reply(s, 200, "application/json", json!({"app": NAME, "id": app().run, "names": app().addresses().iter().filter(|a| a.contains(".local")).collect::<Vec<_>>(), "door": app().remote.door()}).to_string().as_bytes(), &(q.readable() + "Cache-Control: no-store\r\n"), false),
         "/favicon.ico" | "/icon-48.png" => reply(s, 200, "image/png", pages::ICON_48, DAY, false),
         "/icon-512.png" => reply(s, 200, "image/png", pages::TILE_512, DAY, false),
         p if p.starts_with("/apple-touch-icon") => reply(s, 200, "image/png", pages::TILE_180, DAY, false),

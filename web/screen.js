@@ -197,7 +197,7 @@ $('xout').addEventListener('click', () => { buzz(); go(from === 'scr' ? 'pad' : 
 release($('xkb'), () => typing() ? closeType() : openType());
 $('xmode').addEventListener('click', () => { buzz(); S.touch = !S.touch; save(); showMode(); hint(S.touch ? (info.touch ? 'hTouch' : 'noTouch') : 'hPad', 3200); });
 $('xset').addEventListener('click', () => { buzz(); settings(); });
-$('xmore').addEventListener('click', () => { buzz(); if (on.moreSheet) on.moreSheet(); });
+$('xmore').addEventListener('click', () => { buzz(); openMenu(); });
 press($('xesc'), () => { buzz(); key('esc'); }); $('xesc').removeAttribute('data-k');
 press($('xplay'), () => { buzz(); act('Pplay'); on.toggled(); });
 setInterval(() => {

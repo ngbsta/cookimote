@@ -160,7 +160,7 @@ class Net:
         r.set(nets=[[ip, 'aabbccddee01' if ip.startswith('192.168.1.') else 'aabbccddee02']], card='aabbccddee99'); return r
     def browser(s, pw, kind='chromium', at='ck-phone'):
         t = getattr(pw, kind); w = os.path.join(tempfile.mkdtemp(), 'browser'); open(w, 'w').write(f'#!/bin/sh\nexec ip netns exec {at} "{t.executable_path}" "$@"\n'); os.chmod(w, 0o755)
-        return t.launch(executable_path=w, args=['--no-proxy-server', '--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests'] if kind == 'chromium' else [])      # the little page stands on this machine here, which a page may not ask for
+        return t.launch(executable_path=w, args=['--no-proxy-server', '--autoplay-policy=no-user-gesture-required', '--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests'] if kind == 'chromium' else [])      # the little page stands on this machine here, which a page may not ask for
 def wire(a, da, b, db, ms, rate, loss):
     """A cable between two networks that takes its time, as a mobile connection does. It ends with the networks."""
     import collections, fcntl, random, select, struct

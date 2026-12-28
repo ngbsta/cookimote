@@ -2,7 +2,7 @@
 screen, one mouse and one keyboard for both, it writes down what the mouse and the keyboard would do instead of doing it: %TEMP%\\two-input.txt. What layout its keyboard has stands in two-keyboard.txt."""
 import os, re, shutil, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); to = os.path.abspath(sys.argv[1])
-for d in ('src', 'web', 'assets'): shutil.copytree(os.path.join(ROOT, d), os.path.join(to, d))
+for d in ('src', 'web', 'assets', 'remotes'): shutil.copytree(os.path.join(ROOT, d), os.path.join(to, d))
 for f in os.listdir(ROOT):
     if f.endswith(('.toml', '.lock', '.rs', '.json', '.txt')): shutil.copy(os.path.join(ROOT, f), to)
 def change(path, *l):
@@ -13,6 +13,7 @@ change('src/app.rs', ('NAME: &str = "Cookimote"', 'NAME: &str = "Cookimote Two"'
 change('src/before.rs', ('"Cookie Remote"', '"Cookie Remote Two"'), ('w!("CookieRemote', 'w!("TwoRemote'), ('w!("Local\\\\CookieRemote', 'w!("Local\\\\TwoRemote'))
 change('src/win/ui.rs', ('w!("Local\\\\Cookimote', 'w!("Local\\\\Twomote'))
 for f in sorted(os.listdir(os.path.join(to, 'src/win'))):
+    if f == 'clip.rs': continue      # what one of them puts on the clipboard the other one knows as well, as on two PCs
     if f.endswith('.rs') and 'w!("Cookimote' in open(os.path.join(to, 'src/win', f), encoding='utf-8').read(): change('src/win/' + f, ('w!("Cookimote', 'w!("Twomote'))
 p = os.path.join(to, 'src/win/input.rs'); s = open(p, encoding='utf-8').read()
 def body(name, new):

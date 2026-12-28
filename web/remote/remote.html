@@ -12,6 +12,8 @@
       <div class="pop" id="menu" hidden>
         <p id="l-q" data-t="quality"></p>
         <div class="seg" id="quality" role="radiogroup" aria-labelledby="l-q"></div>
+        <div class="r"><span data-t="sound"></span><button class="sw" id="hear" role="switch" data-a="sound"></button></div>
+        <p id="mute" data-t="mute" hidden></p>
         <button class="btn" id="alttab" data-t="altTab"></button>
         <button class="btn" id="winkey" data-t="winKey"></button>
       </div>
@@ -23,11 +25,12 @@
   <main id="stage">
     <div id="plane"></div>
     <img id="cur" alt="" hidden>
-    <div id="word" role="status" hidden><i id="wordi"></i><b id="wordt"></b><p id="wordb"></p><button class="btn main" id="worda"></button></div>
-    <p id="note" role="status" hidden></p>
+    <div id="word" role="status" hidden><i id="wordi"></i><b id="wordt"></b><p id="wordb"></p><div id="acts"><button class="btn" id="wordn" data-t="cancel" hidden></button><button class="btn main" id="worda"></button></div></div>
+    <div id="note" role="status" hidden><span id="notet"></span><button class="btn" id="notea" hidden></button></div>
     <textarea id="field" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" tabindex="-1" aria-hidden="true"></textarea>
   </main>
   <p id="tip" data-t="tip" hidden></p>
+  <div id="dropz" hidden><div><i data-i="pcin 46"></i><b data-t="drop"></b></div></div>
 </div>
 <script>/*JS*/</script>
 </body>

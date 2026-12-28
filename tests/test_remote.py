@@ -50,9 +50,9 @@ def way(pw):
     w.end()
 
 def everything(pw):
-    """The tests of the touchpad, of typing, of the player and of the shortcuts, files among them, with a phone that is not at home."""
-    import test_pad, test_typing, test_player, test_shortcuts
-    for t in (test_pad, test_typing, test_player, test_shortcuts):
+    """The tests of the touchpad, of typing, of the player and of the menu, files among them, with a phone that is not at home."""
+    import test_pad, test_typing, test_player, test_menu
+    for t in (test_pad, test_typing, test_player, test_menu):
         w = Place(pw); p, _ = w.let(standalone=True); p.ev("store.set('hints', 9)"); p.wait(500); c('from afar: a new phone is asked for its name', p.ev("app.classList.contains('sheet')")); p.ev('closeSheet()'); p.wait(600); print('   ', t.__name__, flush=True)
         try: t.run(p, w.pc, lambda n, ok, i='': c('from afar: ' + n, ok, i))
         except Exception as e: c('from afar: ' + t.__name__, False, repr(e)[:600])
@@ -86,13 +86,13 @@ def files(pw):
     p.ev("window.N = 0; const f0 = on.frame; on.frame = b => { N++; f0(b); }; go('scr')"); s.set(anim=2); p.until('N > 5', 15000); p.wait(3000); rate = lambda sec: (n := p.ev('N'), p.wait(sec * 1000), (p.ev('N') - n) / sec)[2]; f = make('beside.bin', 12_000_000); send(f); p.tap('#noteg'); p.wait(700); beside = rate(3); r = times(6); p.until('GIVEN.length === 4', 60000); p.wait(500); alone = rate(3)
     c('the live screen goes on beside it, as it does without', beside > alone * .8 and max(r) < max(base) + 60, (beside, alone, [round(x) for x in r])); print('       pictures a second:', round(beside, 1), 'beside a file,', round(alone, 1), 'without'); p.ev("go('pad')"); s.set(anim=0); p.wait(900)
     # too large for a page, and not at home
-    p.ev('host.keep.most = 1e6; 0'); f = make('sehr gross.bin', 12_000_000); send(f); t = p.ev("$('note').innerText"); c('too large from afar: it says so at once, and does not begin', 'Too big to get from afar' in t and 'Get' not in p.ev("[...noteE.querySelectorAll('.btn')].filter(e => !e.hidden).map(e => e.textContent)"), t); p.tap('#noteg') if 'Done' in t else None; p.wait(500)
-    s.set(anim=0); w.net.go('home'); p.until("live && info.road === 'near'", 40000); c('the phone comes home: now it can be had', p.until("inbox.length && waysIn(inbox[0]) === 'open'", 4000)); p.ev("go('more')"); p.wait(900)
+    p.ev('host.keep.most = 1e6; 0'); f = make('sehr gross.bin', 12_000_000); send(f); t = p.ev("$('note').innerText"); c('too large from afar: it says so at once, and does not begin', 'too large for a remote connection' in t and 'Save' not in p.ev("[...noteE.querySelectorAll('.btn')].filter(e => !e.hidden).map(e => e.textContent)"), t); p.tap('#noteg') if 'Done' in t else None; p.wait(500)
+    s.set(anim=0); w.net.go('home'); p.until("live && info.road === 'near'", 40000); c('the phone comes home: now it can be had', p.until("inbox.length && waysIn(inbox[0]) === 'open'", 4000)); p.ev("openMenu()"); p.wait(900)
     with p.c.expect_page() as q: p.g.locator('#inbox .got1 .btn').click()
     q = q.value; q.wait_for_load_state(); c('  … by the address of the PC at home, in a window of its own', q.url.startswith('http://192.168.1.10:') and 'in' in q.evaluate('document.body.className').split(), q.url[:60])
     with q.expect_download(timeout=20000) as k: q.evaluate("document.getElementById('go').click()")
     c('  … whole as well', hashlib.sha256(open(k.value.path(), 'rb').read()).hexdigest() == hashlib.sha256(open(f, 'rb').read()).hexdigest()); q.close(); c('  … the page behind it is still connected', p.ev('live')); c('  … and the PC says that it has arrived', s.until(lambda y: y['sends'][0]['s'] == 'there', 5), s.state['sends'][0])
-    p.ev("host.keep.most = 2e8; go('pad')"); p.wait(800); f = make('Film.mkv', 100_000_000); send(f); t0 = time.time(); p.tap('#noteg'); p.until("GIVEN.length === 5 || $('noteg').textContent === 'Save'", 90000); print('      100 MB at home in', round(time.time() - t0, 1), 's'); p.tap('#noteg') if p.ev('GIVEN.length') < 5 else None; p.until('GIVEN.length === 5', 5000); c('100 MB at home', whole(f)); c('no page errors', not errors(p), errors(p)[:3]); w.end()
+    p.ev("host.keep.most = 2e8; go('pad')"); p.wait(800); f = make('Film.mkv', 100_000_000); send(f); t0 = time.time(); p.tap('#noteg'); p.wait(60); p.until("GIVEN.length === 5 || $('note').checkVisibility() && !$('noteg').hidden && $('noteg').textContent === 'Save'", 90000); print('      100 MB at home in', round(time.time() - t0, 1), 's'); p.tap('#noteg') if p.ev('GIVEN.length') < 5 else None; p.until('GIVEN.length === 5', 5000); c('100 MB at home', whole(f)); c('no page errors', not errors(p), errors(p)[:3]); w.end()
 
 def breaks(pw):
     """The line breaks, the phone changes its network, is locked, and comes home."""
@@ -114,7 +114,7 @@ def breaks(pw):
     t0 = time.time(); w.net.go('home'); c('home: the same icon, now directly within the house', p.until("info.road === 'near' && live", 20000) and s.until(lambda st: [x['road'] for x in st['phones']] == ['near']), (p.ev('info.road'), s.state['phones'])); print('      after', round(time.time() - t0, 1), 's'); c('  … with a house', p.ev("$('road').innerHTML.includes('house') && $('road').getAttribute('aria-label') === 'At home, encrypted'"))
     c('  … and at home the picture is not economical', p.ev("(store.set('hints', 9), go('scr'), 1)") and p.wait(2500) is None and p.ev("$('vbox').querySelector('canvas').width") >= 1000, p.ev("$('vbox').querySelector('canvas').width")); p.ev("go('pad')")
     # the internet at home is gone
-    w.hub.stop(); p.g.reload(); c('the introduction service is gone: it says so, and leads to the address at home', says(p, "isn't answering", 20000) and p.g.locator('a[href^="http://"]').count() == 1, state(p)); a = p.g.locator('a[href^="http://"]').first.get_attribute('href'); print('      leads to', a); c('  … which is the PC', '192.168.1.10' in a or '.local' in a, a)
+    w.hub.stop(); p.g.reload(); c('the introduction service is gone: it says so, and leads to the address at home', says(p, "is not responding", 20000) and p.g.locator('a[href^="http://"]').count() == 1, state(p)); a = p.g.locator('a[href^="http://"]').first.get_attribute('href'); print('      leads to', a); c('  … which is the PC', '192.168.1.10' in a or '.local' in a, a)
     c('no page errors', not errors(p), errors(p)[:3]); w.end()
 
 def fails(pw):
@@ -122,7 +122,7 @@ def fails(pw):
     w = Place(pw); s = w.pc; p, _ = w.let(standalone=True); p.wait(300); p.ev('closeSheet()'); p.wait(500); home = lambda: p.g.locator('#losto a').count(); again = lambda: p.g.locator('#losto [data-do=again]').count()
     w.net.go('none'); p.until('!live', 9000); c('the phone has no internet', says(p, 'This phone has no internet', 25000), state(p)); c('  … with the address at home and another try', home() == 1 and again() == 1); w.net.go('wifi'); p.until('live', 30000); c('  … and it is back by itself', True)
     s.p.send_signal(19); p.until('!live', 12000); c('the PC sleeps', says(p, p.ev('info.pc') + ' is offline', 40000), state(p)); s.p.send_signal(18); p.wait(300); p.g.locator('#losto [data-do=again]').click(); c('  … awake again, one tap', on(p, 30000), state(p))
-    w.hub.stop(); p.ev('lost()'); c('the introduction service does not answer', says(p, "isn't answering", 25000), state(p)); w.hub.start(); p.wait(500); p.g.locator('#losto [data-do=again]').click(); c('  … and back', s.until(lambda st: st['remote']['up'], 40) and on(p, 30000), (s.state['remote'], state(p)))
+    w.hub.stop(); p.ev('lost()'); c('the introduction service does not answer', says(p, "is not responding", 25000), state(p)); w.hub.start(); p.wait(500); p.g.locator('#losto [data-do=again]').click(); c('  … and back', s.until(lambda st: st['remote']['up'], 40) and on(p, 30000), (s.state['remote'], state(p)))
     # what is there, but not through this page
     for v, t in (('lock', 'locked'), ('ask', 'permission')): s.set(shut=v); p.tap((187, 330)); p.wait(500); c(f'the PC shows {"its lock screen" if v == "lock" else "the question for an administrator"}: it says that nobody gets past it from here', t in p.ev("document.body.innerText").lower() and p.ev("app.classList.contains('sheet')") or t in p.ev("$('toast').textContent").lower(), p.ev("$('toast').textContent + ' | ' + $('sheetb').textContent")[:300]); s.set(shut=''); p.tap((187, 330)); p.wait(300); p.ev('closeSheet()'); p.wait(500)
     # the power sheet
@@ -130,7 +130,7 @@ def fails(pw):
     c('no page errors', not errors(p), errors(p)[:3]); w.end()
     # networks that do not let two through
     for strict in (('phone',), ('pc', 'phone')):
-        w = Place(pw, strict=strict); p = w.phone(invitation(w.pc), standalone=True); letin(w.pc, p); t0 = time.time(); c(f'no direct way ({" and ".join(strict)}): it says so, with what to do beside the PC and elsewhere', says(p, 'no direct connection', 25000) and says(p, "next to the PC", 100) and says(p, 'hotspot', 100), state(p)); print('      after', round(time.time() - t0, 1), 's'); c('  … and the PC writes down why', w.pc.until(lambda st: any(e['id'] in ('far-none', 'far-strict') for e in st['log']), 12), w.pc.state['log'][:3]); print('     ', [(e['id'], e['a']) for e in w.pc.state['log'] if e['id'] in ('far-none', 'far-strict')]); w.end()
+        w = Place(pw, strict=strict); p = w.phone(invitation(w.pc), standalone=True); letin(w.pc, p); t0 = time.time(); c(f'no direct way ({" and ".join(strict)}): it says so, with what to do beside the PC and elsewhere', says(p, 'no direct connection', 25000) and says(p, "next to the computer", 100) and says(p, 'hotspot', 100), state(p)); print('      after', round(time.time() - t0, 1), 's'); c('  … and the PC writes down why', w.pc.until(lambda st: any(e['id'] in ('far-none', 'far-strict') for e in st['log']), 12), w.pc.state['log'][:3]); print('     ', [(e['id'], e['a']) for e in w.pc.state['log'] if e['id'] in ('far-none', 'far-strict')]); w.end()
 
 def taken(pw):
     """Taken off the list: at the PC, from another phone, while its icon was still on its way; and a version that is no longer safe."""
@@ -151,7 +151,7 @@ def taken(pw):
     j = json.load(open(s.home + '/settings.json'))['remote']; c('  … and would still be there after a way back to 3.1', j['on'] is True and j['off'] == [] and j['used'] > time.time() * 1000 - 9e5, {k: j[k] for k in ('on', 'off', 'used')})
     s = w.pc = old(off=['phone', 'iPhone']); c('it was switched off from a phone, as another one was lost: whoever had come from afar has to pair again', says(q, 'Pairing removed', 60000) and not far(s), state(q)); c('  … at home everybody stays', len(ids()) > 0, s.state['devices']); q.close()
     # a version that is not safe any more
-    w.net.go('home'); time.sleep(1); q = w.phone(invitation(s), standalone=True); assert on(q), state(q); w.hub.stop(); w.hub.args[-2] = '9.9.9'; w.hub.start(); c('a version that is no longer safe: nobody gets in from outside, and the window says so', s.until(lambda st: st['remote']['old'] and not st['remote']['up'], 60), s.state['remote']); c('  … who was there is out, and is led to the address at home', says(q, 'no longer safe', 9000) and q.g.locator('#losto a[href^="http://"]').count() == 1, state(q)); c('  … the code in the window is the one for home', s.state['local'] and s.get('/test/code')['u'].startswith('http://192.168.1.10'), s.get('/test/code')); q.g.locator('#losto a').first.click(); q.wait(1500); c('  … where everything goes on', on(q, 9000) and q.ev('way.home'), state(q)); c('no page errors', not errors(q), errors(q)[:3]); w.end()
+    w.net.go('home'); time.sleep(1); q = w.phone(invitation(s), standalone=True); assert on(q), state(q); w.hub.stop(); w.hub.args[-2] = '9.9.9'; w.hub.start(); c('a version that is no longer safe: nobody gets in from outside, and the window says so', s.until(lambda st: st['remote']['old'] and not st['remote']['up'], 60), s.state['remote']); c('  … who was there is out, and is led to the address at home', says(q, 'no longer secure', 9000) and q.g.locator('#losto a[href^="http://"]').count() == 1, state(q)); c('  … the code in the window is the one for home', s.state['local'] and s.get('/test/code')['u'].startswith('http://192.168.1.10'), s.get('/test/code')); q.g.locator('#losto a').first.click(); q.wait(1500); c('  … where everything goes on', on(q, 9000) and q.ev('way.home'), state(q)); c('no page errors', not errors(q), errors(q)[:3]); w.end()
 
 def house(pw):
     """Who gets in without a question: only a phone that is in this house, on a network that is trusted. And nobody can pretend that."""

@@ -57,6 +57,75 @@ pub struct Window {
     pub front: bool,
 }
 
+/// A window and its program, for whoever wants to know where buttons can go. The one used last comes first.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Open {
+    pub id: u64,
+    /// The name of its file, in small letters and without ".exe", or the identity of a program from the Store.
+    pub exe: String,
+    pub class: String,
+    pub title: String,
+    /// What the program calls itself.
+    pub name: String,
+    pub front: bool,
+    /// It takes the whole screen, without a frame.
+    pub full: bool,
+}
+
+/// A program that is running, with its windows.
+#[derive(Clone, Debug, Default)]
+pub struct Task {
+    /// Its file, or the identity of a program from the Store. The phone never says it, only the number of a window.
+    pub id: String,
+    pub name: String,
+    /// What it takes of the processor, of a hundred, and of the memory, in bytes, with everything it has started.
+    pub cpu: u8,
+    pub memory: u64,
+    /// It does not answer any more.
+    pub stuck: bool,
+    /// It belongs to the person at the PC and not to Windows, and it is not this program.
+    pub own: bool,
+    pub windows: Vec<Window>,
+}
+#[derive(Clone, Debug, Default)]
+pub struct Load {
+    pub cpu: u8,
+    pub memory: u8,
+    pub tasks: Vec<Task>,
+}
+
+/// What can be done with the monitors of this PC.
+#[derive(Clone, Debug, Default)]
+pub struct Screens {
+    /// How much light those give where that can be changed, of a hundred.
+    pub light: Vec<u8>,
+    /// There is more than one, so somebody can choose which of them show something.
+    pub several: bool,
+    /// Which of them do: "only", "same", "more" or "second". Nothing if it is none of these.
+    pub way: &'static str,
+    /// Switching them off does not send the whole PC to sleep.
+    pub dark: bool,
+}
+
+/// The slide that is being shown.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Slide {
+    pub n: u32,
+    pub of: u32,
+    pub title: String,
+    pub note: String,
+}
+
+/// A gamepad as it is right now. A bit for each button, in the order of gamepad::BUTTONS. The sticks go from -1 to 1, right and down.
+#[derive(Clone, Copy, Default, PartialEq, Debug)]
+pub struct PadState {
+    pub buttons: u16,
+    pub lx: f64,
+    pub ly: f64,
+    pub rx: f64,
+    pub ry: f64,
+}
+
 /// Where something that a phone does ends up.
 #[derive(Clone, Copy, Debug)]
 #[cfg_attr(not(windows), allow(dead_code))]

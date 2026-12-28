@@ -32,6 +32,7 @@ pub fn vk(name: &str) -> Option<u16> {
         "alt" => 0x12,
         "shift" => 0x10,
         "plus" => 0x6b,
+        "numlock" => 0x90,
         "minus" => 0x6d,
         "mute" => 0xad,
         "voldn" => 0xae,

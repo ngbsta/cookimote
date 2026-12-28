@@ -17,6 +17,7 @@ use crate::util::{base64url, unix_ms, Lock};
 use serde_json::{json, Value};
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::{IpAddr, Shutdown, SocketAddr, TcpStream};
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -30,6 +31,8 @@ const LINES: (usize, usize) = (8, 4);
 const KIND: &str = "cookimote";
 /// Somebody at the PC may be asked. A line does not wait for longer than that.
 const PATIENCE: Duration = Duration::from_secs(340);
+/// Until its first letter has got an answer. Whoever has nothing to say must not keep a line from others.
+const FIRST: Duration = Duration::from_secs(20);
 /// Whoever is there answers a first letter within this time. After that it goes the other way as well.
 const HOME: Duration = Duration::from_millis(900);
 
@@ -39,16 +42,37 @@ struct Knock {
     from: String,
     ip: IpAddr,
     s: TcpStream,
+    /// It has got an answer: so a letter of it could be opened.
+    known: Arc<AtomicBool>,
+}
+/// A line that ends at a certain moment, however slowly something still comes.
+struct Until {
+    s: TcpStream,
+    from: Instant,
+    known: Arc<AtomicBool>,
+}
+impl Read for Until {
+    fn read(&mut self, b: &mut [u8]) -> io::Result<usize> {
+        loop {
+            let all = if self.known.load(Relaxed) { PATIENCE } else { FIRST };
+            let left = all.checked_sub(self.from.elapsed()).filter(|l| !l.is_zero()).ok_or(io::ErrorKind::TimedOut)?;
+            self.s.set_read_timeout(Some(left))?;
+            match self.s.read(b) {
+                Err(e) if matches!(e.kind(), io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock) => {}
+                r => return r,
+            }
+        }
+    }
 }
 /// The lines from this house that are open right now.
 #[derive(Default)]
 pub struct Lines(Mutex<Vec<Knock>>);
 impl Lines {
-    fn add(&self, ip: IpAddr, s: TcpStream) -> Option<String> {
+    fn add(&self, ip: IpAddr, s: TcpStream, known: Arc<AtomicBool>) -> Option<String> {
         let mut l = self.0.get();
         let room = l.len() < LINES.0 && l.iter().filter(|x| x.ip == ip).count() < LINES.1;
         let from = format!("home-{}", app().id());
-        room.then(|| l.push(Knock { from: from.clone(), ip, s })).map(|_| from)
+        room.then(|| l.push(Knock { from: from.clone(), ip, s, known })).map(|_| from)
     }
     fn drop(&self, from: &str) {
         self.0.get().retain(|l| l.from != from);
@@ -57,6 +81,7 @@ impl Lines {
     pub fn answer(&self, to: &str, m: &str) -> bool {
         let l = self.0.get();
         let Some(l) = l.iter().find(|l| l.from == to) else { return false };
+        l.known.store(true, Relaxed);
         let _ = (&l.s).write_all(format!("{m}\n").as_bytes());
         true
     }
@@ -72,7 +97,8 @@ pub fn take_in(mut s: TcpStream, rest: Vec<u8>, q: &Request) -> io::Result<()> {
     let (hub, slot) = (to.next().unwrap_or_default(), to.next().unwrap_or_default().to_string());
     // Whoever is not meant, or stands in a strange network, does not learn that there is such a door.
     let open = r.is_on() && r.hub_name().is_some_and(|h| h == hub) && app().nets.verdict(s.local_addr()?.ip()) == Verdict::Yes;
-    let Some(from) = open.then(|| r.lines.add(q.ip, s.try_clone().ok()?)).flatten() else {
+    let known = Arc::new(AtomicBool::new(false));
+    let Some(from) = open.then(|| r.lines.add(q.ip, s.try_clone().ok()?, known.clone())).flatten() else {
         return local::reply(&mut s, 404, "text/plain", b"", "", true);
     };
     struct Leave(String);
@@ -83,8 +109,7 @@ pub fn take_in(mut s: TcpStream, rest: Vec<u8>, q: &Request) -> io::Result<()> {
     }
     let _leave = Leave(from.clone());
     write!(s, "HTTP/1.1 101 Switching Protocols\r\nUpgrade: {KIND}\r\nConnection: Upgrade\r\n\r\n")?;
-    s.set_read_timeout(Some(PATIENCE))?;
-    let mut lines = BufReader::new(rest.chain(s));
+    let mut lines = BufReader::new(rest.chain(Until { s, from: Instant::now(), known }));
     for _ in 0..LETTERS {
         let Some(m) = one(&mut lines)? else { return Ok(()) };
         r.letter(&from, &slot, &m);
@@ -103,10 +128,10 @@ fn one(r: &mut impl BufRead) -> io::Result<Option<String>> {
     Ok(t.strip_suffix('\n').map(String::from))
 }
 trait Chained: Sized {
-    fn chain(self, s: TcpStream) -> io::Chain<io::Cursor<Vec<u8>>, TcpStream>;
+    fn chain(self, s: Until) -> io::Chain<io::Cursor<Vec<u8>>, Until>;
 }
 impl Chained for Vec<u8> {
-    fn chain(self, s: TcpStream) -> io::Chain<io::Cursor<Vec<u8>>, TcpStream> {
+    fn chain(self, s: Until) -> io::Chain<io::Cursor<Vec<u8>>, Until> {
         Read::chain(io::Cursor::new(self), s)
     }
 }
@@ -155,6 +180,10 @@ fn home(hub: &str, slot: &str, heard: &mpsc::Sender<Tell>) -> Option<Way> {
     Some(Way::Home(s))
 }
 fn knock(at: SocketAddr, hub: &str, slot: &str) -> io::Result<(BufReader<TcpStream>, TcpStream)> {
+    // They come from the other PC, and nothing of that may turn into a request of its own.
+    if [hub, slot].iter().any(|w| w.is_empty() || !w.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')) {
+        return Err(io::ErrorKind::InvalidInput.into());
+    }
     let mut s = TcpStream::connect_timeout(&at, Duration::from_millis(500))?;
     s.set_nodelay(true)?;
     s.set_read_timeout(Some(Duration::from_millis(700)))?;
@@ -175,8 +204,11 @@ fn knock(at: SocketAddr, hub: &str, slot: &str) -> io::Result<(BufReader<TcpStre
     Ok((r, s))
 }
 fn service(hub: &str, slot: &str, heard: &mpsc::Sender<Tell>) -> Option<Way> {
+    outside(&format!("/1/{hub}/{slot}"), heard)
+}
+fn outside(path: &str, heard: &mpsc::Sender<Tell>) -> Option<Way> {
     let p = places().filter(|_| app().remote.is_on())?;
-    Wire::open(&p.signal, &format!("/1/{hub}/{slot}"), "", heard.clone()).ok().map(Way::Hub)
+    Wire::open(&p.signal, path, "", heard.clone()).ok().map(Way::Hub)
 }
 
 /// A line to another PC, and what is said on it in either direction.
@@ -189,6 +221,16 @@ pub fn open(hub: &str, slot: &str) -> Option<Line> {
     let (tx, rx) = mpsc::channel();
     let way = home(hub, slot, &tx).or_else(|| service(hub, slot, &tx))?;
     Some(Line { way, tx, rx })
+}
+/// To the PC that has this number. Only the introduction service knows which one that is.
+pub fn dial(number: &str) -> Option<Line> {
+    let (tx, rx) = mpsc::channel();
+    let way = crate::access::is_number(number).then(|| outside(&format!("/2/{number}"), &tx)).flatten()?;
+    Some(Line { way, tx, rx })
+}
+/// Whether that PC is in this house and answers. Nobody else is asked for that.
+pub fn is_home(hub: &str, slot: &str) -> bool {
+    home(hub, slot, &mpsc::channel().0).is_some()
 }
 /// The page of one of our windows writes to another PC.
 pub fn relay(s: TcpStream, rest: Vec<u8>, to: (&str, &str), line: Line) -> io::Result<()> {

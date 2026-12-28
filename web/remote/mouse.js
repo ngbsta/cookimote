@@ -4,7 +4,7 @@
 const mouse = (() => {
   const box = $('stage'), BUTTONS = ['l', 'm', 'r', 'x', 'y'];      // as browsers count them; the last two go back and forward
   const down = new Set();
-  let next = null, frame = 0, turned = [0, 0];
+  let next = null, frame = 0, turned = [0, 0], last = '';
 
   function put() {
     cancelAnimationFrame(frame);
@@ -12,7 +12,14 @@ const mouse = (() => {
     if (!next) return;
     const [x, y] = next.map(v => v.toFixed(5));
     next = null;
-    send(`a${x},${y}`);
+    send(last = `a${x},${y}`);
+  }
+  /* It goes on where the mouse is now. If it has to wait, the mouse may be elsewhere by then. */
+  function here(m) {
+    put();
+    keys.before();
+    if (order.waits) order.put(last);
+    order.put(m);
   }
   function go(e) {
     next = stage.at(e.clientX, e.clientY);
@@ -22,14 +29,12 @@ const mouse = (() => {
   function press(b, on) {
     if (on === down.has(b)) return;
     if (on) down.add(b); else down.delete(b);
-    put();
-    keys.before();
-    send(`b${b}${on ? 1 : 0}`);
+    here(`b${b}${on ? 1 : 0}`);
   }
   const free = () => { [...down].forEach(b => press(b, false)); };
 
   box.addEventListener('pointerdown', e => {
-    if (!says.open() || e.target.closest('#word')) return;
+    if (!says.open() || e.target.closest('button')) return;
     keys.focus();
     // Outside of the picture nothing begins. But what has begun in it goes on out there, also beyond the window.
     if (!stage.over(e.clientX, e.clientY)) return;
@@ -60,15 +65,13 @@ const mouse = (() => {
   function wheel() {
     const [y, x] = turned.map(Math.round);
     turned = [turned[0] - y, turned[1] - x];
-    if (y || x) send(`w${y},${x}`);
+    if (y || x) here(`w${y},${x}`);
   }
   box.addEventListener('wheel', e => {
     e.preventDefault();
     if (!says.open() || !stage.over(e.clientX, e.clientY)) return;
     let y = e.wheelDeltaY, x = -e.wheelDeltaX;
     if (e.shiftKey && !y) [y, x] = [-x, 0];
-    put();
-    keys.before();
     turned = [turned[0] + y, turned[1] + x];
     wheel();
   }, { passive: false });

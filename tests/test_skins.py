@@ -21,11 +21,12 @@ def both_ways(pw,c):
         for f in every: f(MARK)
         look=lambda: [f("[SKIN,THEMES.map(k=>k.id).filter(k=>document.documentElement.classList.contains(k))].join()") for f in every]; all_=lambda n: look()==[f'{n},{n}']*3
         c('starts in Milk',all_('milk') and kept(s) in (None,'milk'),look())
-        for n in ('oven','pixel','milk','pixel'): g.click('#worn'); g.click(f'#skins [data-look={n}]'); t=until(lambda:all_(n)); c(f'window chooses {n}: both phones wear it at once',t is not None and t<.7,(t,look()))
+        g.click('#worn')
+        for n in ('oven','pixel','milk','pixel'): g.click(f'#skins [data-look={n}]'); t=until(lambda:all_(n)); c(f'window chooses {n}: both phones wear it at once',t is not None and t<.7,(t,look()))
         c('kept by the PC',kept(s)=='pixel',kept(s))
         A.ev('settings()'); A.wait(450); A.tap('#worn'); A.wait(300)
         for n in ('milk','oven','pixel','oven'): A.tap(f'#sheetb [data-look={n}]'); t=until(lambda:all_(n)); c(f'phone chooses {n}: window and the other phone wear it at once',t is not None and t<.7,(t,look()))
-        c('the list stays open and shows the choice',A.ev("app.classList.contains('sheet')") and A.ev("$('sheetb').querySelector('[aria-checked=true]').dataset.look")=='oven' and g.evaluate("document.querySelector('#skins [aria-checked=true]').dataset.look")=='oven'); A.ev('settings()'); B.ev('settings()'); B.wait(300); names=lambda: [g.inner_text('#worn')]+[f("document.querySelector('#sheetb #worn').textContent") for f in (A.ev,B.ev)]; c('and its name, in the language of each',names()==['Oven','Oven','Fırın'],names()); s.wear('milk'); until(lambda:all_('milk')); c('the name changes along',names()==['Milk','Milk','Süt'],names()); s.wear('oven'); until(lambda:all_('oven')); A.ev('closeSheet()'); B.ev('closeSheet()')
+        c('the list stays open and shows the choice',A.ev("app.classList.contains('sheet')") and A.ev("$('sheetb').querySelector('[aria-checked=true]').dataset.look")=='oven' and g.evaluate("document.querySelector('#skins [aria-checked=true]').dataset.look")=='oven'); A.ev('settings()'); B.ev('settings()'); B.wait(300); names=lambda: [g.evaluate("$('worn').textContent")]+[f("document.querySelector('#sheetb #worn').textContent") for f in (A.ev,B.ev)]; c('and its name, in the language of each',names()==['Oven','Oven','Fırın'],names()); s.wear('milk'); until(lambda:all_('milk')); c('the name changes along',names()==['Milk','Milk','Süt'],names()); s.wear('oven'); until(lambda:all_('oven')); A.ev('closeSheet()'); B.ev('closeSheet()')
         R=random.Random(5); bad=[]
         for i in range(14):      # both sides at the same moment
             x,y=R.sample(SKINS,2); js=f"ask({{t:'skin',v:'{y}'}});dress('{y}')"
@@ -61,13 +62,13 @@ def goes_on(pw,c):
                 p.wait(25); k=p.ev('mirror.drawn')
                 if k!=last: last=k; t=time.time()
                 gaps.append(time.time()-t)
-        s.set(anim=0); c('the live screen keeps running',max(gaps)<.5 and p.ev("S.view==='scr'&&$('smsg').hidden") and not [x for x in s.log() if x=='view'],max(gaps)); p.ev("go('more')"); p.wait(200)
+        s.set(anim=0); c('the live screen keeps running',max(gaps)<.5 and p.ev("S.view==='scr'&&$('smsg').hidden") and not [x for x in s.log() if x=='view'],max(gaps)); p.ev("go('pad');openMenu()"); p.wait(500)
         f=os.urandom(24_000_000)
-        with p.g.expect_file_chooser() as fc: p.g.locator('[data-f=f]').click()
+        with p.g.expect_file_chooser() as fc: p.g.locator('#sheetb [data-pick=file]').click()
         fc.value.set_files([{'name':'film.bin','mimeType':'application/octet-stream','buffer':f}])
         for i in range(9): s.wear(turn[i%3]); p.wait(60)
         p.until("ups.length===1&&ups[0].s==='ok'",20000); c('a file on its way arrives unchanged',hashlib.md5(open(s.home+'/Downloads/Cookimote/film.bin','rb').read()).digest()==hashlib.md5(f).digest())
-        p.ev("go('pad')"); p.wait(900); s.clear(); p.touch('touchStart',[(80,300)]); p.wait(20); n=[]
+        p.ev("closeSheet();go('pad')"); p.wait(900); s.clear(); p.touch('touchStart',[(80,300)]); p.wait(20); n=[]
         for i in range(1,56):
             p.touch("touchMove",[(80+i*4,300+i)]); p.wait(16)
             if i%15==0: s.wear(turn[i//15-1]); n.append(len(s.log('move')))
@@ -88,21 +89,21 @@ def remembers(pw,c):
     for n in ('pixel','oven'):
         s=Server(2772,home=home); c(f'{n} after a restart',s.state.get('skin')==n or until(lambda:s.state.get('skin')==n) is not None,s.state.get('skin'))
         for what,url in (('phone',s.base+'/#k='+s.key),('window',s.base+'/pc?t='+s.info['pc'])):
-            b=pw.chromium.launch(args=['--no-proxy-server','--disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessChecks']); x=b.new_context(viewport=MINI if what=='phone' else dict(width=720,height=585)); x.add_init_script("window.__seen=[];const f=()=>{const e=document.documentElement;if(e)window.__seen.push([e.className,document.body?getComputedStyle(document.body).backgroundColor:'']);if(window.__seen.length<90)requestAnimationFrame(f)};requestAnimationFrame(f)")
+            b=pw.chromium.launch(args=['--no-proxy-server','--disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessChecks']); x=b.new_context(viewport=MINI if what=='phone' else dict(width=900,height=700)); x.add_init_script("window.__seen=[];const f=()=>{const e=document.documentElement;if(e)window.__seen.push([e.className,document.body?getComputedStyle(document.body).backgroundColor:'']);if(window.__seen.length<90)requestAnimationFrame(f)};requestAnimationFrame(f)")
             g=x.new_page(); g.goto(url); g.wait_for_timeout(1700); l=g.evaluate('window.__seen'); milk=[i for i,v in enumerate(l) if n not in v[0].split() or v[1]=='rgb(18, 28, 70)']; c(f'{what} opens in {n}, not one picture in another theme',len(l)>20 and not milk,(len(l),milk[:5],l[:2])); b.close()
         s.wear('oven'); time.sleep(.2); s.p.kill(); s.p.wait()
     shutil.rmtree(home,ignore_errors=True)
 
-BOX="""()=>{const o={};let n={};for(const e of document.querySelectorAll('button,#seek,.vol,#pad,input,textarea,.sl,.sw,#pwring')){const r=e.getBoundingClientRect(),c=getComputedStyle(e);if(!r.width||c.visibility==='hidden'||r.bottom<0||r.top>innerHeight)continue;const k=(e.closest('#more,#sheetb')?'list ':'')+(e.id||e.dataset.k||e.dataset.x||e.dataset.v||e.dataset.do||e.className||e.tagName);n[k]=(n[k]||0)+1;o[k+(n[k]>1?'#'+n[k]:'')]=[r.left,r.top,r.width,r.height].map(v=>Math.round(v*10)/10)}return o}"""
+BOX="""()=>{const o={};let n={};for(const e of document.querySelectorAll('button,#seek,.vol,#pad,input,textarea,.sl,.sw,#pwring')){const r=e.getBoundingClientRect(),c=getComputedStyle(e);if(!r.width||c.visibility==='hidden'||r.bottom<0||r.top>innerHeight)continue;const k=(e.closest('#board,#sheetb')?'list ':'')+(e.id||e.dataset.k||e.dataset.x||e.dataset.v||e.dataset.do||e.className||e.tagName);n[k]=(n[k]||0)+1;o[k+(n[k]>1?'#'+n[k]:'')]=[r.left,r.top,r.width,r.height].map(v=>Math.round(v*10)/10)}return o}"""
 def places(pw,c):
     """Every key of the panel, the tabs, the bars and the fields in the same place and of the same size, but for a theme that brings a layout of its own. Words are wider or narrower in other letters, so the little buttons that are as wide as their word may differ in width."""
-    worded=lambda k: k in ('st','tleft','srcb','outb') or k.startswith(('list ','btn'))
+    worded=lambda k: k in ('st','tleft','srcb','outb','pad','play','scr','tmenu','bto','grab') or k.startswith(('list ','btn'))
     # The smallest phone has too little room for its words. Sideways they decide how wide a tab is, a long title without a cover pushes the bar down, and the favourites stand in two lines in Milk, half below the panel, but in one in narrower letters.
     tight={'SE 1':dict(seek=11,tleft=11,srcb=11,outb=11,**{'btn#3':60}),'SE 1 sideways':dict(pad=11,play=11,scr=11,more=11,**{'btn#3':60})}
     with Server(2773) as s:
         for name,size,safe in [(z[0]+(' sideways' if w else ''),dict(zip(('width','height'),side(z,w))),dict(top=0,left=z[5],bottom=21 if z[4] else 0,right=z[5]) if w else dict(top=z[3],left=0,bottom=z[4],right=0)) for z in SIZES for w in (False,True) if not ONLY or any(o==z[0] for o in ONLY)]:
             s.set(now=None,vol=[45,False,'Samsung TV']); p=Phone(pw,s,size=size,safe=safe,scale=1,lang='de').on(); p.ev("document.startViewTransition=undefined;store.set('hints',9)"); p.ev('Promise.all(THEMES.map(k=>bring(k.id)))'); out={}; bad={}; n=0
-            for where,now,js in (('touchpad',None,"go('pad')"),('nothing playing',0,"go('play')"),('film',FILM,"0"),('song',SONG,"0"),('film without a cover',dict(FILM,art=''),"0"),('song without a cover',dict(SONG,art=''),"0"),('live stream',dict(FILM,dur=0,art=''),"0"),('shortcuts',None,"go('more')"),('screen',None,"go('scr')"),('typing',None,"go('pad');openType()"),('settings',None,"closeType();settings()"),('power',None,"closeSheet();powerSheet()")):
+            for where,now,js in (('touchpad',None,"go('pad')"),('nothing playing',0,"go('play')"),('film',FILM,"0"),('song',SONG,"0"),('film without a cover',dict(FILM,art=''),"0"),('song without a cover',dict(SONG,art=''),"0"),('live stream',dict(FILM,dur=0,art=''),"0"),('menu',None,"openMenu()"),('remote',None,"closeSheet();openBoard('windows')"),('screen',None,"closeBoard();go('scr')"),('typing',None,"go('pad');openType()"),('settings',None,"closeType();settings()"),('power',None,"closeSheet();powerSheet()")):
                 if now is not None: s.set(now=now or None)
                 p.ev(f"void(()=>{{{js}}})()"); p.wait(1300 if where=='screen' else 800); m=None
                 for k in [t for t in SKINS if t not in OWN]:
@@ -114,6 +115,7 @@ def places(pw,c):
                             if not e.startswith('list '): bad[where,k,e]='missing'      # lines of a list may be just out of sight
                             continue
                         d=[round(y-x,1) for x,y in zip(m[e],a[e])]
+                        if (where,e)==('menu','grab'): continue      # the panel is as high as what is in it, and names of remotes take one line or two
                         if worded(e): d=[0,d[1],0,d[3]] if not e.startswith('list ') else [0]*4
                         if max(map(abs,d))>tight.get(name,{}).get(e,.6): bad[where,k,e]=d
                 p.ev("dress('milk')")
@@ -124,7 +126,7 @@ QUIET="(()=>{if(document.getElementById('quiet'))return;const e=document.createE
 def alike(pw,c):
     """A page that changes its theme ends up as one that was opened in it, but for the edge of a slanted card: letters that were not ready yet, sizes that belong to the old theme, anything left behind."""
     rest=lambda now,**k: dict(now,play=False,**k); flags=['--no-proxy-server','--disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessChecks']
-    PLACES=(('touchpad',None,"go('pad')"),('nothing playing',0,"go('play')"),('film',rest(FILM),"go('play')"),('song',rest(SONG),"go('play')"),('film without a cover',dict(rest(FILM),art=''),"go('play')"),('live stream',dict(rest(FILM),dur=0,art=''),"go('play')"),('shortcuts',None,"go('more')"),('settings',None,"go('pad');settings()"),('power',None,"go('pad');powerSheet()"),('typing',None,"go('pad');openType()"))
+    PLACES=(('touchpad',None,"go('pad')"),('nothing playing',0,"go('play')"),('film',rest(FILM),"go('play')"),('song',rest(SONG),"go('play')"),('film without a cover',dict(rest(FILM),art=''),"go('play')"),('live stream',dict(rest(FILM),dur=0,art=''),"go('play')"),('menu',None,"go('pad');openMenu()"),('remote',None,"openBoard('windows')"),('settings',None,"go('pad');settings()"),('power',None,"go('pad');powerSheet()"),('typing',None,"go('pad');openType()"))
     def shot(p):
         p.ev(QUIET); im=np.asarray(Image.open(io.BytesIO(p.g.screenshot())).convert('RGB'),int).copy(); r=p.ev("(()=>{const r=$('vol').getBoundingClientRect();return [r.left,r.top,r.right,r.bottom].map(Math.round)})()"); im[max(0,r[1]):r[3],max(0,r[0]):r[2]]=0; return im      # flames never burn twice in the same way
     with Server(2774) as s:
@@ -150,7 +152,7 @@ def alike(pw,c):
                 [p.c.close() for p in l.values()]
             c(f'{how}: a page that changed its theme looks as if it had been opened in it, {len(PLACES)} times {len(SKINS)*(len(SKINS)-1)}',not bad,bad)
         def pic(g):
-            g.evaluate("$('log').textContent='';document.querySelector('#qr path').style.opacity=0;$('dig6').style.opacity=0")      # both codes are others every three minutes
+            g.evaluate("$('log').textContent='';document.querySelectorAll('.qrc path').forEach(e=>e.style.opacity=0);$('ways').style.opacity=0")      # both codes are others every three minutes
             return np.asarray(Image.open(io.BytesIO(g.screenshot())).convert('RGB'),int)
         s.set(now=None); bad=[]; want={}; still=lambda: (lambda g:(g.emulate_media(reduced_motion='reduce'),g)[1])(window(b,s))
         for state in ('waiting','connected'):
@@ -173,7 +175,7 @@ def turns(pw,c):
         def opened(z,js): p=Phone(pw,s,size=z[0],safe=z[1],scale=1,lang='de',browser=b); p.g.emulate_media(reduced_motion='reduce'); p.ev("Date.now=()=>1767225620000"); p.on(); p.ev("store.set('hints',9)"); p.ev(f"void(()=>{{{js}}})()"); return p
         for n in ('oven','pixel'):
             s.wear(n); bad=[]
-            for name,now,js in (('touchpad',None,"go('pad')"),('film',dict(FILM,play=False),"go('play')"),('song',dict(SONG,play=False),"go('play')"),('nothing playing',0,"go('play')"),('shortcuts',None,"go('more')"),('power',None,"go('pad');powerSheet()")):
+            for name,now,js in (('touchpad',None,"go('pad')"),('film',dict(FILM,play=False),"go('play')"),('song',dict(SONG,play=False),"go('play')"),('nothing playing',0,"go('play')"),('menu',None,"go('pad');openMenu()"),('remote',None,"openBoard('windows')"),('power',None,"go('pad');powerSheet()")):
                 s.set(now=now or None)
                 for a,z in ((up,side_),(side_,up)):
                     p=opened(a,js); q=opened(z,js); p.wait(900); p.cdp.send('Emulation.setSafeAreaInsetsOverride',{'insets':z[1]}); p.g.set_viewport_size(z[0]); p.ev("dispatchEvent(new Event('resize'));0"); p.wait(1500); d=int((np.abs(shot(p)-shot(q)).max(axis=2)>30).sum()); p.c.close(); q.c.close()
@@ -199,14 +201,14 @@ def code(pw,c):
     with Server(2774) as s:
         for n in SKINS:
             s.wear(n)
-            for h,z in ((585,1),(585,1.5),(585,2),(460,2)):
+            for h,z in ((700,1),(700,1.5),(700,2),(460,2)):
                 g=window(b,s,h,scale=z); g.wait_for_timeout(500); im=Image.open(io.BytesIO(g.screenshot())); read=lambda v:s.info['link'] in [d().detectAndDecode(v)[0] for d in (cv2.QRCodeDetector,cv2.QRCodeDetectorAruco)]; plain=read(np.asarray(im.convert('RGB'))[...,::-1].copy()); big=im if z>=2 else im.resize((1440,round(1440*im.height/im.width)),Image.LANCZOS); seen=[read(camera(big,k)) for k in range(6)]; c(f'{n}, {h} high at {z:g}x: the code is read, also by a camera',plain and all(seen),(plain,seen)); g.close()
     b.close()
 
 COUNT="window.__n=0;for(const k of ['clearRect','putImageData','drawImage','fillRect']){const f=CanvasRenderingContext2D.prototype[k];CanvasRenderingContext2D.prototype[k]=function(...a){window.__n++;return f.apply(this,a)}};0"
 HID="Object.defineProperty(document,'hidden',{get:()=>%s,configurable:true});document.dispatchEvent(new Event('visibilitychange'))"
 # how much of the page still looks like the old theme after each picture that is painted
-RIPPLE="""(js)=>new Promise(done=>{const e=[...document.querySelectorAll('body *')].filter(x=>x.checkVisibility()&&!x.closest('svg,canvas')),snap=()=>e.map(x=>{const c=getComputedStyle(x);return c.color+c.fontSize+c.backgroundColor+c.fontFamily}),was=SKIN,l=[],t=performance.now();const f=()=>{if(SKIN!==was)l.push(snap());if(performance.now()-t<900)requestAnimationFrame(f);else done(l.slice(0,-1).map(s=>s.filter((v,i)=>v!==l[l.length-1][i]).length))};
+RIPPLE="""(js)=>new Promise(done=>{const e=[...document.querySelectorAll('body *')].filter(x=>x.checkVisibility()&&!x.closest('svg,canvas')),snap=()=>e.map(x=>{const c=getComputedStyle(x);return c.color+c.fontSize+c.backgroundColor+c.fontFamily}),was=SKIN,l=[],t=performance.now();const f=()=>{if(SKIN!==was)l.push(snap());if(performance.now()-t<900)requestAnimationFrame(f);else done(l.slice(0,-1).map(s=>s.filter((v,i)=>l[l.length-1][i]&&v!==l[l.length-1][i]).length))};
 if(js)dress(js);else document.querySelector('#skins [aria-checked=false]').click();f()})"""
 def rests(pw,c):
     """Nobody looks: nothing is drawn. And with "Reduce Motion" the picture stands still."""
@@ -216,13 +218,13 @@ def rests(pw,c):
             a=drawn(1000); c(f'{n}: draws while it is looked at',a>20,a); p.ev(HID%'true'); p.wait(300); a=drawn(1500); c(f'{n}: draws nothing while the phone sleeps',a==0,a); p.ev(HID%'false'); p.g.wait_for_selector('#app.on'); p.wait(600); a=drawn(1000); c(f'{n}: goes on afterwards',a>20,a)
             p.ev("go('scr')"); p.wait(1500); a=p.ev("(()=>{const o=document.getAnimations().filter(a=>a.playState==='running'&&/^ov/.test(a.animationName)&&a.effect.getComputedTiming().iterations===Infinity&&a.effect.target.checkVisibility()).length;return o})()"); q=drawn(1500); c(f'{n}: the scene rests behind the live screen',q<80 and a==0,(q,a))      # pictures of the screen itself are drawn too
             p.close(); s.set(now=dict(FILM,play=False)); p=Phone(pw,s); p.g.emulate_media(reduced_motion='reduce'); p.on(); same=[]
-            for v in ('play','pad','more'):
+            for v in ('play','pad','board'):
                 p.ev(f"go('{v}')"); p.wait(1800); shot=lambda: np.asarray(Image.open(io.BytesIO(p.g.screenshot())).convert('RGB'),int); moved=[]
                 for _ in range(3):      # what moves, moves every time; a slow machine may still have been busy with the page before
                     x=shot(); p.wait(2600); d=np.abs(x-shot()).max(axis=2); d[150:330,300:]=0; moved.append(int((d>24).sum()))      # the time of the connection may change
                     if not moved[-1]: break
                 same.append(min(moved))
-            c(f'{n}: stands still with "Reduce Motion"',max(same)==0,same); p.ev("go('play')"); p.wait(1500); see=lambda: np.asarray(Image.open(io.BytesIO(p.g.screenshot())).convert('RGB'),int)[330:690]; x=see(); p.ev(f"scrub={FILM['dur']}*.95;drawTime()"); p.wait(400); y=see(); p.ev("scrub=null;drawTime()"); p.wait(500); z=see(); far=lambda a,b:int((np.abs(a-b).max(axis=2)>40).sum()); c(f'{n}: and shows at once where the finger on the bar is',far(x,y)>9000 and far(x,z)<900,(far(x,y),far(x,z))); p.ev("go('more')"); t=time.time(); s.wear('milk'); c(f'{n}: and the theme changes without a film',until(lambda:p.ev("SKIN==='milk'&&!document.documentElement.getAnimations({subtree:true}).some(a=>/skin/.test(a.animationName))")) is not None); r=[max(p.ev(RIPPLE,k)) for k in (n,'milk')]; c(f'{n}: and all of the page in one go',max(r)==0,r); p.close()
+            c(f'{n}: stands still with "Reduce Motion"',max(same)==0,same); p.ev("go('play')"); p.wait(1500); see=lambda: np.asarray(Image.open(io.BytesIO(p.g.screenshot())).convert('RGB'),int)[330:690]; x=see(); p.ev(f"scrub={FILM['dur']}*.95;drawTime()"); p.wait(400); y=see(); p.ev("scrub=null;drawTime()"); p.wait(500); z=see(); far=lambda a,b:int((np.abs(a-b).max(axis=2)>40).sum()); c(f'{n}: and shows at once where the finger on the bar is',far(x,y)>9000 and far(x,z)<900,(far(x,y),far(x,z))); p.ev("openMenu()"); t=time.time(); s.wear('milk'); c(f'{n}: and the theme changes without a film',until(lambda:p.ev("SKIN==='milk'&&!document.documentElement.getAnimations({subtree:true}).some(a=>/skin/.test(a.animationName))")) is not None); r=[max(p.ev(RIPPLE,k)) for k in (n,'milk')]; c(f'{n}: and all of the page in one go',max(r)==0,r); p.close()
         s.wear('milk'); b=pw.chromium.launch(args=['--no-proxy-server']); g=window(b,s); g.emulate_media(reduced_motion='reduce'); r=[max(g.evaluate(RIPPLE,None)) for _ in range(3)]; c('the window too',max(r)==0,r); b.close()
 def room(pw,c):
     """When the page moves, the picture moves with it: typing with a keyboard that is not on the screen, a cover that goes and comes back."""
@@ -254,19 +256,19 @@ def weak(pw,c):
 def grid(pw,c):
     """Pixel on displays with odd densities, as most Android phones have: every line is as many whole dots thick as the next one, and nothing is blended."""
     UA='Mozilla/5.0 (Linux; Android 15; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36'
-    WHERE="(()=>{const l=[];for(const e of document.querySelectorAll('#clicks button,#keys .k,#opts .k,#thumb .t,#vol,#chips button,.fav,#sheet .btn')){const r=e.getBoundingClientRect();if(r.width&&r.height&&r.top>0&&r.bottom<=innerHeight+1&&!e.disabled&&(e.id==='seek'||e.contains(document.elementFromPoint(r.left+9,r.top+9))))l.push([e.id||e.textContent||e.className,r.left,r.top,r.right,r.bottom])}return l})()"
+    WHERE="(()=>{const l=[];for(const e of document.querySelectorAll('#clicks button,#keys .k,#opts .k,#thumb .t,#vol,#chips button,#board .b-key,#sheet .tile,#sheet .btn')){const r=e.getBoundingClientRect();if(r.width&&r.height&&r.top>0&&r.bottom<=innerHeight+1&&!e.disabled&&(e.id==='seek'||e.contains(document.elementFromPoint(r.left+9,r.top+9))))l.push([e.id||e.textContent||e.className,r.left,r.top,r.right,r.bottom])}return l})()"
     MARKS="[...document.querySelectorAll('#deck .i')].filter(e=>e.checkVisibility()&&!e.closest(':disabled')&&!e.closest('button,.vol').querySelector('small')).map(e=>{const r=e.getBoundingClientRect();return [e.innerHTML.slice(9,20),r.left,r.top,r.right,r.bottom]}).filter(r=>r[3]>r[1]&&r[1]>0&&r[2]>0)"
     with Server(2791) as s:
         s.wear('pixel'); s.set(now=dict(FILM,art=''),vol=[45,False,'TV'])
         for d,w,h in ((1.5,800,1280),(2.25,480,1067),(2.625,412,915),(2.75,393,873),(2.8125,384,832),(3.5,412,892)):      # emulated ones will not do: there the browser rounds to points
             b=pw.chromium.launch(args=['--no-proxy-server',f'--force-device-scale-factor={d}',f'--window-size={w},{h}','--hide-scrollbars','--disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessChecks']); g=b.new_context(no_viewport=True,user_agent=UA,locale='en-GB',has_touch=True).new_page(); g.add_init_script("localStorage.add=1"); g.goto(s.base+'/#k='+s.key); g.wait_for_selector('#app.on'); g.wait_for_timeout(900); bad=[]; n=0
-            for v in ("go('pad')","go('play')","go('more')","powerSheet()"):
+            for v in ("go('pad')","go('play')","openBoard('windows')","go('pad');openMenu()","powerSheet()"):
                 g.evaluate(v); g.wait_for_timeout(700); m=np.asarray(Image.open(io.BytesIO(g.screenshot())).convert('RGB'),int); u=round(g.evaluate("parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--u'))")*d)
                 def runs(l): i=[0]+[k for k in range(1,len(l)) if (np.abs(l[k]-l[k-1])>3).any()]+[len(l)]; return [y-x for x,y in zip(i,i[1:])][1:-1]      # the first and the last one are cut off
                 for name,x0,y0,x1,y1 in g.evaluate(WHERE):
                     x0,y0,x1,y1=(round(q*d) for q in (x0,y0,x1,y1)); X=x0+3*u+1; Y=y0+3*u+1; t=4*u
                     for l in (m[Y,x0-1:x0+t],m[Y,x1-t:x1+1],m[y0-1:y0+t,X],m[y1-t:y1+1,X]): n+=1; r=runs(l); bad+=[(v,name[:12],r)] if any(q%u for q in r) else []
-                for name,x0,y0,x1,y1 in g.evaluate(MARKS) if v!='powerSheet()' else []:
+                for name,x0,y0,x1,y1 in g.evaluate(MARKS) if not v.endswith(('Sheet()','nMenu()')) else []:
                     q=m[round(y0*d):round(y1*d),round(x0*d):round(x1*d)]; n+=1
                     for l in (*q,*q.swapaxes(0,1)):
                         r=runs(l)
@@ -281,7 +283,7 @@ def folders(pw,c):
     put=lambda n,x: open(T+'mint/'+n,'w').write(x); put('theme.json',json.dumps({'name':{'en':'Mint','tr':'Nane'},'place':4,'bar':'#0b3b2e','frame':['#0b3b2e']}))
     put('both.css','html.mint body{background:#0b3b2e}html.mint #sheet,html.mint #deck::before,html.mint #land{background:#0f4a3a}html.mint .t,html.mint .k{background:#176a53 url(pics/leaf.webp) 50% 50%/12px no-repeat}'); put('phone.js',"let e=null;\nreturn{on(){e=document.createElement('img');e.id='leaf';e.src=picture('leaf');$('sky').append(e)},off(){if(e)e.remove();e=null}}")
     Image.new('RGB',(24,24),'#9fe8c9').save(T+'mint/pics/leaf.webp'); quiet="document.startViewTransition=undefined;store.set('hints',9);0"
-    PLACES=("go('pad')","go('play')","go('more')","settings()","looks()","closeSheet();powerSheet()","closeSheet();go('pad');openType()","closeType();go('scr')"); FILMS=[None,FILM]
+    PLACES=("go('pad')","go('play')","openBoard('windows')","go('pad');openMenu()","settings()","looks()","closeSheet();powerSheet()","closeSheet();go('pad');openType()","closeType();go('scr')"); FILMS=[None,FILM]
     def see(p,mask=True): p.ev(QUIET); im=np.asarray(Image.open(io.BytesIO(p.g.screenshot())).convert('RGB'),int).copy(); return im
     with Server(2776,live=False,env={'COOKIMOTE_WEB':web}) as s:
         b=pw.chromium.launch(args=['--no-proxy-server','--disable-features=LocalNetworkAccessChecks,PrivateNetworkAccessChecks']); p=Phone(pw,s,browser=b,scale=1).on(); g=window(b,s); p.ev(quiet); names=lambda f:f("[...document.querySelectorAll('.look')].map(e=>e.textContent).join()")
@@ -306,8 +308,8 @@ def folders(pw,c):
         for i in range(8): os.mkdir(T+f'more-{i}'); open(T+f'more-{i}/theme.json','w').write(json.dumps({'name':{'en':f'Theme with a longer name {i}'},'place':10+i}))
         for size,safe,how in ((MINI,SAFE,'upright'),(dict(width=812,height=375),SAFEL,'sideways')):
             p=Phone(pw,s,browser=b,scale=1,size=size,safe=safe).on(); p.ev(quiet); p.ev('looks()'); p.wait(500); r=p.ev("(()=>{const l=[...document.querySelectorAll('.look')],b=$('sheetb');b.scrollTop=9999;const e=l[l.length-1].getBoundingClientRect();return [l.length,b.scrollHeight>b.clientHeight,e.top>0&&e.bottom<=innerHeight,l.every(x=>x.scrollWidth<=x.clientWidth&&x.offsetHeight===l[0].offsetHeight)]})()"); p.tap('#sheetb [data-look=more-7]'); t=until(lambda:p.ev('SKIN')=='more-7'); c(f'{len(THEMES)+9} themes, {how}: the list slides and the last one can be chosen',r==[len(THEMES)+9,True,True,True] and t is not None,(r,p.ev('SKIN'))); s.wear('milk'); p.c.close()
-        for h in (585,460):
-            g=window(b,s,h); g.click('#t-set'); g.click('#worn'); g.wait_for_timeout(200); r=g.evaluate("(()=>{const l=[...document.querySelectorAll('#skins .look')],b=$('skins'),q=b.getBoundingClientRect();b.scrollTop=9999;const e=l[l.length-1].getBoundingClientRect();return [l.length,b.scrollHeight>b.clientHeight,q.top>=0&&q.right<=innerWidth&&e.bottom<=q.bottom&&e.top>=q.top,l.every(x=>x.scrollWidth<=x.clientWidth)]})()"); g.keyboard.press('ArrowUp'); [g.keyboard.press('ArrowDown') for _ in range(len(THEMES)+9)]; g.keyboard.press('Enter'); t=until(lambda:g.evaluate('SKIN')=='more-7'); c(f'{len(THEMES)+9} themes in a window {h} high: the list slides, also with the arrow keys',r==[len(THEMES)+9,True,True,True] and t is not None and g.evaluate("$('skins').hidden&&document.activeElement.id")=='worn',(r,g.evaluate('SKIN'))); s.wear('milk'); g.close()
+        for h in (700,460):
+            g=window(b,s,h); g.click('#t-set'); g.click('#worn'); g.wait_for_timeout(200); r=g.evaluate("(()=>{const l=[...document.querySelectorAll('#skins .look')],b=$('skins'),q=b.getBoundingClientRect();b.scrollTop=9999;const e=l[l.length-1].getBoundingClientRect();return [l.length,b.scrollHeight>b.clientHeight,q.top>=0&&q.right<=innerWidth&&e.bottom<=q.bottom&&e.top>=q.top,l.every(x=>x.scrollWidth<=x.clientWidth)]})()"); g.keyboard.press('ArrowUp'); [g.keyboard.press('ArrowDown') for _ in range(len(THEMES)+9)]; g.keyboard.press('Enter'); t=until(lambda:g.evaluate('SKIN')=='more-7'); c(f'{len(THEMES)+9} themes in a window {h} high: the list slides, also with the arrow keys',r==[len(THEMES)+9,True,True,True] and t is not None and g.evaluate("document.activeElement.dataset.look")=='more-7',(r,g.evaluate('SKIN'))); s.wear('milk'); g.close()
         b.close()
     shutil.rmtree(web[:-4],ignore_errors=True); c('and none of these are in what is published',sorted(os.listdir(ROOT+'/web/themes'))==sorted(['README.md',*THEMES]),os.listdir(ROOT+'/web/themes'))
 if __name__=='__main__':

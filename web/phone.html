@@ -22,7 +22,7 @@
   try { ok = !!(CSS.supports('selector(:has(a))') && CSS.supports('height', '1lvh') && [].at && window.createImageBitmap && Intl.RelativeTimeFormat); } catch (e) {}
   if (ok) return;
   window.AGED = true;
-  var says = /*AGED*/{}, l = says[(navigator.language || 'en').slice(0, 2)] || says.en, e = document.createElement('div');
+  var l = /*AGED*/{}, e = document.createElement('div');
   e.id = 'aged'; e.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:99;padding:28% 30px;background:#0b1230;color:#e9eef9;text-align:center;font:17px/1.4 sans-serif';
   e.innerHTML = '<img src="/icon-512.png?v=%VER%" alt="" width="96" height="96"><h1 style="font-size:23px;margin:18px 0 8px"></h1><p></p>'; e.childNodes[1].textContent = l[0]; e.childNodes[2].textContent = l[1];
   document.body.appendChild(e);
@@ -38,9 +38,9 @@
     <button id="bpw" class="ib" data-a="power" data-i="power"></button>
     <button id="bset" class="ib" data-a="settings" data-i="gear"></button>
   </header>
-  <nav id="tabs" role="tablist">
-    <button data-v="pad" role="tab" data-t="pad"></button><button data-v="play" role="tab" data-t="play"></button><button data-v="scr" role="tab" data-t="scr"></button><button data-v="more" role="tab" data-t="more"></button>
-    <i id="mark"></i>
+  <nav id="tabs">
+    <button data-v="pad" role="tab" data-t="pad"></button><button data-v="play" role="tab" data-t="play"></button><button data-v="scr" role="tab" data-t="scr"></button>
+    <button id="tmenu" aria-haspopup="dialog"></button><i id="mark"></i>
   </nav>
   <main id="views">
     <section id="v-pad" class="view"><div id="pad"><div id="hint"><span data-t="hint"></span><span data-t="hint2"></span><span data-t="hint3"></span></div></div></section>
@@ -50,7 +50,7 @@
       <div id="times"><span id="tpos"></span><button id="tleft" data-a="left_total"></button></div>
       <div id="chips"><button id="srcb"></button><button id="outb"></button></div></div>
       <div id="none"><span data-c="ckl 116"></span><h1 data-t="noneT"></h1><p data-t="noneB"></p><div id="nonef"></div></div></section>
-    <section id="v-more" class="view"><div id="more" class="scroll"></div></section>
+    <section id="v-board" class="view"><header id="bhead"><button class="ib" id="bup" data-a="back" data-i="left 24" hidden></button><button id="bto"></button><button id="bsay" disabled></button><button class="ib" id="bed" data-a="edit" data-i="pen 20" hidden></button><button id="bx" class="ib" data-a="close" data-i="x 22"></button></header><div id="board"></div></section>
     <!--OFF-->
   </main>
   <footer id="deck">
@@ -61,20 +61,21 @@
       <button class="k rep" data-k="left" data-a="aleft" data-i="left 21"></button><button class="k rep" data-k="up" data-a="aup" data-i="up 21"></button><button class="k rep" data-k="down" data-a="adown" data-i="down 21"></button><button class="k rep" data-k="right" data-a="aright" data-i="right 21"></button><button class="k rep" data-k="back" data-a="back" data-i="bksp 23"></button><button class="k" data-k="enter" data-a="enter" data-i="enter 22"></button>
     </div>
     <div id="xport" class="only-play"><button id="bprev" class="x" data-a="prev" data-i="prev 28"></button><button id="bb10" class="x" data-a="b10"><span data-i="back10 37"></span><small>10</small></button><button id="bf10" class="x" data-a="f10"><span data-i="fwd10 37"></span><small>10</small></button><button id="bnext" class="x" data-a="next" data-i="next 28"></button></div>
-    <div id="opts" class="only-play"><button id="bmix" class="k" data-a="mix" data-i="shuffle 20"></button><button id="bloop" class="k" data-a="loop"></button><button id="brate" class="k" data-a="rate"></button><button id="bsub" class="k" data-a="ccL" data-i="cc 22" data-l="ccL"></button><button id="bfull" class="k" data-a="fullW" data-i="full 21" data-l="fullW"></button></div>
+    <div id="opts" class="only-play"><button id="bmix" class="k" data-a="mix" data-i="shuffle 20"></button><button id="bloop" class="k" data-a="loop"></button><button id="brate" class="k" data-a="rate"></button><button id="bintro" class="k" data-a="introW" data-i="next 20" data-l="introW" hidden></button><button id="bsub" class="k" data-a="ccL" data-i="cc 22" data-l="ccL"></button><button id="bfull" class="k" data-a="fullW" data-i="full 21" data-l="fullW"></button></div>
     <div id="thumb">
       <button id="besc" class="t" data-k="esc">Esc</button>
       <div id="vol" class="vol" role="slider" aria-valuemin="0" aria-valuemax="100" data-a="vol" tabindex="0"><i></i><span class="end" data-i="minus 25"></span><b></b><span class="end" data-i="plus 25"></span></div>
       <button id="bplay" class="t" data-a="playpause"></button>
     </div>
   </footer>
+  <aside id="menu" data-a="menu"></aside>
   <section id="scr">
     <div id="vbox"><div id="plane"></div><div id="near"></div><div id="cur"></div><div id="vp"></div><div id="vt"></div></div>
     <div id="smsg" hidden><span id="smsgi"></span><b id="smsgt"></b><p id="smsgb"></p></div>
     <div id="shint"><span></span></div>
     <button id="zoomx" data-a="unzoom"></button>
     <div id="side"><button id="xesc" class="t" data-k="esc">Esc</button><div id="xvol" class="vol" role="slider" aria-valuemin="0" aria-valuemax="100" data-a="vol" tabindex="0"><i></i><span class="end" data-i="minus 22"></span><b></b><span class="end" data-i="plus 22"></span></div><button id="xplay" class="t" data-a="playpause"></button></div>
-    <div id="sbar"><button id="xout" class="ib" data-a="exit" data-i="x 25"></button><button id="xkb" class="ib" data-a="kbd" data-i="kbd 26"></button><button id="xmode" class="ib"></button><button id="xmore" class="ib" data-a="more" data-i="keys 23"></button><button id="xset" class="ib" data-a="settings" data-i="gear 23"></button><small id="fps"></small></div>
+    <div id="sbar"><button id="xout" class="ib" data-a="exit" data-i="x 25"></button><button id="xkb" class="ib" data-a="kbd" data-i="kbd 26"></button><button id="xmode" class="ib"></button><button id="xmore" class="ib" data-a="menu" data-i="keys 23"></button><button id="xset" class="ib" data-a="settings" data-i="gear 23"></button><small id="fps"></small></div>
   </section>
   <section id="type">
     <div id="typef">
@@ -91,9 +92,9 @@
   </section>
   <div id="conn" role="menu" hidden></div>
   <div id="veil"></div>
-  <section id="sheet" role="dialog" aria-modal="true"><div id="grab"><i></i></div><div id="sheetb"></div></section>
+  <section id="sheet" role="dialog" aria-modal="true"><button id="grab" data-a="close"><i></i></button><div id="sheetb"></div></section>
   <div id="toast" role="status"></div>
-  <section id="note" aria-live="polite"><i class="th" id="notep"></i><div><b id="notet"></b><span id="notes"></span></div><p><button class="btn" id="notel"></button><button class="btn main" id="noteg"></button></p><i class="pr"></i></section>
+  <section id="note" aria-live="polite"><i class="th" id="notep"></i><div><b id="notet"></b><span id="notes"></span></div><p><button class="btn" id="notel"></button><button class="btn main" id="noteg"></button></p><button id="notex" data-a="close"></button><i class="pr"></i></section>
 </div>
 <label id="hapt" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>
 <script>if (window.AGED) throw Error('too old');

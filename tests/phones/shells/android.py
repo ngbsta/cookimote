@@ -26,7 +26,7 @@ try:
     tap = lambda x, y: adb('shell', 'input', 'tap', str(int(w * x)), str(int(h * y))); tap(.5, .95); time.sleep(1.5); shot('2-pad'); moved = lambda: len(pc.log('move')) > 1
     for _ in range(3): moved() or (pc.clear(), adb('shell', 'input', 'swipe', *[str(int(v)) for v in (w * .3, h * .3, w * .7, h * .42)], '1200'), until(moved, 4))
     check('  … a finger moves the pointer', moved(), pc.log()[-5:]); pc.clear(); tap(.5, .36); check('  … a tap is a click', until(lambda: pc.log('button'), 5), pc.log()[-5:])
-    tap(.62, .152); check('  … the live screen', until(lambda: phones() and phones()[0].get('live'), 15), phones()); time.sleep(3); shot('3-screen')
+    tap(.49, .152); check('  … the live screen', until(lambda: phones() and phones()[0].get('live'), 15), phones()); time.sleep(3); shot('3-screen')
     n = len(pc.state['devices']); adb('shell', 'am', 'force-stop', APP); check('closed: it is gone', until(lambda: not phones(), 40)); go(''); check('opened again: it knows the PC, with the key from its own store', until(phones, 40) and len(pc.state['devices']) == n, (notes(), n, len(pc.state['devices']))); time.sleep(2); shot('4-again'); print('      what works in there:', notes()[:1])
 finally: pc.stop(); hasattr(pc, 'hub') and pc.hub.stop()
 check.end()

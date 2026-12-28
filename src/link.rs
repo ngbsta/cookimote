@@ -38,6 +38,8 @@ pub trait Out: Send + Sync {
         self.text(&v.to_string());
     }
     fn picture(&self, p: &[u8]);
+    /// A packet of the sound of this PC. Late it is of no use to anybody, so it is given up rather than kept waiting.
+    fn sound(&self, _: &[u8]) {}
     /// Pictures that never left are out of date by now. Only right when a whole new one follows.
     fn forget_pictures(&self);
     /// Send what is in the line, then close.

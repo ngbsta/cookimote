@@ -1,0 +1,64 @@
+{
+  "name": "photos",
+  "icon": "photo",
+  "group": "remotes",
+  "place": 12,
+  "programs": [
+    {
+      "name": "Microsoft Photos",
+      "exe": ["photos", "microsoft.windows.photos"],
+      "source": "https://support.microsoft.com/windows/139014e7-177b-d1f3-eb2e-7298b2599a34, https://www.thurrott.com/books/windows-11-field-guide/archived-22h2/279010/photos",
+      "does": {
+        "prev": ",left",
+        "next": ",right",
+        "zOut": "c,minus",
+        "zIn": "c,plus",
+        "rotate": "c,r",
+        "show": ",f5",
+        "full": ",f11"
+      }
+    },
+    {
+      "name": "IrfanView",
+      "exe": ["i_view64", "i_view32"],
+      "source": "https://www.irfanview.com/faq.htm (its own help: Hotkeys)",
+      "does": {
+        "prev": ",back",
+        "next": ",space",
+        "zOut": ",minus",
+        "zIn": ",plus",
+        "rotate": ",r",
+        "show": "c,w",
+        "full": ",enter"
+      }
+    }
+  ],
+  "shows": [
+    {
+      "row": "keys",
+      "wide": 2,
+      "fill": true,
+      "buttons": [
+        { "id": "prev", "icon": "left", "look": "strong" },
+        { "id": "next", "icon": "right", "look": "strong" }
+      ]
+    },
+    {
+      "row": "keys",
+      "wide": 3,
+      "buttons": [
+        { "id": "zOut", "icon": "minus" },
+        { "id": "zIn", "icon": "plus" },
+        { "id": "rotate", "icon": "turn" }
+      ]
+    },
+    {
+      "row": "keys",
+      "wide": 2,
+      "buttons": [
+        { "id": "show", "icon": "slides" },
+        { "id": "full", "icon": "full" }
+      ]
+    }
+  ]
+}

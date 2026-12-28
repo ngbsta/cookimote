@@ -21,7 +21,16 @@ const host = (() => {
   let film = null, want = false, lock = null, gave = 0, asked = null;      // gave: when a file was handed to the browser last. asked: the whole screen, until the browser has answered
   const play = () => film.play().catch(() => {});      // refused without a touch: the next one tries again
   for (const k of ['touchend', 'click']) document.addEventListener(k, () => { if (want && film && film.paused) play(); }, { passive: true });
+  /* Android asks by itself whether the page may go to the home screen, but only on a page with https, and only if it is not there yet. The page from the internet may have heard of it before this one was here. */
+  let ask = window.INSTALL || null; delete window.INSTALL;
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; if (host.onadd) host.onadd(false); });
+  addEventListener('appinstalled', () => { ask = null; if (host.onadd) host.onadd(true); });
   return {
+    onadd: null, asks: () => !!ask,
+    /* Android's own question. It counts for one time. True if it was answered with yes. */
+    async add() { const q = ask; ask = null; if (!q) return false; q.prompt(); return (await q.userChoice).outcome === 'accepted'; },
+    /* Where the button is that the instructions speak of: at which edge of the page, and how far along it. Only for Safari and for Chrome on an iPhone, where it is always the same. */
+    share: () => !pad && kind !== 'iPhone' || /EdgiOS|FxiOS|OPT\//.test(ua) ? '' : pad ? 'above r1' : /CriOS/.test(ua) || innerWidth > innerHeight ? 'above r0' : CSS.supports('anchor-name', '--a') ? 'low r0' : 'low mid',
     /* Where this page stands: the address to knock at first, whether the PC there has sent this very page, and what the link carried. An app has the page
        itself, so `own` is false there, `at` is the PC it was connected to last or the one in the link, and it is never sent anywhere else. */
     page: {
@@ -33,7 +42,7 @@ const host = (() => {
       /* To the page that works everywhere, if this phone can reach it at all right now. */
       leave: to => fetch(to.split('#')[0], { mode: 'no-cors' }).then(() => location.replace(to)),
     },
-    languages: (navigator.languages || [navigator.language]).map(l => l.slice(0, 2).toLowerCase()),
+    languages: [...(navigator.languages || [navigator.language])],
     /* Held sideways, with the upper end to the right. */
     turned: () => window.orientation === -90 || (screen.orientation || {}).angle === 270,
     kind, home, droid, chrome, ios: pad || kind === 'iPhone', tablet: pad || (droid && !/Mobile/.test(ua)),
@@ -168,6 +177,13 @@ const host = (() => {
       // The same on a slow phone. And what ended while something else lay over the page is only heard of afterwards.
       const clear = () => setTimeout(() => { if (document.fullscreenElement) cover = false; }, 3000); addEventListener('focus', clear); addEventListener('blur', () => { if (file()) wish = cover = true; });
       document.addEventListener('visibilitychange', () => { if (!document.hidden) return clear(); cover = true; if (file()) wish = true; });
+    },
+    /* Turns the page sideways and keeps it like that, also on a phone that is not to turn by itself. Only Android lets a page do that, and only while it has the whole screen. */
+    async sideways(yes) {
+      const o = screen.orientation; if (!droid || !o || !o.lock) return;
+      if (!yes) { try { o.unlock(); } catch (e) {} if (home && document.fullscreenElement) document.exitFullscreen().catch(() => {}); return; }
+      const lock = () => o.lock('landscape').then(() => true, () => false); if (await lock() || document.fullscreenElement) return;
+      try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await lock(); } catch (e) {}
     },
     /* How much of the page a keyboard leaves free, if the browser says `h`. While the page has the whole screen Chrome on Android gets that wrong: it takes the phone's own bar at
        the bottom off the height of the keyboard, although the page reaches below that bar, and before version 159 it says nothing of the strip for passwords and cards that it lays

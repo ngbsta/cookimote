@@ -6,8 +6,9 @@ use crate::link::{self, In, Msg, Out, Road};
 use crate::media::{Cmd, Pick};
 use crate::touch::touch;
 use crate::util::{clip, cover, hex, random, same, Lock};
-use crate::{keys, log, plat, power, send, stream};
+use crate::{boards, keys, log, plat, power, send, stream};
 use serde_json::{json, Value};
+use std::collections::VecDeque;
 use std::io;
 use std::net::IpAddr;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicU8, AtomicUsize, Ordering};
@@ -45,8 +46,14 @@ pub struct Session {
     pub view: stream::View,
     /// Whether it hears of every change of the keyboard's layout.
     tells: AtomicBool,
+    /// Moments that it wants to come back to, by numbers of its own, and how often the clipboard had changed by then.
+    marks: Mutex<VecDeque<(u64, u32)>>,
     /// It has said goodbye.
     leaves: AtomicBool,
+    /// It is there for files and gets nothing else.
+    carries: AtomicBool,
+    /// What it has open of the remotes.
+    pub board: boards::Mine,
 }
 /// Left, right, middle, back and forward.
 const BUTTONS: &str = "lrmxy";
@@ -65,6 +72,7 @@ impl Drop for Leave {
         stream::stop(s);
         s.out.kill();
         app().sessions.get().retain(|x| x.id != s.id);
+        send::dropped(s.id);
         app().media.wake();
         app().desk.left(s.id);
         if s.pc {
@@ -140,6 +148,47 @@ pub fn serve(ses: Arc<Session>, r: &mut dyn In, last: impl FnOnce() -> bool, ok:
     }
 }
 
+/// Another PC is connected for nothing but files. It hears what there is for it, and may hand something in: see files.rs and send.rs.
+pub fn carry(ses: Arc<Session>, r: &mut dyn In, last: impl FnOnce() -> bool, ok: Value) -> io::Result<()> {
+    struct Leave(Arc<Session>);
+    impl Drop for Leave {
+        fn drop(&mut self) {
+            self.0.out.kill();
+            app().carriers.get().retain(|x| x.id != self.0.id);
+            send::dropped(self.0.id);
+        }
+    }
+    {
+        // From here on it hears of every change, so nothing may change in between. And no key is taken back.
+        let _turn = app().turn();
+        if !last() {
+            return Ok(ses.dismiss("gone"));
+        }
+        ses.carries.store(true, Ordering::Relaxed);
+        app().carriers.get().push(ses.clone());
+        let mut v = json!({"t": "ok", "pc": plat::pc_name(), "addr": app().addresses(), "files": send::list(&ses)});
+        if let (Some(v), Value::Object(ok)) = (v.as_object_mut(), ok) {
+            v.extend(ok);
+        }
+        ses.out.json(&v);
+    }
+    let _leave = Leave(ses.clone());
+    let _awake = plat::Awake::new();
+    log::line("phone", &format!("{} is here for files, {}", log::who(&ses.device), ses.road().name()));
+    r.patience(Duration::from_secs(20))?;
+    while let Some(m) = r.next()? {
+        let Msg::Text(t) = m else { continue };
+        if ses.out.dead() || t == r#"{"t":"leave"}"# {
+            break;
+        }
+        if t.starts_with('p') {
+            ses.out.text(&t);
+        } else if let Some(v) = serde_json::from_str::<Value>(&t).ok().filter(|v| v["t"] == "file") {
+            send::said(&ses, v["id"].as_str().unwrap_or(""), v["do"].as_str().unwrap_or(""));
+        }
+    }
+    Ok(())
+}
 /// Shows on this PC which other one controls it.
 fn sign() {
     let name = app().desk.by().and_then(|id| app().device(&id)).map(|d| d.name);
@@ -173,11 +222,14 @@ impl Session {
         self.out.close();
     }
     pub fn new(out: Arc<dyn Out>, device: &str, token: String, cover: String) -> Arc<Session> {
-        Arc::new(Session { id: app().id(), out, device: device.into(), token, cover, road: AtomicU8::new(0), icon: Mutex::default(), at: Mutex::default(), used: AtomicU64::new(0), ms: AtomicU32::new(0), mon: AtomicUsize::new(0), held: Mutex::default(), keys: Mutex::default(), locks: Mutex::default(), barred: Mutex::default(), since: Instant::now(), pc: app().device(device).is_some_and(|d| d.pc.is_some()), shut: Mutex::default(), view: Default::default(), tells: AtomicBool::new(false), leaves: AtomicBool::new(false) })
+        Arc::new(Session { id: app().id(), out, device: device.into(), token, cover, road: AtomicU8::new(0), icon: Mutex::default(), at: Mutex::default(), used: AtomicU64::new(0), ms: AtomicU32::new(0), mon: AtomicUsize::new(0), held: Mutex::default(), keys: Mutex::default(), locks: Mutex::default(), barred: Mutex::default(), since: Instant::now(), pc: app().device(device).is_some_and(|d| d.pc.is_some()), shut: Mutex::default(), view: Default::default(), tells: AtomicBool::new(false), marks: Mutex::default(), leaves: AtomicBool::new(false), carries: AtomicBool::new(false), board: Default::default() })
     }
     /// Whether it is another PC.
     pub fn is_pc(&self) -> bool {
         self.pc
+    }
+    pub fn carries(&self) -> bool {
+        self.carries.load(Ordering::Relaxed)
     }
     /// What it is called right now: names can change while it is connected.
     pub fn name(&self) -> String {
@@ -241,6 +293,7 @@ impl Session {
             plat::button(b, false);
         }
         self.release_keys();
+        crate::gamepad::dropped(self);
         touch().release(self.id);
     }
     fn release_keys(&self) {
@@ -249,6 +302,15 @@ impl Session {
             plat::keys(&[(keys::NOTHING, true), (keys::NOTHING, false)]);
         }
         l.iter().rev().for_each(|k| plat::press(*k, false));
+    }
+    /// A key down and up again, with others held. The media keys go to the player that the phone shows, not to the one Windows would choose.
+    pub fn tap(&self, mods: &str, key: &str) {
+        match (mods, key) {
+            ("", "play") => app().media.send(Cmd::Toggle),
+            ("", "next") => app().media.send(Cmd::Next),
+            ("", "prev") => app().media.send(Cmd::Prev),
+            _ => plat::keys(&keys::tap(mods, key)),
+        }
     }
     /// A key of a real keyboard goes down or comes up. One that is held comes again and again.
     fn key(&self, code: &str, down: bool, means: Option<u16>) {
@@ -273,6 +335,17 @@ impl Session {
         if down {
             self.barred(Aim::Keys);
         }
+    }
+    /// How it is with the clipboard right now, to say later whether something has been copied since.
+    fn mark(&self, n: u64) {
+        let mut l = self.marks.get();
+        l.push_back((n, plat::clip_number()));
+        if l.len() > 8 {
+            l.pop_front();
+        }
+    }
+    pub fn marked(&self, n: u64) -> Option<u32> {
+        self.marks.get().iter().find(|m| m.0 == n).map(|m| m.1)
     }
     /// Which layout the keyboard has in the window that is in front, now and whenever that changes. Whoever has a real keyboard wants to know what its keys write here.
     fn tell_keyboard(&self) {
@@ -365,18 +438,13 @@ impl Session {
                 }
             }
             'k' => {
-                // The media keys go to the player the phone shows, not to the one Windows would choose.
-                match a.split_once(',') {
-                    Some(("", "play")) => app().media.send(Cmd::Toggle),
-                    Some(("", "next")) => app().media.send(Cmd::Next),
-                    Some(("", "prev")) => app().media.send(Cmd::Prev),
-                    Some((m, k)) => {
-                        plat::keys(&keys::tap(m, k));
-                        self.barred(Aim::Keys);
-                    }
-                    None => {}
+                if let Some((m, k)) = a.split_once(',') {
+                    self.tap(m, k);
+                    self.barred(Aim::Keys);
                 }
             }
+            'G' if !self.is_pc() => crate::gamepad::state(self, a),
+            'B' if !self.is_pc() => boards::press(self, a),
             'K' => {
                 let mut l = a.split(',');
                 match (l.next().unwrap_or(""), l.next()) {
@@ -440,6 +508,7 @@ impl Session {
                     "loop" => Cmd::Repeat(n.clamp(0.0, 2.0) as u8),
                     "rate" => Cmd::Rate(n.clamp(0.25, 4.0)),
                     "full" => Cmd::Full,
+                    "intro" => Cmd::Intro,
                     "sub" | "lang" => match Pick::read(x) {
                         Some(p) if c == "sub" => Cmd::Subs(p),
                         Some(p) => Cmd::Lang(p),
@@ -463,13 +532,8 @@ impl Session {
         }
     }
     /// The open windows, the one in front first.
-    fn windows(&self) {
-        // The numbers Windows gives them are larger than what JavaScript can count.
-        let l: Vec<Value> = plat::windows().into_iter().map(|w| json!({"i": w.id.to_string(), "app": w.app, "title": w.title, "min": w.small, "admin": w.admin, "front": w.front})).collect();
-        self.out.json(&json!({"t": "wins", "l": l}));
-    }
     /// Windows quietly drops what is meant for a program that runs as administrator. The phone hears of it, once for every such window.
-    fn barred(&self, aim: Aim) {
+    pub fn barred(&self, aim: Aim) {
         self.shut();
         let id = plat::barred(aim);
         let old = std::mem::replace(&mut *self.barred.get(), id);
@@ -503,7 +567,23 @@ impl Session {
                 stream::refresh(self);
             }
             "view" => stream::configure(self, v),
+            // They are there for hands that hold a phone. Another PC has the mouse and the keys of this one, and nothing here that could tell it what is on the disk.
+            "boards" | "own" | "board" | "menu" if self.is_pc() => {}
+            // The phone as a gamepad: what its buttons press.
+            "pad" if self.is_pc() => {}
+            "pad" => crate::gamepad::speak(self, v),
+            // The remotes: which there are, in its language; the one it shows now; the menu is open or not.
+            "boards" => self.board.speak(self, text("lang")),
+            // One that somebody makes, changes or throws away.
+            "own" => {
+                if boards::speak_own(v, |v| self.out.json(&v)) {
+                    app().phones().iter().for_each(|s| s.board.again(s));
+                }
+            }
+            "board" => self.board.show(self, text("id"), text("to")),
+            "menu" => self.board.menu(v["v"] == true),
             "keyboard" => self.tell_keyboard(),
+            "mark" => self.mark(v["n"].as_u64().unwrap_or(0)),
             "leave" => self.leaves.store(true, Ordering::Relaxed),
             "open" => {
                 let f = app().cfg.get().favs.get(v["i"].as_u64().unwrap_or(99) as usize).cloned();
@@ -544,7 +624,12 @@ impl Session {
             "move" if self.road() != Road::Home => self.out.json(&json!({"t": "move", "i": app().remote.moving(&self.device, true)})),
             "icon" if self.road() != Road::Home => self.out.json(&json!({"t": "icon", "i": app().remote.moving(&self.device, false)})),
             // What the phone says about itself, and what went wrong on it, also while there was no connection.
-            "agent" => log::line("phone", &format!("{} is {}{}", log::who(&self.device), log::browser(text("v")), if v["home"] == true { ", from its home screen" } else { "" })),
+            "agent" => {
+                if v["home"] == true && self.road() != Road::Home {
+                    app().came_as_icon(&self.device);
+                }
+                log::line("phone", &format!("{} is {}{}", log::who(&self.device), log::browser(text("v")), if v["home"] == true { ", from its home screen" } else { "" }));
+            }
             "oops" => {
                 for x in v["l"].as_array().into_iter().flatten().take(12) {
                     log::line("phone", &format!("{}, {} s ago: {}", log::who(&self.device), x[0].as_u64().unwrap_or(0), log::harmless(x[1].as_str().unwrap_or(""))));
@@ -553,15 +638,6 @@ impl Session {
             // About something the PC has for it: "got", "back" (not now after all) or "no".
             "file" => send::said(self, text("id"), text("do")),
             "power" => power::ask(text("do"), v["min"].as_u64().unwrap_or(60)),
-            "wins" => self.windows(),
-            "win" => {
-                let ok = plat::window(v["i"].as_str().and_then(|i| i.parse().ok()).unwrap_or(0), text("do"));
-                if !ok {
-                    log::line("window", &format!("{} did not work: Windows said no, or it is gone", log::one_of(text("do"), &["front", "min", "close", "move"])));
-                }
-                self.out.json(&json!({"t": "win", "ok": ok, "do": text("do")}));
-                self.windows();
-            }
             _ => {}
         }
     }

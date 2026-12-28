@@ -22,7 +22,7 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 pub(super) const HOST: PCWSTR = w!("CookimoteHost");
 const MAIN: PCWSTR = w!("CookimoteWindow");
 /// Size of the page inside the window at 100% scale. Fits a 1080p TV at 150%.
-const SIZE: (i32, i32) = (720, 585);
+const SIZE: (i32, i32) = (900, 700);
 const BUILD: isize = parse(env!("BUILD_ID"));
 
 const M_TRAY: u32 = WM_APP + 1;
@@ -115,6 +115,10 @@ pub fn window_seen() -> bool {
 pub fn pick_files() {
     post(M_PICK, 0, 0);
 }
+/// A folder that phones may look into from now on.
+pub fn pick_folder() {
+    post(M_PICK, 1, 0);
+}
 /// Says something where it is seen without the window. A click on it brings what it is about.
 pub fn notify(id: &str, args: &[&str]) {
     note(id, crate::lang::tray(app().lang(), id, args), id.to_string());
@@ -185,7 +189,7 @@ pub fn main() {
         let _ = sys::allow_phones();
         return;
     }
-    if shell::helper(&args) || toast::helper(&args) {
+    if shell::helper(&args) || toast::helper(&args) || super::pad::helper(&args) {
         return;
     }
     let quiet = args.iter().any(|a| a == "--tray");
@@ -227,6 +231,8 @@ pub fn main() {
         for s in app().phones() {
             s.release();
         }
+        crate::gamepad::over();
+        crate::files::give_up();
         tray(NIM_DELETE, None);
     }
     std::process::exit(0);
@@ -429,9 +435,9 @@ unsafe extern "system" fn host_proc(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LR
             M_PICK => {
                 if !UI.with(|u| std::mem::replace(&mut u.borrow_mut().picks, true)) {
                     let owner = UI.with(|u| u.borrow().win).filter(|_| window_seen());
-                    let l = shell::pick(owner);
+                    let l = shell::pick(owner, w.0 == 1).unwrap_or_default();
                     UI.with(|u| u.borrow_mut().picks = false);
-                    shell::chosen(l.unwrap_or_default());
+                    if w.0 == 1 { shell::share(l) } else { shell::chosen(l) }
                 }
             }
             M_NOTE => {
@@ -550,6 +556,7 @@ fn load(h: HWND) {
                 sys::open(&tab);
                 SetTimer(Some(host()), T_FREE, 10, None);
             }
+            Page::Files(l) => shell::chosen(l),
             Page::Whole(_) | Page::Title(_) => {}
         }
     });

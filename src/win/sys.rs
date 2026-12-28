@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 use windows::core::{Interface, BOOL, GUID, HSTRING, PCWSTR, PWSTR};
 use windows::Win32::Devices::Display::*;
 use windows::Win32::Foundation::*;
-use windows::Win32::Globalization::GetUserDefaultUILanguage;
+use windows::Win32::Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME};
 use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::NetworkManagement::IpHelper::*;
 use windows::Win32::NetworkManagement::Ndis::IfOperStatusUp;
@@ -35,7 +35,15 @@ use windows::Win32::UI::Shell::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 pub fn system_lang() -> &'static str {
-    crate::lang::from_windows(unsafe { GetUserDefaultUILanguage() })
+    // In the order in which somebody has put them in the settings of Windows: "zh-TW", "en-US".
+    let (mut n, mut size) = (0u32, 0u32);
+    let mut b = Vec::new();
+    unsafe {
+        let _ = GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &mut n, None, &mut size);
+        b.resize(size as usize, 0u16);
+        let _ = GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &mut n, Some(PWSTR(b.as_mut_ptr())), &mut size);
+    }
+    crate::lang::pick(&String::from_utf16_lossy(&b).split('\0').filter(|t| !t.is_empty()).collect::<Vec<_>>())
 }
 
 pub fn pc_name() -> String {
@@ -311,6 +319,12 @@ pub fn folder(id: &GUID) -> PathBuf {
 pub fn inbox() -> PathBuf {
     folder(&FOLDERID_Downloads).join(NAME)
 }
+/// Marks a file as one that came from somewhere else ("Mark of the Web").
+pub fn from_afar(p: &Path) {
+    let mut s = p.as_os_str().to_owned();
+    s.push(":Zone.Identifier");
+    let _ = std::fs::write(s, "[ZoneTransfer]\r\nZoneId=3\r\n");
+}
 pub fn free_space(p: &Path) -> Option<u64> {
     let p = p.ancestors().find(|p| p.is_dir())?;
     let mut n = 0u64;
@@ -319,7 +333,10 @@ pub fn free_space(p: &Path) -> Option<u64> {
 
 /// Opens a web address, a program, a folder or something like steam://open/main, the way a double click would.
 pub fn open(target: &str) -> bool {
-    let t = crate::util::address(target);
+    open_path(&crate::util::address(target))
+}
+/// The same for something that is a path and nothing else.
+pub fn open_path(t: &str) -> bool {
     super::input::nothing();
     unsafe {
         // Some of the programs Windows may hand this to need it.
@@ -330,7 +347,7 @@ pub fn open(target: &str) -> bool {
 }
 
 pub fn copy(s: &str) -> bool {
-    super::clip::write(&crate::clip::Content::Text(s.into()))
+    super::clip::write(&crate::clip::Content::Text(s.into()), false)
 }
 
 // ---- power ----
@@ -351,6 +368,21 @@ fn may_shut_down() {
 pub fn sleep() -> bool {
     may_shut_down();
     unsafe { SetSuspendState(false, false, false) }
+}
+/// Sleep that keeps everything on the disk and needs no power. Not every PC has it switched on.
+pub fn can_hibernate() -> bool {
+    let mut c = windows::Win32::System::Power::SYSTEM_POWER_CAPABILITIES::default();
+    unsafe { windows::Win32::System::Power::GetPwrCapabilities(&mut c) && c.SystemS4 && c.HiberFilePresent }
+}
+pub fn hibernate() -> bool {
+    may_shut_down();
+    unsafe { SetSuspendState(true, false, false) }
+}
+pub fn lock_up() -> bool {
+    unsafe { LockWorkStation() }.is_ok()
+}
+pub fn sign_out() -> bool {
+    leave_windows(EWX_LOGOFF)
 }
 /// Never forces programs to close: with unsaved work Windows asks first and the PC stays on.
 fn leave_windows(how: EXIT_WINDOWS_FLAGS) -> bool {

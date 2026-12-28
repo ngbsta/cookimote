@@ -1,11 +1,12 @@
-/* ---- the six digits ----
-   Whoever looks at the PC types what its window shows, and out of that this device gets an ordinary invitation, as if it had scanned the QR code. Whether it is let in is
-   decided afterwards, as always: at home it is, and from anywhere else somebody has to compare the four digits. The first two digits only say where the two meet: in one of
-   a hundred rooms at the introduction service, which anybody may enter. The other four never leave this device, nor does anything out of which they could be found.
-   How that goes is called CPace (draft-irtf-cfrg-cpace), here on the curve P-256 and with nothing but the first half of each point, as that is what a browser gives out.
-   Both make the same starting point out of the digits, each multiplies it with a number of its own, and what both get out of the two results is their key. Whoever listens
-   learns nothing that a list of all codes could be tried on. Whoever takes the place of one of them, the service included, has one guess, and after that the PC shows
-   another code. The same on the PC: src/remote/code.rs. */
+/* ---- the number and the password of a PC, or the six digits ----
+   Whoever has no camera at hand types what the window of the PC shows, and out of that this device gets an invitation, as if it had scanned the QR code.
+   The password never leaves this device, nor does anything out of which it could be found. How that goes is called CPace (draft-irtf-cfrg-cpace), here on the curve P-256 and
+   with nothing but the first half of each point, as that is what a browser gives out. Both make the same starting point out of number and password, each multiplies it with a
+   number of its own, and what both get out of the two results is their key. Whoever listens learns nothing that a list of passwords could be tried on. Whoever takes the place
+   of one of them, the introduction service included, has one guess, and after a wrong one the PC lets nobody try for a while. On the PC: src/remote/password.rs.
+
+   PCs before 3.3, and those that have no number yet, show six digits instead. With these it goes the same way. The first two only say where the two meet: in one of a hundred
+   rooms at the introduction service, which anybody may enter. The other four are what nobody else may know (src/remote/code.rs). */
 const curve = (() => {
   const P = 2n ** 256n - 2n ** 224n + 2n ** 192n + 2n ** 96n - 1n;
   const B = 0x5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604bn;
@@ -51,18 +52,28 @@ function talkOver(w) {
   };
 }
 
-/* Promises { i, pc }: the invitation as it would stand in the QR code, and what the PC is called. Or fails with { why, s }: code (wrong or too old), empty (nobody
-   is there who shows it), wait for so many seconds, or what is in the way of a call. */
+const digest = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', letters.raw(s)));
+/* Both promise { i, pc }: the invitation as it would stand in the QR code, and what the PC is called. Or they fail with { why, s }: code (wrong; for so many seconds nobody may
+   try again), empty (nobody is there who shows these digits), wait for so many seconds, or what is in the way of a call. */
 async function meet(digits) {
-  const { raw, join, mac } = letters, KIND = 'cookimote code 1', near = digits.slice(0, 2), room = 'cookimote-code-' + near;
-  const hash = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', raw(s))), name = async s => b64((await hash(s)).slice(0, 16));
-  const fail = (why, s) => { throw { why, s }; };
+  const near = digits.slice(0, 2), room = 'cookimote-code-' + near, name = async s => b64((await digest(s)).slice(0, 16));
+  const to = [await name(room), await name(room + '-slot')];
+  return agree('cookimote code 1', near, digits, () => line.open(...to));
+}
+/* Spaces and dashes in a password do not count, so nobody has to type them. A number that nobody has, a PC that is off and a wrong password are answered in the same way. */
+function meetBy(number, password) {
+  const word = number + '\n' + password.normalize('NFC').replace(/[\s-]/gu, '');
+  return agree('cookimote password 1', '', word, () => line.dial(number));
+}
 
+/* kind: what it is about. word: what only the two may know, and near: what of that everybody may. */
+async function agree(kind, near, word, open) {
+  const { raw, join, mac } = letters, fail = (why, s) => { throw { why, s }; };
   let start = null;
-  for (let i = 0; !start; i++) start = curve.lift(await hash([KIND, digits, i].join('\n')));
-  const me = await letters.pair(), mine = await letters.meet(me.k, start), talk = talkOver(line.open(await name(room), await name(room + '-slot')));
+  for (let i = 0; !start; i++) start = curve.lift(await digest([kind, word, i].join('\n')));
+  const me = await letters.pair(), mine = await letters.meet(me.k, start), talk = talkOver(open());
 
-  /* What the PC answers. If nobody is there who shows this code, the service says so at once. */
+  /* What the PC answers. If nobody is there who shows these digits, the service says so at once. */
   async function answer() {
     const v = await talk.hear();
     if (!v || v.t !== 'letter') fail(v ? { away: 'empty', busy: 'busy' }[v.t] || 'code' : 'code');
@@ -80,7 +91,7 @@ async function meet(digits) {
     talk.say({ v: 1, a: b64(mine) });
     const theirs = unb64((await answer()).b), point = theirs.length === 32 && curve.lift(theirs);
     if (!point) fail('code');
-    const key = await mac(await letters.meet(me.k, point), join(raw(KIND + '\n' + near + '\n'), mine, theirs));
+    const key = await mac(await letters.meet(me.k, point), join(raw(kind + '\n' + near + '\n'), mine, theirs));
     talk.say({ p: b64(await mac(key, raw('phone'))) });
     return await unseal(key, unb64((await answer()).i));
   } finally { talk.end(); }

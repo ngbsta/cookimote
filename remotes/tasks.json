@@ -1,0 +1,10 @@
+{
+  "name": "tasks",
+  "icon": "gauge",
+  "group": "pc",
+  "place": 23,
+  "head": "running",
+  "shows": [
+    { "row": "made", "text": "tasks" }
+  ]
+}

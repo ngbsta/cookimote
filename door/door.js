@@ -40,12 +40,19 @@ const pageWay = (p, way) => ({
   },
 });
 
+/* Android asks early whether this may go to the home screen. The page of the PC wants to know, see web/host.js. */
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); if (!window.WAY) window.INSTALL = e; });
+
+const wordsFile = async l => `lang-${l}.json`;
 (async () => {
   /* Where the page has moved to, if it ever does. Every phone that opens this one then takes its permission along to the new address. */
   const MOVED = '%MOVED%';
   const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1), pad = /iPad/.test(ua) || (ios && !/iPhone|iPod/.test(ua)) || (/Android/.test(ua) && !/Mobile/.test(ua)), icon_ = navigator.standalone === true;
   let own = ''; try { own = JSON.parse(localStorage.getItem('pclang')); } catch (e) {}      // the language of the page that came from a PC
-  onTablet = pad; LANG = [own, ...(navigator.languages || [navigator.language])].map(x => String(x).slice(0, 2).toLowerCase()).find(x => LANGS[x]) || 'en'; document.documentElement.lang = LANG; paint();
+  onTablet = pad; LANG = tongueOf([own, ...(navigator.languages || [navigator.language])]);
+  /* The words of another language are a file of their own. Without them, or if they take too long, this page speaks English. */
+  await Promise.race([bringWords(LANG).catch(() => {}), new Promise(r => setTimeout(r, 4000))]); if (!speaks(LANG)) LANG = 'en';
+  document.documentElement.lang = LANG; paint();
 
   let now = null, way = null, inside = false, resting = false, go = null;      // now: the PC this is about. go: the next attempt to reach it
 
@@ -55,12 +62,12 @@ const pageWay = (p, way) => ({
   /* To another PC, to an invitation, or to the start again. From inside the page of a PC only by way of the address, as there is no way back out of it. */
   const leave = to => { history.replaceState(null, '', location.pathname + (to ? '#' + to : '')); location.reload(); return new Promise(() => {}); };
   const offers = {
-    pcs: () => known.list().map(p => ({ id: p.hub, name: p.name || '', used: p.used, gone: !!p.gone, me: p === now })), look: id => there(known.find(id)),
+    pcs: () => known.list().map(p => ({ id: p.hub, name: p.name || '', used: p.used, gone: !!p.gone, me: p === now })), look: id => there(known.find(id)), drop: id => known.drop(known.find(id)),
     to: id => inside ? leave('p=' + id) : visit(known.find(id)), beg: tell => plead(now, () => known.keep(now), tell),
-    async meet(d) { const { i, pc } = await meet(d); return inside ? leave(`i=${i}&c=1&n=${encodeURIComponent(pc)}`) : invited(i, { code: true, name: pc }); },
+    async meet(d, password) { const { i, pc } = await (password === undefined ? meet(d) : meetBy(d, password)); return inside ? leave(`i=${i}&c=1&n=${encodeURIComponent(pc)}`) : invited(i, { code: true, name: pc }); },
   };
   off.at = {
-    alone: true, name: () => now && now.name || '', home: () => now ? atHome(now) : '', turn: show, ...offers, take: i => invited(i), rest() { resting = true; off.soon(); if (way) way.close(); },
+    alone: true, numbers: true, name: () => now && now.name || '', home: () => now ? atHome(now) : '', turn: show, ...offers, take: i => invited(i), rest() { resting = true; off.soon(); if (way) way.close(); },
     again() { resting = false; if (['box', 'oldPhone'].includes(off.why) || !go) return leave(''); if (off.why === 'direct' || !off.why) show('wait'); off.soon(); go(); },
   };
   const back = () => known.latest() ? visit(known.latest()) : show('pair');
@@ -82,7 +89,7 @@ const pageWay = (p, way) => ({
     if (way) way.close(); resting = false; now = p; if (p.slot) delete p.carried;      // it is in already: what it took along then has been changed there since
     const keep = () => was && !p.slot ? Promise.resolve() : known.keep(p);      // nothing takes the place of what still works before it works itself
     const mine = way = wayTo(p, {
-      more: w => ({ ...pageWay(p, w), ...offers }), hears: v => { if (v.t !== 'home') return moves(v); p.home = v.k; keep(); return true; }, keep, lose() { p.gone = p.gone || Date.now(); keep().then(() => { if (inside && !modern(p)) location.reload(); }); }, wait: n => show('asks', { n, stop() { way.close(); known.forget(p); show('pair', { back: known.list().length ? back : null }); } }),
+      more: w => ({ ...pageWay(p, w), ...offers }), hears: v => { if (v.t !== 'home') return moves(v); p.home = v.k; keep(); return true; }, keep, lose() { p.gone = p.gone || Date.now(); keep().then(() => { if (inside && !modern(p)) location.reload(); }); }, wait: (n, number) => show('asks', { n, number, stop() { way.close(); known.forget(p); show('pair', { back: known.list().length ? back : null }); } }),
       /* The page belongs to the version on the PC, and to the theme that is worn there. It is packed, for browsers that can open that. */
       async page(v, get) {
         if (!p.home) mine.send('{"t":"home"}');

@@ -13,7 +13,9 @@ def build(out, signal='', stun=None, moved=''):
     # Of the texts only those that are named somewhere in there, in all the forms they have.
     named = {w for q in re.findall(r"'([^'\n]*)'|`([^`]*)`", re.sub(r'/\*.*?\*/', '', js, flags=re.S)) for w in re.findall(r'\w+', q[0] or q[1])}; says = {}
     for n in sorted(os.listdir(os.path.join(TOP, 'web', 'lang'))):
-        l = json.loads(text('web', 'lang', n)); w = {**l['both'], **l['phone']}; says[n[:2]] = {'name': l['name'], 'w': {k: v for k, v in w.items() if re.sub('(_t|0)$', '', k) in named or (k[-1] in 'TB' and k[:-1] in named)}}
+        l = json.loads(text('web', 'lang', n)); w = {**l['both'], **l['phone']}; code = n[:-5]; says[code] = {k: l[k] for k in ('name', 'tags', 'not', 'units') if k in l}; says[code]['w'] = {k: v for k, v in w.items() if re.sub('(_t|0)$', '', k) in named or (k[-1] in 'TB' and k[:-1] in named)}
+    # Only English is in the page. The others are files beside it, and a phone fetches the one it speaks.
+    others = {f'lang-{k}.json': json.dumps(v.pop('w'), ensure_ascii=False) for k, v in says.items() if k != 'en'}
     # All of it inside one function: the page that comes from the PC has names of its own. What reads a QR code comes in only here, as it has no texts.
     js = "(() => {\n'use strict';\n" + text('web', 'qr.js') + js + '})();\n'
     js = js.replace('/*LANGS*/{}', json.dumps(says, ensure_ascii=False)).replace('/*STUN*/[]', json.dumps(['stun:' + s for s in stun])).replace('%SIGNAL%', signal).replace('%MOVED%', moved)
@@ -25,6 +27,7 @@ def build(out, signal='', stun=None, moved=''):
     html = text('door', 'index.html').replace('%SIGNAL%', signal).replace('/*CSS*/', text('web', 'base.css') + text('web', 'off.css')).replace('<!--OFF-->', text('web', 'off.html').rstrip())
     html = html.replace('<!--ICONS-->', '<svg style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"><defs>' + ''.join(paints[i] for i in need) + '</defs>' + ''.join(mine) + '</svg>')
     files = {'index.html': html, 'door.js': js, 'manifest.webmanifest': json.dumps(dict(name='Cookimote', short_name='Cookimote', id='./', start_url='./', scope='./', display='standalone', background_color='#0b1230', theme_color='#152151', icons=[dict(src='icon-512.png', sizes='512x512', type='image/png'), dict(src='icon-180.png', sizes='180x180', type='image/png')]))}
+    files.update(others)
     files['sw.js'] = text('door', 'sw.js').replace('%BUILD%', hashlib.sha256(''.join(files.values()).encode()).hexdigest()[:12])
     os.makedirs(out, exist_ok=True)
     for n, t in files.items():

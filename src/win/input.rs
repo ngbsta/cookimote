@@ -54,6 +54,18 @@ pub fn move_by(dx: f64, dy: f64) {
     }
 }
 
+/// The same as the mouse itself would do it: games that turn a view with the mouse only look at how far it went, not at where the pointer is.
+pub fn nudge(dx: f64, dy: f64) {
+    static REST: Mutex<(f64, f64)> = Mutex::new((0.0, 0.0));
+    let mut r = REST.get();
+    let (x, y) = (r.0 + dx, r.1 + dy);
+    *r = (x.fract(), y.fract());
+    drop(r);
+    if x.trunc() != 0.0 || y.trunc() != 0.0 {
+        send(&[mouse(x.trunc() as i32, y.trunc() as i32, 0, MOUSEEVENTF_MOVE)]);
+    }
+}
+
 pub fn wheel(y: i32, x: i32) {
     let mut v = Vec::with_capacity(2);
     if y != 0 {

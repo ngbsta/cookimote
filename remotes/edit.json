@@ -1,0 +1,30 @@
+{
+  "name": "edit",
+  "icon": "pen",
+  "group": "remotes",
+  "place": 17,
+  "does": {
+    "copy": "c,c",
+    "cut": "c,x",
+    "paste": "c,v",
+    "undo": "c,z",
+    "redo": "c,y",
+    "selectAll": "c,a",
+    "findIn": "c,f",
+    "save": "c,s",
+    "print": "c,p"
+  },
+  "shows": [
+    { "row": "keys", "wide": 3, "buttons": [
+      { "id": "copy", "look": "strong" },
+      { "id": "cut", "look": "strong" },
+      { "id": "paste", "look": "strong" },
+      { "id": "undo", "look": "strong" },
+      { "id": "redo", "look": "strong" },
+      { "id": "selectAll", "look": "strong" },
+      { "id": "findIn", "look": "strong" },
+      { "id": "save", "look": "strong" },
+      { "id": "print", "look": "strong" }
+    ] }
+  ]
+}

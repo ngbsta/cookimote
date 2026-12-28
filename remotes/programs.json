@@ -1,0 +1,10 @@
+{
+  "name": "programs",
+  "icon": "program",
+  "group": "pc",
+  "place": 22,
+  "head": "startMenu",
+  "shows": [
+    { "row": "made", "text": "programs" }
+  ]
+}

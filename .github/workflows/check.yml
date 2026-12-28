@@ -34,6 +34,7 @@ jobs:
         with: { name: files, path: out }
       - shell: powershell
         run: |
+          python setup\languages.py
           tests\windows\wizard.ps1 (Resolve-Path out\Cookimote-Setup.exe) '${{ matrix.what }}' "$pwd\pictures"
           exit $LASTEXITCODE
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -63,7 +64,7 @@ jobs:
           tests\windows\moving.ps1 (Resolve-Path out\Cookimote-Setup.exe) (Resolve-Path out\Cookimote.zip) '${{ matrix.what }}' '${{ matrix.version }}'
           exit $LASTEXITCODE
 
-  # From the files of 3.0.0 and 3.1.0, as people have them, to this version and back: whoever is paired stays paired. It uses the page and the service that are online.
+  # From the files of 3.1.0 and 3.2.1, as people have them, to this version and back: whoever is paired stays paired. It uses the page and the service that are online.
   updating:
     needs: build
     if: contains(github.ref_name, 'moving') || contains(github.ref_name, 'all')
@@ -72,7 +73,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: [3.0.0, 3.1.0]
+        version: [3.1.0, 3.2.1]
         what: [exe, setup]
     defaults:
       run:
@@ -201,20 +202,21 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [code name language settings nets moving, pad typing shortcuts player, clip log security devices, files plain, trouble screen, window, window-oven, window-pixel, window-plain, far far-oven, far-pixel far-plain, layout-iphone, layout-android, layout-tablet, layout-plain-iphone, layout-plain-android, layout-plain-tablet, layout-oven-iphone, layout-oven-android, layout-oven-tablet, layout-pixel-iphone, layout-pixel-android, layout-pixel-tablet, skins-both_ways-goes_on-remembers-places-turns-dies-code-rests, skins-alike, skins-room-weak-grid-folders, contrast, webkit, signal protocol fuzz, remote, offline, pairing, session]
+        what: [code name language settings nets moving, pad typing menu player gamepad, computer icon number, clip log security devices, files plain, trouble screen, window, window-oven, window-pixel, window-plain, far far-oven, far-pixel far-plain, layout-iphone, layout-android, layout-tablet, layout-plain-iphone, layout-plain-android, layout-plain-tablet, layout-oven-iphone, layout-oven-android, layout-oven-tablet, layout-pixel-iphone, layout-pixel-android, layout-pixel-tablet, skins-both_ways-goes_on-remembers-places-turns-dies-code-rests, skins-alike, skins-room-weak-grid-folders, contrast, webkit, signal protocol fuzz, remote, offline, pairing sound, share, session]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: exe, path: exe }
       - run: |
-          chmod +x exe/cookimote; pip -q install --break-system-packages playwright pillow numpy opencv-python-headless aiortc regex && playwright install --with-deps chromium webkit > /dev/null; (cd signal && npm ci --no-fund > /dev/null)
+          chmod +x exe/cookimote; pip -q install --break-system-packages playwright pillow numpy opencv-python-headless aiortc websockets regex && playwright install --with-deps chromium webkit > /dev/null; (cd signal && npm ci --no-fund > /dev/null)
+          git fetch -q --depth 1 origin main:refs/remotes/origin/main   # test_number.py wants the introduction service as it is online
           cd tests; export COOKIMOTE_EXE=$PWD/../exe/cookimote; bad=0
           for t in ${{ matrix.what }}; do
             echo "::group::$t"
             case $t in
               signal) node test_signal.mjs ;;
               # These make networks of their own.
-              remote|offline|pairing|session) sudo env "COOKIMOTE_EXE=$COOKIMOTE_EXE" "PATH=$PATH" "PYTHONPATH=$(python3 -m site --user-site)" "PLAYWRIGHT_BROWSERS_PATH=$HOME/.cache/ms-playwright" python3 test_$t.py ;;
+              remote|offline|pairing|session|sound|share|icon|number) sudo env "COOKIMOTE_EXE=$COOKIMOTE_EXE" "PATH=$PATH" "PYTHONPATH=$(python3 -m site --user-site)" "PLAYWRIGHT_BROWSERS_PATH=$HOME/.cache/ms-playwright" python3 test_$t.py ;;
               window-*|far-*) COOKIMOTE_SKIN=${t#*-} python3 test_${t%-*}.py ;;
               layout-*) python3 test_layout.py ${t//-/ } ;;
               skins-*) t=${t#*-}; python3 test_skins.py ${t//-/ } ;;

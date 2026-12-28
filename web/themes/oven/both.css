@@ -3,7 +3,7 @@
    Keys, chrome and the inside of the oven are pictures, all made in the same light; everything else here is only colour and shade. */
 html.oven{--night:#0a2523;--land:#123f3c;--key:#1b5450;--big:#23655f;--press:#2f8178;--line:#2f7d74;--milk:#f8ebcd;--milk-big:#efd8a4;--moon:#bcd8cd;--far:#99c2b7;--ink:#1d0c05;--warn:#ffb49a;--warn-bg:#5c2416;--r1:12px;--r2:20px;--r3:26px;background:var(--night)}
 html.oven body{font-family:Jost,ui-rounded,system-ui,sans-serif;font-weight:600;background:var(--night)}
-html.oven :is(h1,h2,#ttl){font-variant-ligatures:none}html.oven #app :is(#ttl,#none h1,#lost h1,#sheetb>h2,.hd h2){font-family:Corben,Georgia,serif;font-weight:700;letter-spacing:0}
+html.oven :is(h1,h2,#ttl){font-variant-ligatures:none}html.oven #app :is(#ttl,#none h1,#lost h1,#sheetb>h2,.hd h2){font-family:Corben,Georgia,system-ui,serif;font-weight:700;letter-spacing:0}
 /* the enamel: deep green, a soft light running over it from the upper left */
 html.oven .sky{background:radial-gradient(130% 60% at 22% -8%,#2f8d83 0,#1f6d66 26%,#144f4b 55%,#0c3634 100%)}
 html.oven :is(#stars,#glow,#hz){display:none}

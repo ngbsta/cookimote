@@ -1,11 +1,14 @@
 //! A pretend PC for the tests on Linux: records everything the phone does and lets a test choose what is "playing".
+mod clip;
 mod crypt;
+mod hear;
 mod wire;
+pub use clip::{number as clip_number, read as clip_read, write as clip_write};
 pub use crypt::{lock, meet as p256_meet, pair as p256_pair, unlock};
+pub use hear::{Ear, Packer};
 pub use wire::Wire;
 
 use crate::app::app;
-use crate::clip::Content;
 use crate::media::{Cmd, Pick, Program, Seen, Show, Tracks, Volume};
 use crate::local::Request;
 use crate::touch::Contact;
@@ -57,8 +60,7 @@ struct Pc {
     nets: Vec<(String, String)>,
     /// The network card every phone seems to have.
     card: Option<String>,
-    /// The clipboard: "text", "png" or "files" (one in a line), and whether it is marked as secret.
-    clip: (&'static str, Vec<u8>, bool),
+    clip: clip::Clip,
     /// Files that another program holds on to, those of which only the name is here, and those that will be chosen in the window for it.
     locked: Vec<String>,
     cloud: Vec<String>,
@@ -70,9 +72,21 @@ struct Pc {
     /// The layout of the keyboard in the window that is in front, and whether Caps Lock and Num Lock are on.
     keyboard: String,
     locks: (bool, bool),
+    /// The programs of the Start menu, how often somebody has asked what is running, and the monitors: those with a light, which of them show something, and a PC that sleeps when they are dark.
+    programs: Vec<String>,
+    loads: u32,
+    light: Vec<u8>,
+    way: &'static str,
+    modern: bool,
+    slide: Option<Slide>,
+    /// Programs that can be started by the name of their file.
+    paths: Vec<String>,
+    /// Whether games can be shown a pad, and how many there were.
+    xbox: bool,
+    pads: usize,
 }
 
-static PC: Mutex<Pc> = Mutex::new(Pc { log: Vec::new(), t0: None, x: 960.0, y: 540.0, text: String::new(), rest: String::new(), bar: Vec::new(), all: false, down: Vec::new(), places: Vec::new(), shows: Vec::new(), at: None, apps: Vec::new(), wins: Vec::new(), shut: "", web: false, boot: "", vol: (40, false, String::new()), mons: Vec::new(), auto: false, wall: String::new(), touch_error: 0, held: Vec::new(), fingers: Vec::new(), tired: false, nets: Vec::new(), card: None, clip: ("", Vec::new(), false), tip: String::new(), locked: Vec::new(), cloud: Vec::new(), picks: Vec::new(), row: false, seen: false, keyboard: String::new(), locks: (false, true) });
+static PC: Mutex<Pc> = Mutex::new(Pc { log: Vec::new(), t0: None, x: 960.0, y: 540.0, text: String::new(), rest: String::new(), bar: Vec::new(), all: false, down: Vec::new(), places: Vec::new(), shows: Vec::new(), at: None, apps: Vec::new(), wins: Vec::new(), shut: "", web: false, boot: "", vol: (40, false, String::new()), mons: Vec::new(), auto: false, wall: String::new(), touch_error: 0, held: Vec::new(), fingers: Vec::new(), tired: false, nets: Vec::new(), card: None, clip: ("", Vec::new(), false), tip: String::new(), locked: Vec::new(), cloud: Vec::new(), picks: Vec::new(), row: false, seen: false, keyboard: String::new(), locks: (false, true), programs: Vec::new(), loads: 0, light: Vec::new(), way: "", modern: false, slide: None, paths: Vec::new(), xbox: true, pads: 0 });
 
 impl Pc {
     fn note(&mut self, v: Value) {
@@ -116,7 +130,7 @@ pub fn main() {
 }
 
 pub fn system_lang() -> &'static str {
-    crate::lang::from_windows(crate::util::test_switch("COOKIMOTE_LANGID").and_then(|v| v.parse().ok()).unwrap_or(0x409))
+    crate::lang::pick(&crate::util::test_switch("COOKIMOTE_LANGS").unwrap_or("en-US".into()).split(',').collect::<Vec<_>>())
 }
 /// Its name in the network. Nobody finds this one, so a test may give it one that is there.
 static NAME: Mutex<String> = Mutex::new(String::new());
@@ -192,26 +206,6 @@ pub fn set_autostart(on: bool) -> bool {
     PC.get().auto = on;
     true
 }
-pub fn clip_read() -> (Content, bool) {
-    let p = PC.get();
-    let what = match p.clip.0 {
-        "text" => Content::Text(String::from_utf8_lossy(&p.clip.1).into()),
-        "png" => Content::Picture(p.clip.1.clone()),
-        "files" => Content::Files(String::from_utf8_lossy(&p.clip.1).lines().map(PathBuf::from).collect()),
-        _ => Content::Nothing,
-    };
-    (what, p.clip.2)
-}
-pub fn clip_write(what: &Content) -> bool {
-    let mut p = PC.get();
-    p.clip = match what {
-        Content::Text(t) => ("text", t.clone().into_bytes(), false),
-        Content::Picture(b) if b.starts_with(b"\x89PNG") => ("png", b.clone(), false),
-        _ => return false,
-    };
-    p.note(json!("clip"));
-    true
-}
 pub fn notify(id: &str, args: &[&str]) {
     let says = crate::lang::tray(app().lang(), id, args);
     PC.get().note(json!({"notify": id, "says": says}));
@@ -232,6 +226,13 @@ pub fn close_far(id: &str, now: bool) {
     if !now {
         app().far_say(id, &json!({"t": "leave"}));
     }
+}
+/// A page that nobody sees, see carry.rs.
+pub fn open_unseen(id: &str) {
+    PC.get().note(json!({"unseen": id}));
+}
+pub fn close_unseen(id: &str) {
+    PC.get().note(json!({"unseen": id, "do": "close"}));
 }
 pub fn small_far(id: &str) {
     PC.get().note(json!({"far": id, "do": "small"}));
@@ -275,6 +276,11 @@ pub fn press(k: crate::keys::Key, down: bool) {
         p.put(if large { c.to_ascii_uppercase() } else { c });
     }
     p.note(json!({"press": k.place, "means": k.means, "down": down}));
+    let ctrl = is(&p, &[0x1d, 0xe01d]);
+    drop(p);
+    if down && ctrl {
+        clip::pressed(k);
+    }
 }
 pub fn locks(caps: bool, num: bool) {
     let mut p = PC.get();
@@ -294,6 +300,21 @@ pub fn window_seen() -> bool {
 pub fn pick_files() {
     let l = PC.get().picks.iter().map(PathBuf::from).collect();
     std::thread::spawn(move || crate::send::these(l));
+}
+/// Chosen like files, but one folder.
+pub fn pick_folder() {
+    let l: Vec<PathBuf> = PC.get().picks.iter().map(PathBuf::from).collect();
+    std::thread::spawn(move || l.into_iter().for_each(crate::shares::add));
+}
+pub fn own_folder(id: &str) -> Option<PathBuf> {
+    Some(app().dir.join("own").join(id))
+}
+pub fn is_hidden(name: &std::ffi::OsStr, _: &std::fs::Metadata) -> bool {
+    name.to_string_lossy().starts_with('.')
+}
+pub fn open_file(p: &Path) -> bool {
+    PC.get().note(json!({"file": p.to_string_lossy()}));
+    true
 }
 pub fn row() -> bool {
     PC.get().row
@@ -339,6 +360,21 @@ pub fn shut_down() -> bool {
     PC.get().note(json!("off"));
     !PC.get().tired
 }
+pub fn can_hibernate() -> bool {
+    !PC.get().modern
+}
+pub fn hibernate() -> bool {
+    PC.get().note(json!("hibernate"));
+    !PC.get().tired
+}
+pub fn lock_up() -> bool {
+    PC.get().note(json!("lock"));
+    true
+}
+pub fn sign_out() -> bool {
+    PC.get().note(json!("signout"));
+    !PC.get().tired
+}
 pub fn restart() -> bool {
     PC.get().note(json!("restart"));
     !PC.get().tired
@@ -348,6 +384,76 @@ pub fn boot() -> &'static str {
 }
 pub fn windows() -> Vec<Window> {
     PC.get().wins.iter().enumerate().map(|(i, w)| Window { id: w.0, app: w.1.clone(), title: w.2.clone(), small: w.3.contains("min"), admin: w.3.contains("admin"), front: i == 0 }).collect()
+}
+/// The first one is in front. Behind its title a test may say more about a window: "exe=powerpnt class=screenclass full", and "stuck" for one that does not come to the front.
+pub fn open_programs() -> Vec<Open> {
+    let said = |w: &str, k: &str| w.split(' ').find_map(|x| x.strip_prefix(k)).map(str::to_string);
+    let l = PC.get().wins.clone();
+    l.into_iter().enumerate().map(|(i, (id, name, title, more))| Open { id, exe: said(&more, "exe=").unwrap_or_else(|| name.to_lowercase()), class: said(&more, "class=").unwrap_or_default(), title, name, front: i == 0, full: more.split(' ').any(|x| x == "full") }).collect()
+}
+pub fn slide() -> Option<Slide> {
+    PC.get().slide.clone()
+}
+pub fn has_program(exe: &str) -> bool {
+    PC.get().paths.iter().any(|p| p == exe)
+}
+pub fn start_program(exe: &str) -> bool {
+    PC.get().note(json!({"start": exe}));
+    true
+}
+pub fn programs() -> Vec<(String, String)> {
+    PC.get().programs.iter().map(|n| (format!("Test.{n}!App"), n.clone())).collect()
+}
+pub fn program_icon(id: &str) -> Option<(&'static str, Vec<u8>)> {
+    PC.get().note(json!({"icon": id}));
+    Some(("image/png", crate::pages::ICON_48.to_vec()))
+}
+/// "hangs" in the text of a window: its program does not answer. "windows": it belongs to Windows.
+pub fn load() -> Load {
+    let l: Vec<_> = PC.get().wins.iter().map(|w| w.3.clone()).collect();
+    let mut tasks: Vec<Task> = Vec::new();
+    for (i, w) in windows().into_iter().enumerate() {
+        match tasks.iter_mut().find(|t| t.name == w.app) {
+            Some(t) => t.windows.push(w),
+            None => tasks.push(Task { id: w.app.clone(), name: w.app.clone(), cpu: 2 + 3 * i as u8, memory: (310 + 500 * i as u64) << 20, stuck: l[i].contains("hangs"), own: !l[i].contains("windows"), windows: vec![w] }),
+        }
+    }
+    let mut p = PC.get();
+    p.loads += 1;
+    Load { cpu: 18, memory: 54, tasks }
+}
+pub fn end(id: &str) -> bool {
+    let mut p = PC.get();
+    p.note(json!({"end": id}));
+    p.wins.retain(|w| w.1 != id);
+    true
+}
+pub fn screens() -> Screens {
+    let p = PC.get();
+    Screens { light: p.light.clone(), several: p.way != "", way: p.way, dark: !p.modern }
+}
+pub fn set_light(i: usize, v: u8) -> bool {
+    let mut p = PC.get();
+    p.note(json!({"light": [i, v]}));
+    p.light.get_mut(i).is_some_and(|l| { *l = v; true })
+}
+pub fn dark() -> bool {
+    PC.get().note(json!("dark"));
+    true
+}
+pub fn show_on(way: &str) -> bool {
+    let mut p = PC.get();
+    p.note(json!({"show": way}));
+    p.way = ["only", "same", "more", "second"].into_iter().find(|w| *w == way).unwrap_or("");
+    true
+}
+pub fn bring(id: u64) -> bool {
+    let mut p = PC.get();
+    let Some(i) = p.wins.iter().position(|w| w.0 == id && !w.3.contains("stuck")) else { return false };
+    let w = p.wins.remove(i);
+    p.wins.insert(0, w);
+    p.note(json!({"front": id}));
+    true
 }
 /// Notepad stands for a program with unsaved work: it asks first, and stays open.
 pub fn window(id: u64, what: &str) -> bool {
@@ -378,6 +484,7 @@ pub fn barred(_: Aim) -> Option<u64> {
 pub fn inbox() -> PathBuf {
     app().dir.join("Downloads").join(crate::app::NAME)
 }
+pub fn from_afar(_: &Path) {}
 pub fn free_space(_: &Path) -> Option<u64> {
     std::env::var("COOKIMOTE_FREE").ok().and_then(|v| v.parse().ok())
 }
@@ -392,6 +499,32 @@ pub fn move_to(x: i32, y: i32) {
     (p.x, p.y) = (x as f64, y as f64);
     p.note(json!({"at": [x, y]}));
 }
+pub fn nudge(x: f64, y: f64) {
+    PC.get().note(json!({"nudge": [x, y]}));
+}
+/// A pad that only writes down what it is told.
+pub struct Pad(usize);
+impl Pad {
+    pub fn new() -> Option<Pad> {
+        let mut p = PC.get();
+        p.pads += 1;
+        let n = p.pads;
+        p.note(json!({"newpad": n}));
+        p.xbox.then_some(Pad(n))
+    }
+    pub fn set(&self, s: &crate::geom::PadState) {
+        PC.get().note(json!({"pad": [self.0, s.buttons, s.lx, s.ly, s.rx, s.ry]}));
+    }
+}
+impl Drop for Pad {
+    fn drop(&mut self) {
+        PC.get().note(json!({"padgone": self.0}));
+    }
+}
+pub fn pads() -> Option<bool> {
+    Some(PC.get().xbox)
+}
+pub fn try_pads() {}
 pub fn wheel(y: i32, x: i32) {
     PC.get().note(json!({"wheel": [y, x]}));
 }
@@ -540,7 +673,7 @@ impl Desk {
         Some(Show {
             title: s("title"), artist: s("by"), album: s("album"), playing: b("play"), pos: Self::pos(n, p.at), dur: n["dur"].as_i64().unwrap_or(0), rate: n["rate"].as_f64().unwrap_or(1.0),
             can_seek: b("seek"), can_skip: b("skip"), can_next: b("next"), can_prev: b("prev"), can_rate: b("rates"), shuffle: n["mix"].as_bool(), repeat: n["loop"].as_u64().map(|v| v as u8),
-            subs: n.get("subs").map_or(Tracks::Switch, tracks), langs: tracks(&n["langs"]), full: n.get("full").is_none_or(|f| f == true), art, hint: if n["hint"] == "kodi" { "kodi" } else { "" },
+            subs: n.get("subs").map_or(Tracks::Switch, tracks), langs: tracks(&n["langs"]), full: n.get("full").is_none_or(|f| f == true), intro: b("intro"), art, hint: if n["hint"] == "kodi" { "kodi" } else { "" },
         })
     }
     pub fn called(&self, _: &str) -> &'static str {
@@ -618,7 +751,9 @@ pub fn test(path: &str, q: &Request) -> String {
     if path == "/test/send" {
         // Chosen in the Explorer.
         let l: Vec<String> = serde_json::from_str(q.q("j")).unwrap_or_default();
-        crate::send::these(l.into_iter().map(PathBuf::from).collect());
+        let l = l.into_iter().map(PathBuf::from).collect();
+        // Dropped on the window with that PC's screen, or anywhere else.
+        if q.q("to").is_empty() { crate::send::these(l) } else { crate::send::drop_on(q.q("to"), l) }
     }
     if path == "/test/set" {
         let v: Value = serde_json::from_str(q.q("j")).unwrap_or_default();
@@ -640,6 +775,13 @@ pub fn test(path: &str, q: &Request) -> String {
                 "wins" => p.wins = x.as_array().into_iter().flatten().map(|w| (w[0].as_u64().unwrap_or(0), w[1].as_str().unwrap_or("").into(), w[2].as_str().unwrap_or("").into(), w[3].as_str().unwrap_or("").into())).collect(),
                 "web" => p.web = x == true,
                 "nets" => p.nets = x.as_array().into_iter().flatten().map(|n| (n[0].as_str().unwrap_or("").into(), n[1].as_str().unwrap_or("").into())).collect(),
+                "xbox" => p.xbox = x == true,
+                "paths" => p.paths = x.as_array().into_iter().flatten().filter_map(|s| Some(s.as_str()?.to_string())).collect(),
+                "programs" => p.programs = x.as_array().into_iter().flatten().filter_map(|s| Some(s.as_str()?.to_string())).collect(),
+                "light" => p.light = x.as_array().into_iter().flatten().map(|l| l.as_u64().unwrap_or(0) as u8).collect(),
+                "way" => p.way = ["only", "same", "more", "second"].into_iter().find(|w| x == w).unwrap_or(""),
+                "slide" => p.slide = x.is_array().then(|| Slide { n: x[0].as_u64().unwrap_or(0) as u32, of: x[1].as_u64().unwrap_or(0) as u32, title: x[2].as_str().unwrap_or("").into(), note: x[3].as_str().unwrap_or("").into() }),
+                "modern" => p.modern = *x == true,
                 "keyboard" => p.keyboard = x.as_str().unwrap_or("").into(),
                 "shut" => p.shut = ["lock", "ask"].into_iter().find(|b| x == b).unwrap_or(""),
                 "boot" => p.boot = ["ask", "hand"].into_iter().find(|b| x == b).unwrap_or(""),
@@ -651,17 +793,11 @@ pub fn test(path: &str, q: &Request) -> String {
                 "tired" => p.tired = x.as_bool().unwrap_or(false),
                 "card" => p.card = x.as_str().map(str::to_string),
                 "clip" => {
-                    let secret = x["secret"].as_bool().unwrap_or(false);
-                    p.clip = if let Some(t) = x["text"].as_str() {
-                        ("text", t.repeat(x["times"].as_u64().unwrap_or(1) as usize).into_bytes(), secret)
-                    } else if let Some(f) = x["png"].as_str() {
-                        ("png", std::fs::read(f).unwrap_or_default(), secret)
-                    } else if let Some(l) = x["files"].as_array() {
-                        ("files", l.iter().filter_map(Value::as_str).collect::<Vec<_>>().join("\n").into_bytes(), secret)
-                    } else {
-                        ("", Vec::new(), secret)
-                    };
+                    drop(p);
+                    clip::set(clip::made_of(x));
+                    p = PC.get();
                 }
+                "copy" => clip::choose(x),
                 "mons" => p.mons = x.as_array().into_iter().flatten().enumerate().map(|(i, m)| Monitor { x: m[0].as_i64().unwrap_or(0) as i32, y: m[1].as_i64().unwrap_or(0) as i32, w: m[2].as_i64().unwrap_or(1920) as i32, h: m[3].as_i64().unwrap_or(1080) as i32, name: m[4].as_str().unwrap_or("").into(), main: i == 0 }).collect(),
                 "locked" | "cloud" | "picks" => {
                     let l = x.as_array().into_iter().flatten().filter_map(|f| Some(f.as_str()?.to_string())).collect();
@@ -671,6 +807,8 @@ pub fn test(path: &str, q: &Request) -> String {
                 "name" => *NAME.get() = x.as_str().unwrap_or("").into(),
                 "ip" => *HERE.get() = x.as_str().unwrap_or("").into(),
                 "seen" => p.seen = x == true,
+                "tone" => hear::TONE.store(x.as_u64().unwrap_or(0) as u32, std::sync::atomic::Ordering::Relaxed),
+                "speaker" => hear::SPEAKER.store(x.as_u64().unwrap_or(0) as u32, std::sync::atomic::Ordering::Relaxed),
                 "anim" | "shape" => set_screen(k, x.as_u64().unwrap_or(0) as u32),
                 "clear" => p.log.clear(),
                 "events" => {
@@ -695,12 +833,12 @@ pub fn test(path: &str, q: &Request) -> String {
         if turned { app().monitors_changed() } else { app().windows_changed() }
     }
     let p = PC.get();
-    json!({"log": p.log, "text": p.text, "rest": p.rest, "x": p.x, "y": p.y, "held": p.held.iter().collect::<String>(), "down": p.down, "places": p.places, "fingers": p.fingers, "vol": [p.vol.0, p.vol.1], "apps": p.apps, "wins": p.wins, "shows": p.shows, "tip": p.tip, "clip": [p.clip.0, if p.clip.0 == "png" { json!(p.clip.1.len()) } else { json!(String::from_utf8_lossy(&p.clip.1)) }], "phones": app().sessions.get().len()}).to_string()
+    json!({"log": p.log, "text": p.text, "rest": p.rest, "x": p.x, "y": p.y, "held": p.held.iter().collect::<String>(), "down": p.down, "places": p.places, "fingers": p.fingers, "vol": [p.vol.0, p.vol.1], "apps": p.apps, "wins": p.wins, "loads": p.loads, "light": p.light, "way": p.way, "shows": p.shows, "tip": p.tip, "clip": [p.clip.0, if p.clip.0 == "png" { json!(p.clip.1.len()) } else { json!(String::from_utf8_lossy(&p.clip.1)) }], "secret": p.clip.2, "phones": app().sessions.get().len()}).to_string()
 }
 
 // ---- the pretend screen ----
 
-pub use crate::geom::{Aim, Cursor, CursorImage, Monitor, News, Pointer, Window};
+pub use crate::geom::{Aim, Cursor, CursorImage, Load, Monitor, News, Open, Pointer, Screens, Slide, Task, Window};
 use crate::cpu::Shot;
 use crate::jpeg::{Planes, Rect};
 use crate::stream::Area;

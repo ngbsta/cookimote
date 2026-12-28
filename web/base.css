@@ -26,4 +26,6 @@ h1,h2,b{font-weight:650}
 .sw.on{background:var(--press)}.sw.on::before{opacity:0;transform:translateX(24px)}.sw.on .ck{opacity:1;transform:translateX(24px)}
 @keyframes roll{to{transform:rotate(360deg)}}
 @keyframes breathe{50%{opacity:.8}}
-@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}}
+/* A line of Korean ends between two words, one of Japanese where a phrase ends. A word that is too long for its place may still be cut. */
+:lang(ko){word-break:keep-all;overflow-wrap:break-word}:lang(ja){line-break:strict;word-break:auto-phrase}

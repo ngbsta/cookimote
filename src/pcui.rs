@@ -1,6 +1,6 @@
 //! What the window on the PC shows and what its buttons do.
 use crate::app::app;
-use crate::plat;
+use crate::{carry, log, plat};
 use crate::util::Lock;
 use crate::link::{In, Msg, Out};
 use crate::local::ws::{Outbox, Reader};
@@ -45,10 +45,10 @@ pub fn state() -> Value {
     json!({
         "t": "state", "lang": a.lang(), "skin": a.skin(), "seq": seq, "log": log,
         "phones": a.phones().iter().map(|s| json!({"id": s.device, "pc": s.is_pc(), "name": s.name(), "road": s.road().name(), "ms": s.ms.load(Ordering::Relaxed), "live": s.view.live()})).collect::<Vec<_>>(), "devices": a.device_list(), "late": a.late_ones(),
-        "paired": a.cfg.get().paired, "host": *a.host.get(), "ports": *a.ports.get(), "addr": a.addresses(), "qr": if l.is_empty() { Value::Null } else { qr(&l) }, "local": local, "code": code, "power": a.power.json(),
+        "paired": a.cfg.get().paired, "host": *a.host.get(), "ports": *a.ports.get(), "addr": a.addresses(), "qr": if l.is_empty() { Value::Null } else { qr(&l) }, "local": local, "code": code, "number": a.remote.number(), "off": a.cfg.get().access.off, "power": a.power.json(),
         "auto": plat::autostart(), "wall": plat::firewall(), "remote": a.remote.state(), "net": a.nets.state(),
         "desk": a.cfg.get().devices.iter().filter(|d| d.pc.is_some()).map(|d| (d.id.clone(), a.desk.says(&d.id))).collect::<serde_json::Map<_, _>>(),
-        "sends": crate::send::window(), "came": crate::files::list(), "ask": crate::send::question(), "row": plat::row(), "tip": plat::row_tip(),
+        "shares": crate::shares::window(), "sends": crate::send::window(), "came": crate::files::list(), "ask": crate::send::question(), "row": plat::row(), "tip": plat::row_tip(),
     })
 }
 
@@ -68,6 +68,8 @@ pub fn run_far(s: TcpStream, rest: Vec<u8>, id: &str) -> io::Result<()> {
             app().fars.get().retain(|f| !Arc::ptr_eq(&f.1, &self.1));
             app().far_over(&self.0);
             self.1.kill();
+            crate::send::dropped(number(&self.1) as u64);
+            carry::look(&self.0);
             app().windows_changed();
         }
     }
@@ -76,7 +78,8 @@ pub fn run_far(s: TcpStream, rest: Vec<u8>, id: &str) -> io::Result<()> {
     let a = app();
     let name = || a.device(id).map(|d| d.name).unwrap_or_default();
     keyboard(out.clone());
-    out.json(&json!({"t": "pc", "p": a.device(id).map(|d| crate::mates::for_page(&d)), "me": plat::pc_name(), "at": crate::remote::own_places(), "lang": a.lang(), "skin": a.skin()}));
+    out.json(&json!({"t": "pc", "p": a.device(id).map(|d| crate::mates::for_page(&d)), "me": plat::pc_name(), "at": crate::remote::own_places(), "by": number(&out), "lang": a.lang(), "skin": a.skin()}));
+    carry::look(id);
     while let Some(m) = r.next()? {
         let Msg::Text(t) = m else { continue };
         let v: Value = serde_json::from_str(&t).unwrap_or_default();
@@ -86,6 +89,9 @@ pub fn run_far(s: TcpStream, rest: Vec<u8>, id: &str) -> io::Result<()> {
                 let live = v["live"] == true;
                 if a.desk.stands(id, live, v["ms"].as_u64().unwrap_or(0)) {
                     a.event(if live { "far-on" } else { "far-off" }, &[&name()]);
+                    // From now on this one takes along what there is for that PC. Or what it has begun waits for the next one.
+                    if live { plat::close_unseen(id) } else { crate::send::dropped(number(&out) as u64) }
+                    carry::look(id);
                 }
                 if let (Some(w), Some(h)) = (v["size"][0].as_u64(), v["size"][1].as_u64()) {
                     plat::size_far(id, w, h);
@@ -109,7 +115,6 @@ pub fn run_far(s: TcpStream, rest: Vec<u8>, id: &str) -> io::Result<()> {
             // What its buttons do, and what went wrong in it.
             "small" => plat::small_far(id),
             "close" => plat::close_far(id, true),
-            "oops" => crate::log::line("remote", &format!("our window: {}", crate::log::harmless(v["v"].as_str().unwrap_or("")))),
             _ => about(id, &v, &out),
         }
     }
@@ -129,10 +134,40 @@ fn keyboard(to: Arc<Outbox>) {
         }
     });
 }
+/// A page that nobody sees and that only carries files, see carry.rs.
+pub fn run_unseen(s: TcpStream, rest: Vec<u8>, id: &str) -> io::Result<()> {
+    s.set_read_timeout(None)?;
+    let out = Outbox::start(s.try_clone()?)?;
+    struct Leave(String, Arc<Outbox>);
+    impl Drop for Leave {
+        fn drop(&mut self) {
+            self.1.kill();
+            crate::send::dropped(number(&self.1) as u64);
+            carry::ends(&self.0);
+        }
+    }
+    let _leave = Leave(id.into(), out.clone());
+    let mut r = Reader::new(s, out.clone(), rest);
+    out.json(&json!({"t": "pc", "p": app().device(id).map(|d| crate::mates::for_page(&d)), "at": crate::remote::own_places(), "by": number(&out)}));
+    carry::begins(id, &out);
+    while let Some(m) = r.next()? {
+        let Msg::Text(t) = m else { continue };
+        let v: Value = serde_json::from_str(&t).unwrap_or_default();
+        match v["t"].as_str().unwrap_or("") {
+            "stands" => carry::stands(id, v["live"] == true),
+            // It has nothing more to do, or it did not get there.
+            "close" => plat::close_unseen(id),
+            _ => about(id, &v, &out),
+        }
+    }
+    Ok(())
+}
 /// What a page has to say about a paired PC, whichever window it is in.
 fn about(id: &str, v: &Value, out: &Outbox) {
     let a = app();
     match v["t"].as_str().unwrap_or("") {
+        "file" => crate::send::carried(v["id"].as_str().unwrap_or(""), v["do"].as_str().unwrap_or("")),
+        "oops" => crate::log::line("remote", &format!("our window: {}", crate::log::harmless(v["v"].as_str().unwrap_or("")))),
         "keep" => a.mate(id, |d| {
             if let Some(m) = &mut d.pc {
                 m.last = m.last.max(v["n"].as_u64().unwrap_or(0));
@@ -208,6 +243,27 @@ fn command(v: &Value, out: &Arc<Outbox>) {
             a.new_code(number(out));
         }
         "nocode" => return a.drop_code(number(out)),
+        // The password of this PC. It is only told when somebody wants to see it.
+        "password" => {
+            let new = match text("do") {
+                "show" => Ok(()),
+                "invent" => return out.json(&json!({"t": "password", "new": crate::access::invent()})),
+                "off" => {
+                    a.cfg.get().access.off = v["v"] == true;
+                    a.remote.password_changed();
+                    a.save();
+                    a.windows_changed();
+                    return;
+                }
+                _ => a.cfg.get().access.choose(text("v"), &plat::pc_name()),
+            };
+            if new.is_ok() && text("do") != "show" {
+                a.remote.password_changed();
+                a.save();
+                log::line("window", "the password of this PC is another one now");
+            }
+            return out.json(&json!({"t": "password", "v": a.cfg.get().access.password(), "no": new.err()}));
+        }
         "net" => return a.nets.answer(v["v"] == true),
         "allow" => return a.remote.allow(v["v"] == true, v["n"].as_str()),
         // ---- other PCs ----
@@ -231,6 +287,8 @@ fn command(v: &Value, out: &Arc<Outbox>) {
             return out.json(&json!({"t": "pcs", "l": l}));
         }
         "keep" | "lost" | "missing" => return about(text("id"), v, out),
+        // The page has asked it. If something waits for that PC, this is the moment.
+        "online" => return carry::is_there(text("id")),
         "connect" => match a.desk.call(text("id")) {
             // Its window may still be there from the last time, and only say why that is over.
             Ok(()) if a.fars.get().iter().any(|f| f.0 == text("id")) => {
@@ -265,6 +323,12 @@ fn command(v: &Value, out: &Arc<Outbox>) {
         }
         // Files for a phone: choose some, say for which device, take one back.
         "pick" => return plat::pick_files(),
+        // Which folders a phone may look into. Nobody else can say that.
+        "share" => match text("do") {
+            "add" => return plat::pick_folder(),
+            "remove" => return crate::shares::remove(text("id")),
+            _ => return crate::shares::turn(text("id"), v["v"] == true),
+        },
         "to" => return crate::send::choose(v["id"].as_str()),
         "unsend" => return crate::send::cancel(v["id"].as_str().unwrap_or_default()),
         "again" => crate::send::again(text("id")),

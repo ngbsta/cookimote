@@ -48,6 +48,7 @@ jobs:
         with: { name: files, path: out }
       - shell: powershell
         run: |
+          python setup\languages.py
           tests\windows\wizard.ps1 (Resolve-Path out\Cookimote-Setup.exe) '${{ matrix.what }}' "$pwd\pictures"
           exit $LASTEXITCODE
 

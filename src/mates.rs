@@ -1,5 +1,5 @@
-//! Other PCs that are paired with this one. Each of the two can come to the other. How such a PC comes to us stands in the list of devices, as for any phone (devices.rs); how we
-//! come to it stands here. Both belong together: they are made in one conversation (remote/pairing.rs) and go together.
+//! Other PCs that are paired with this one. How such a PC comes to us stands in the list of devices, as for any phone (devices.rs); how we come to it stands here. Either can be missing:
+//! whoever types the number and the password of a PC can come to that one, and it cannot come back. When the two are parted, both ways go.
 //!
 //! They are kept in a file of their own beside the settings, because versions before 3.3 throw away whatever they do not know in there. So somebody can go back to one of those
 //! and come again, and nothing is lost.
@@ -14,14 +14,14 @@ use std::path::Path;
 use std::sync::Mutex;
 
 /// The number of the conversation between two PCs. It counts up whenever that changes, also from one pre-release to the next: then the older one has to be updated.
-pub const TALK: u64 = 1;
+pub const TALK: u64 = 3;
 const FILE: &str = "pcs.json";
 
 /// How we come to another PC, and how its window was last.
 #[derive(Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Mate {
-    /// Our own keys for it, first the private one.
+    /// Our own keys for it, first the private one. Empty if we have no way there.
     pub me: Secret,
     /// Its public key. That is also how it is known again.
     pub key: String,
@@ -44,6 +44,14 @@ pub struct Home {
 impl Mate {
     pub fn new(me: &Pair, key: &str, hub: &str, slot: &str) -> Mate {
         Mate { me: Secret::new(hex(&me.private) + &hex(&me.public)), key: key.into(), hub: hub.into(), slot: slot.into(), ..Default::default() }
+    }
+    /// One that comes to us, and that we cannot come to.
+    pub fn who_comes(key: &str, hub: &str) -> Mate {
+        Mate { key: key.into(), hub: hub.into(), ..Default::default() }
+    }
+    /// Whether we can come to it.
+    pub fn is_open(&self) -> bool {
+        !self.me.get().is_empty()
     }
     /// Remembers something about its window, next to what is there already.
     pub fn keep(&mut self, new: &serde_json::Map<String, Value>) {
@@ -87,7 +95,7 @@ pub fn load(dir: &Path, own: &str) -> io::Result<(Vec<Device>, Option<[i32; 2]>)
     if k.own != own {
         k.l.clear();
     }
-    let l = k.l.into_iter().filter(|e| e.pc.pair().is_some() && !e.device.far.is_empty()).map(|e| Device { pc: Some(e.pc), ..e.device }).collect();
+    let l = k.l.into_iter().filter(|e| e.pc.pair().is_some() || !e.device.far.is_empty()).map(|e| Device { pc: Some(e.pc), ..e.device }).collect();
     Ok((l, k.sign))
 }
 /// Writes them down, if that is anything new.

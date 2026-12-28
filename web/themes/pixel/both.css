@@ -3,6 +3,8 @@
    step and their edges never blur. --f is the same for the letters, of which there are three sizes, each drawn for its own. */
 html.pixel{--f:2px;--f1:calc(var(--f)*9.3335);--f2:calc(var(--f)*13.5);--f3:calc(var(--f)*17);--u:2px;--u2:calc(var(--u)*2);--u3:calc(var(--u)*3);--u4:calc(var(--u)*4);--u6:calc(var(--u)*6);
   --night:#120a28;--land:#1a0f36;--key:#33215f;--big:#4a3390;--press:#6a4fc0;--line:#4a3390;--milk:#fff4dc;--milk-big:#ffc56b;--moon:#cfc2f2;--far:#a596dc;--ink:#1d1140;--warn:#ff9fae;--warn-bg:#5a1c3c;--r1:0px;--r2:0px;--r3:0px;background:var(--night);font-synthesis:none}
+/* The letters of Jersey are small for their size. Those of the device, which stand in for them here, are not. */
+html.pixel:is(:lang(el),:lang(ru),:lang(uk),:lang(ja),:lang(ko),:lang(zh)){--f1:calc(var(--f)*7.8);--f2:calc(var(--f)*11);--f3:calc(var(--f)*14)}
 html.pixel body{font:400 var(--f1)/20px "Jersey 10",ui-monospace,system-ui,sans-serif;background:var(--night);-webkit-font-smoothing:none;font-synthesis:none}
 html.pixel #app :is(button,span,small,p,b,i,input,textarea,li,h2,label){font-size:var(--f1);line-height:20px;font-weight:400;letter-spacing:0;font-family:inherit}
 html.pixel #app :is(h1,.big,#besc){font:400 var(--f2)/28px "Jersey 15","Jersey 10",system-ui,sans-serif;letter-spacing:0}
@@ -11,12 +13,12 @@ html.pixel :is(#stars,#glow,#hz){display:none}
 html.pixel :focus-visible{outline:var(--u) solid var(--milk);outline-offset:var(--u)}
 #px-sky,#px-pad{position:absolute;left:0;top:0;image-rendering:pixelated;pointer-events:none}
 /* ---- a key ---- */
-html.pixel body :is(.k,.t,.btn,.x,.x:disabled,#clicks button,.fav,.cut button,#tongue,#opts .k.on){--fc:#4a3390;--hi:#7d60d4;--lo:#2d1d63;--ol:#0f0822;border-radius:0;color:var(--milk);transition:none;
+html.pixel body :is(.k,.t,.btn,.x,.x:disabled,#clicks button,.tile i,.b-key,.pane,.card,.got1,.up,#tmenu,#tongue,#opts .k.on){--fc:#4a3390;--hi:#7d60d4;--lo:#2d1d63;--ol:#0f0822;border-radius:0;color:var(--milk);transition:none;
   background:linear-gradient(var(--hi) 0 0) left var(--u2) top var(--u)/calc(100% - var(--u4)) var(--u),linear-gradient(var(--hi) 0 0) left var(--u) top var(--u2)/var(--u) calc(100% - var(--u6)),
     linear-gradient(var(--lo) 0 0) left var(--u2) bottom var(--u)/calc(100% - var(--u4)) var(--u2),linear-gradient(var(--lo) 0 0) right var(--u) top var(--u2)/var(--u) calc(100% - var(--u4)),
     linear-gradient(var(--fc) 0 0) left var(--u) top var(--u)/calc(100% - var(--u2)) calc(100% - var(--u2)),
     linear-gradient(var(--ol) 0 0) left var(--u) top 0/calc(100% - var(--u2)) 100%,linear-gradient(var(--ol) 0 0) left 0 top var(--u)/100% calc(100% - var(--u2));background-repeat:no-repeat}
-html.pixel body :is(.k,.t,.btn,.x,#clicks button):is(.dn,:active){--hi:#2d1d63;--lo:#5a40a8;--fc:#3d2a7c;color:#fff;padding-top:var(--u2)}
+html.pixel body :is(:is(.k,.t,.btn,.x,.b-key,.pane,.card,#tmenu,#clicks button):is(.dn,:active),.tile:active i){--hi:#2d1d63;--lo:#5a40a8;--fc:#3d2a7c;color:#fff;padding-top:var(--u2)}
 html.pixel body #app .k{--fc:#3b2877;--hi:#6448b4;--lo:#251654}
 html.pixel body #app :is(.k.lit,.k.on){--fc:#4fc894;--hi:#b6f7d4;--lo:#26856b;color:var(--ink)}
 html.pixel #app #besc{--fc:#c83c57;--hi:#f58ea0;--lo:#862446}html.pixel #app #besc.dn{--fc:#ab3049;--hi:#862446;--lo:#c83c57}

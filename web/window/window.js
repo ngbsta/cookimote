@@ -10,8 +10,7 @@ const listed = (...l) => l.filter(Boolean).join({ ja: '、', zh: '，' }[LANG.sl
 
 function render() {
   if (!st) return;
-  LANG = st.lang;
-  document.documentElement.lang = LANG;
+  speak(st.lang, render);
   paint();
   change(st.skin, () => { skinSay('state', st); fitted = ''; fit(); });      // another theme has other letters
   const now = st.phones.length;
@@ -29,17 +28,17 @@ function render() {
 /* Everything in the sky shrinks a little until it fits: some languages need more words than others, and a notice takes room as well. */
 let fitted = '';
 function fit() {
-  const top = $('top'), is = [innerWidth, innerHeight, LANG, SKIN, pc.className, $('say').textContent, $('alert').textContent, $('alert').hidden].join('|');
+  const top = $('top'), is = [innerWidth, innerHeight, LANG, SKIN, pc.className, $('say').textContent, $('add').textContent, $('alert').textContent, $('alert').hidden].join('|');
   if (is === fitted) return;
   fitted = is;
-  const told = $('alert').offsetHeight, px = (e, ...l) => l.reduce((n, k) => n + parseFloat(getComputedStyle(e)[k]), 0);
+  const box = $('add').hidden ? $('say') : $('add'), told = $('alert').offsetHeight, px = (e, ...l) => l.reduce((n, k) => n + parseFloat(getComputedStyle(e)[k]), 0);
   const room = top.clientHeight - px(top, 'paddingTop', 'paddingBottom') - (told && told + px($('alert'), 'marginTop'));
   /* First everything stays and shrinks a little. Where that is not enough, what is not needed goes. */
   const fits = (tight, least) => {
     top.classList.toggle('tight', tight);
     for (let k = 100; k >= least; k -= 3) {
       top.style.setProperty('--k', k / 100);
-      if ($('say').offsetHeight <= room) return true;
+      if (box.offsetHeight <= room) return true;
     }
     return false;
   };
@@ -52,6 +51,7 @@ addEventListener('resize', fit);
 function renderTop(q) {
   const on = st.phones.length > 0, add = !q && adding.shown(), added = !q && adding.added();
   $('answer').hidden = !q && !added;
+  $('say').hidden = add;
   $('acts').hidden = !!q || add || !!added;
   if (q) [$('yes').textContent, $('no').textContent] = [q.yes || '', q.no || ''];
   if (added) $('yes').textContent = t('ok');
@@ -59,10 +59,9 @@ function renderTop(q) {
   $('no').hidden = !(q && q.no);
   const looks = [on ? 'on' : 'off', q ? 'asks' : added ? 'added' : add ? 'adds' : '', q && q.n ? 'digits' : '', q && q.qr ? 'qr' : '', q && q.to ? 'whom' : 'tab-' + tab, notice && 'told'].filter(Boolean).join(' ');
   if (pc.className !== looks) { pc.className = looks; skinSay('size'); }
-  $('head').textContent = q ? q.head : added ? t('added') : add ? t(on ? 'add' : 'none') : t('on');
+  $('head').textContent = q ? q.head : added ? t('added') : t('on');
   $('head').classList.toggle('long', !!q && q.head.length > 40);
-  $('sub').hidden = add;
-  fill($('sub'), q ? esc(q.sub) : added ? esc(t('addedB', added)) : here().map(who).join(''));
+  fill($('sub'), q ? esc(q.sub) : added ? esc(added.by ? t('addedBy', added.name) : t('addedB', added.name)) : here().map(who).join(''));
   if (q && q.n) $('dig').textContent = q.n;
 }
 /* Who is connected: four at most, the rest as a number. */
@@ -107,7 +106,7 @@ function choices(q) {
   if (is === chosen) return;
   chosen = is;
   if (!is) return;
-  $('tol').innerHTML = q.to.map(d => `<button class="dev${d.on ? ' on' : ''}" data-d="${esc(d.id)}"><i class="dk">${icon(d.tablet ? 'tablet' : 'phone', 22)}</i><span class="dn"><b>${esc(d.name)}</b><span>${esc(d.on ? t('on') : t('s-later', d.name))}</span></span></button>`).join('');
+  $('tol').innerHTML = q.to.map(d => `<button class="dev${d.on ? ' on' : ''}" data-d="${esc(d.id)}"><i class="dk">${icon(d.pc ? 'pc' : d.tablet ? 'tablet' : 'phone', 22)}</i><span class="dn"><b>${esc(d.name)}</b><span>${esc(d.on ? t('on') : d.pc ? devices.seen(d) : t('s-later', d.name))}</span></span></button>`).join('');
   const l = $$('#tol button');
   l.forEach(b => { b.onclick = () => tell({ t: 'to', id: b.dataset.d }); });
   arrows($('tol'), 1);
@@ -127,7 +126,7 @@ function renderAlert(q) {
 $('alertb').onclick = () => tell({ power: { t: 'cancel' }, wall: { t: 'wall' }, net: { t: 'net', v: true }, old: { t: 'get' } }[notice]);
 function tick() {
   if (!st || !st.power) return;
-  $('alertt').textContent = t({ sleep: 'sleeps', restart: 'restarts' }[st.power.do] || 'ends', span(Math.max(0, st.power.left - (performance.now() - at))));
+  $('alertt').textContent = t({ sleep: 'sleeps', restart: 'restarts', hibernate: 'deeps', signout: 'signs' }[st.power.do] || 'ends', span(Math.max(0, st.power.left - (performance.now() - at))));
 }
 
 /* ---- the tabs ---- */
@@ -140,12 +139,12 @@ function renderTabs(q) {
   }
   devices.render();
   files.render();
+  shares.render();
   settings.render();
   choices(q);
 }
 function show(n, focus) {
   tab = n;
-  settings.langs(false);
   render();
   if (focus) $('t-' + n).focus();
 }
@@ -180,28 +179,9 @@ addEventListener('keydown', e => {
   const q = question();
   if (q && q.to) return tell({ t: 'to', id: null });
   if (sure.of) return sure.calm();
-  if (!devices.closeMenu() && !settings.close() && !q) adding.cancel();
+  if (!devices.closeMenu() && !deep.close() && !q) adding.cancel();
 });
 
-/* Files that are dropped here, whichever tab is open. A page never learns where they are, so it hands them on unseen to the program around it. */
-(() => {
-  const out = window.chrome && chrome.webview;
-  if (!out || !out.postMessageWithAdditionalObjects) return;
-  let k = 0;
-  const some = e => [...e.dataTransfer.types].includes('Files');
-  function over(on) {
-    $('dropz').hidden = !on;
-    clearTimeout(k);
-    if (on) k = setTimeout(over, 500, false);
-  }
-  addEventListener('dragover', e => { if (!some(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; over(true); });
-  addEventListener('drop', e => {
-    if (!some(e)) return;
-    e.preventDefault();
-    over(false);
-    if (e.dataTransfer.files.length) out.postMessageWithAdditionalObjects('files', e.dataTransfer.files);
-  });
-})();
 $('send').onclick = () => tell({ t: 'pick' });
 
 /* ---- what the program says ---- */
@@ -210,8 +190,9 @@ function heard(v) {
   if (!st) return;
   if (v.t === 'sends') { st.sends = v.l; files.render(); }
   if (v.t === 'ms') { st.phones.forEach((p, i) => { if (v.l[i]) p.ms = v.l[i]; }); render(); }
+  if (v.t === 'password') pass.heard(v);
   if (v.t === 'failed') devices.failed(v);
-  if (v.t === 'mated') adding.mated(v.id);
+  if (v.t === 'mated') adding.mated(v.id, true);
   if (v.t === 'here') devices.said(v.id, 'here');
 }
 function connect() {
@@ -224,7 +205,7 @@ setInterval(tick, 500);
 /* How fast the phones answer; and the PC looks whether the code has had its time. */
 setInterval(() => { if (st && !document.hidden) tell({ t: 'ms', soon: !!(st.remote && st.remote.soon) }); }, 2000);
 $('stars').innerHTML = '<svg>' + [[2.6, 24, 1.2], [18, 6, 1], [31, 12, 1.4], [47, 7, 1], [58, 24, 1.2], [63, 9, .9], [93, 8, 1.3], [97, 38, 1], [60, 58, 1.1], [3, 62, 1], [52, 78, .9], [95, 70, .9]].map(([x, y, r]) => `<circle cx="${x}%" cy="${y}%" r="${r}" fill="#efd7a8" opacity="${.25 + r * .2}"/>`).join('') + '</svg>';
-const themeFile = p => Promise.resolve(p + '?v=%BUILD%');
+const themeFile = p => Promise.resolve(p + '?v=%BUILD%'), wordsFile = l => themeFile(`/lang/${l}/window`);
 draw();
 change(THEMES.map(k => k.id).find(k => page.classList.contains(k)));
 fontsReady(() => { skinSay('size'); if (st) render(); });

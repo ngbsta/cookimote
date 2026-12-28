@@ -30,6 +30,10 @@ on.arrived = v => {
   way.at().then(at => program.tell({ t: 'been', at, addr: v.addr }));
   setTimeout(appear, 800);
 };
+/* Files on their way to the other PC, or on the way here: how far they are says the main window. */
+carry.gently = true;
+carry.news.begins = (x, out) => { if (out) says.note('fGo', [x.name]); };
+carry.news.done = (x, out, why) => { if (out && live && why !== 'left') says.note(why ? 'fBad' : 'fThere', [x.name]); };
 /* The last word, before the window goes away. */
 function leave() {
   keys.free();
@@ -40,10 +44,14 @@ on.away = () => {
   keys.free();
   drop();
 };
-on.live = () => {
+on.live = v => {
   keys.begin();
   stage.begin();
+  sound.begin();
+  carry.begin(v.files);
 };
+on.gone = sound.end;
+on.muted = () => bar.render();
 /* Somebody wants to go back there. This PC may have something else going on by now. */
 async function rejoin(take) {
   const no = (await program.ask({ t: 'call' })).v;
@@ -73,8 +81,7 @@ on.pictured = () => {
 
 /* ---- what the program around the page says ---- */
 function dress(v) {
-  LANG = v.lang;
-  document.documentElement.lang = LANG;
+  speak(v.lang, () => dress(v));
   paint();
   change(v.skin, says.render);
   says.render();
@@ -83,9 +90,11 @@ const HEARS = {
   async pc(v) {
     dress(v);
     called(v.p);
+    carry.by = v.by;
     if (!v.p) return state('off', 'gone');
-    const { q = 2, mon = 0 } = v.p.window || {}, p = await mates.read(v.p);
+    const { q = 2, mon = 0, sound: heard = true } = v.p.window || {}, p = await mates.read(v.p);
     stage.look(q, mon);
+    sound.play(heard);
     Object.assign(offer, { at: v.at, take: program.take });
     way = wayTo(p, { keep: () => mates.keep(p), lose: () => program.tell({ t: 'lost' }), wait() {}, page: async () => true, says: offer });
     connect();
@@ -93,6 +102,9 @@ const HEARS = {
   looks: dress,
   name: v => called(v),
   again(v) { if (!live) rejoin(v.take); },
+  /* What waits here for the other PC, and what is to be said about it. */
+  sends: v => carry.ours(v.l),
+  says: v => says.text(v.v),
   /* The layout of the keyboard on this PC, as it is right now. */
   keyboard: v => keys.mine(v.v),
   /* This PC is locked, or no longer. */
@@ -117,7 +129,7 @@ const noticed = () => stage.rest(away || seen && document.hidden);
 document.addEventListener('visibilitychange', noticed);
 
 /* a picture of a theme, now and later */
-const themeFile = p => Promise.resolve(p + '?v=%BUILD%');
+const themeFile = p => Promise.resolve(p + '?v=%BUILD%'), wordsFile = l => themeFile(`/lang/${l}/remote`);
 draw();
 change(THEMES.map(k => k.id).find(k => page.classList.contains(k)));
 fontsReady(() => skinSay('size'));

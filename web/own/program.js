@@ -2,7 +2,8 @@
    The program hands the page what it needs and does what it says. Nobody else can speak to it this way: the address only exists on this PC, and there is a word in it that is new
    with every start. The pages that open here are the main window (window/) and the screen of another PC (remote/). */
 const program = (() => {
-  const query = new URLSearchParams(location.search), word = query.get('t'), far = query.get('far') || '';      // far: which other PC this window is about
+  const query = new URLSearchParams(location.search), word = query.get('t');
+  const unseen = query.get('unseen') || '', far = query.get('far') || unseen;      // which other PC this page is about, and whether nobody sees it
   const waiting = [];
   let socket = null;
   const address = (path, more) => `ws://${location.host}${path}?${new URLSearchParams({ t: word, ...more })}`;
@@ -18,7 +19,7 @@ const program = (() => {
     /* hear(message) gets everything that nobody has asked for. lost(ever) comes when the program is gone, and says whether it was ever there. */
     open(hear, lost) {
       let ever = false;
-      socket = new WebSocket(address('/pcws', far && { far }));
+      socket = new WebSocket(address('/pcws', unseen ? { unseen } : far && { far }));
       socket.onmessage = e => {
         ever = true;
         const v = JSON.parse(e.data);
@@ -27,6 +28,15 @@ const program = (() => {
       socket.onclose = () => { waiting.length = 0; lost(ever); };
     },
     tell(o) { if (socket && socket.readyState === 1) socket.send(JSON.stringify(o)); },
+    /* What only our own windows may ask for, see src/local/own.rs. Promises the bytes and what was said about them. They are read to the end in any case: until then a browser keeps everything
+       that went out with the question as well, and with files that is a lot. */
+    async fetch(path, more, how) {
+      const r = await fetch(`${path}?${new URLSearchParams({ t: word, ...more })}`, how), bytes = await r.arrayBuffer();
+      if (r.ok) return { bytes, says: k => r.headers.get(k) };
+      let why = r.status;
+      try { why = JSON.parse(textOf(new Uint8Array(bytes))).why || why; } catch (e) {}
+      throw { why };
+    },
     /* Tells it something and promises the next message of that kind. */
     ask(o, kind = o.t) {
       return new Promise(ok => { waiting.push({ kind, ok }); this.tell(o); });
@@ -47,6 +57,7 @@ const host = {
 const line = {
   stun: /*STUN*/[],
   open: (hub, slot) => new WebSocket(program.address('/line', { hub, slot })),
+  dial: number => new WebSocket(program.address('/line', { number })),
   missing: () => program.ask({ t: 'missing' }).then(v => v.v),
   asking: async () => false,
 };
@@ -62,3 +73,5 @@ const mates = {
 };
 /* A place on the page that only changes when there is something new, so nothing in it loses the focus. */
 function fill(e, html) { if (e.html !== html) { e.html = html; e.innerHTML = html; } }
+/* A switch, on or off. */
+function flip(e, on) { e.classList.toggle('on', on); e.setAttribute('aria-checked', on); }

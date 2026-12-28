@@ -5,14 +5,16 @@ html.oven .cap{color:#f8ebcd}
 html.oven #bar .lk.sq{color:#f8ebcd}
 html.oven #bar .lk.sq:hover{background:#ffffff1f}
 html.oven .seg{box-shadow:inset 0 2px 5px #00000080,0 1px 0 #ffffff24}
+html.oven #lag{color:var(--milk)}
 html.oven #menu p{color:#4a2c16;font-weight:600}
+html.oven #menu .r{color:var(--ink)}
 html.oven #menu .seg button:not([aria-checked=true]){color:var(--moon)}
 html.oven #menu .seg button:not([aria-checked=true]):is(:hover,:focus-visible){background:none;color:var(--milk)}
 html.oven #menu .btn,html.oven #menu .btn:is(:hover,:focus-visible){background:none;color:var(--ink)}
 html.oven #menu :focus-visible{outline:2px solid #1f6d66}
 html.oven :is(#word,#note,#tip){background:radial-gradient(130% 90% at 22% -8%,#2f8d83 0,#1f6d66 45%,#185a54 100%);box-shadow:inset 0 1px 0 #ffffff2e,0 18px 50px #03110fb0}
 html.oven #word{border-radius:18px}
-html.oven #wordt{font-family:Corben,Georgia,serif;font-weight:700;font-size:18.5px;color:#fdf0d2}
+html.oven #wordt{font-family:Corben,Georgia,system-ui,serif;font-weight:700;font-size:18.5px;color:#fdf0d2}
 html.oven :is(#wordb,#note,#tip){font-weight:600}
 html.oven #word .btn.main{color:var(--ink);border-image-source:url(pics/key.webp)}
 html.oven #word .btn.main:active{border-image-source:url(pics/key-dn.webp)}

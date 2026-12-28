@@ -53,17 +53,30 @@ pub fn answer(a: Ask) -> Option<Answer> {
         Some(s) => f(&s, a),
         None => Answer::no(403, ""),
     };
+    // Nobody sees that such a PC is connected, so it does not get to see anything either.
+    if a.from.as_ref().is_some_and(|s| s.carries()) && !matches!(a.path, "/up" | "/get") {
+        return Some(Answer::no(403, ""));
+    }
     Some(match (a.post, a.path) {
         (true, "/up") => known(a, files::receive),
+        // How much of a file from another PC is here already.
+        (false, "/up") => known(a, |s, a| files::piece(&s.device, a, &|| false)),
         (true, "/clip") => known(a, clip::receive),
-        (false, "/clip") => known(a, |s, a| Answer { code: 200, kind: "application/octet-stream", body: clip::answer(s, a.q("sure") == "1"), keep: Keep::Never }),
+        (false, "/clip") => known(a, clip::give),
         (false, "/get") => known(a, send::piece),
         (false, "/thumb") => known(a, send::thumb),
+        // The picture of a program in the list of them.
+        (false, "/program") => {
+            a.from.as_ref()?;
+            let (kind, body) = crate::boards::icon(a.q("id"))?;
+            Answer { code: 200, kind, body, keep: Keep::Minutes }
+        }
         (false, "/art") => {
             a.from.as_ref()?;
             let art = app().media.art(a.q("v"))?;
             Answer { code: 200, kind: art.0, body: art.1.clone(), keep: Keep::Minutes }
         }
+        (false, p) if p.starts_with("/lang/") => Answer { code: 200, kind: "application/json", body: crate::lang::file(&p[6..])?, keep: Keep::Forever },
         (false, p) => {
             let (kind, body) = pages::theme(p.strip_prefix("/theme/")?)?;
             Answer { code: 200, kind, body, keep: Keep::Forever }

@@ -100,7 +100,7 @@ def above(n):
     shot(n); y, e = g.at('#type', .5, 1)[1], edge(); print('EDGE', n, round(y), e, g.ev("JSON.stringify([innerHeight, visualViewport.height, host.free(visualViewport.height), !!document.fullscreenElement, app.className])"), flush=True); check(f'{n}: the typing bar stands on the keyboard', (0 if g.ev('host.chrome') < 113 and not g.ev('S.corr') else e - 12) < y < e + 8, [y, e])      # Chrome 109 takes the keyboard off twice for a password, and hears a finger only above that: there it stands higher
 def fits(n):
     """Nothing may stick out, and the picture shows it."""
-    shot(n); bad = g.ev("[...document.querySelectorAll('button,h1,p,input')].filter(e => { const r = e.getBoundingClientRect(); return r.width && e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && !e.closest('.scroll,#sheetb') && (r.left < -1 || r.right > innerWidth + 1 || r.top < -1 || r.bottom > innerHeight + 1); }).map(e => e.id || e.textContent).join(', ')"); check(f'{n}: nothing sticks out', not bad, bad)
+    shot(n); bad = g.ev("[...document.querySelectorAll('button,h1,p,input')].filter(e => { const r = e.getBoundingClientRect(); return r.width && e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && !e.closest('#grab,.scroll,#board,#app:not(.sheet) #sheet,#sheetb') && (r.left < -1 || r.right > innerWidth + 1 || r.top < -1 || r.bottom > innerHeight + 1); }).map(e => e.id || e.textContent).join(', ')"); check(f'{n}: nothing sticks out', not bad, bad)
 
 print(sh('getprop', 'ro.build.version.release'), sh(f'dumpsys package {APP} | grep versionName'), sh('dumpsys package com.google.android.inputmethod.latin | grep versionName'), sh('settings', 'get', 'secure', 'default_input_method'), flush=True)
 sh("echo 'chrome --disable-fre --no-default-browser-check --no-first-run --remote-allow-origins=*' > /data/local/tmp/chrome-command-line"); sh('am', 'set-debug-app', '--persistent', APP); sh('settings', 'put', 'global', 'development_settings_enabled', '1')
@@ -165,9 +165,9 @@ def files():
     take('a', 'a photo', ['Fotoğraf ığü 写真 🍪.png']); take('b', 'a document', ['-Vertrag & Anlage %20 (2).docx']); take('c', 'three at once', ['eins.docx', 'zwei.zip', 'drei.mp4'], 200); take('d', 'a PDF', ['Bilet.pdf'])
     # more than a page may hold: the browser fetches it by itself
     most = g.ev('host.keep.most'); g.ev("host.keep.most = 1e6; store.set('addr', []); 0"); take('e', 'a large one', ['40M Film.mkv'], 90); g.ev(f'host.keep.most = {most}; 0')
-    was = g.ev('inbox.length'); pc.get('/test/send?j=' + urllib.parse.quote(json.dumps([make('nicht jetzt.docx')]))); g.on("noteE.classList.contains('open')", 15); time.sleep(.5); g.tap('#notel'); time.sleep(.8)
-    if g.ev("noteE.classList.contains('on') && notes[noteOf].at === 'new'"): print('AGAIN Later', flush=True); g.tap('#notel'); time.sleep(.8)      # a slow emulator loses a touch now and then
-    check('"Later": it waits, and nothing was loaded', g.ev(f"!noteE.classList.contains('on') && inbox.length === {was + 1}") and 'nicht jetzt.docx' not in there(), g.ev('JSON.stringify([was, inbox, notes])'.replace('was', str(was)))); g.ev("over(inbox.find(x => x.f[0][0].startsWith('nicht')).id, 'no')"); whole('"Later"'); moves('after all of them a finger still moves the pointer')
+    was = g.ev('inbox.length'); pc.get('/test/send?j=' + urllib.parse.quote(json.dumps([make('nicht jetzt.docx')]))); g.on("noteE.classList.contains('open')", 15); time.sleep(.5); g.tap('#notex'); time.sleep(.8)
+    if g.ev("noteE.classList.contains('on') && notes[noteOf].at === 'new'"): print('AGAIN Close', flush=True); g.tap('#notex'); time.sleep(.8)      # a slow emulator loses a touch now and then
+    check('closed: it waits, and nothing was loaded', g.ev(f"!noteE.classList.contains('on') && inbox.length === {was + 1}") and 'nicht jetzt.docx' not in there(), g.ev('JSON.stringify([was, inbox, notes])'.replace('was', str(was)))); g.ev("over(inbox.find(x => x.f[0][0].startsWith('nicht')).id, 'no')"); whole('"Later"'); moves('after all of them a finger still moves the pointer')
 files()
 if '--files' in sys.argv:
     # The same as if the page had come over https. Then the browser does not warn.
@@ -218,15 +218,16 @@ if k:
     if g.ev("app.classList.contains('typing')"): g.tap('#bkbx'); time.sleep(.6)
 
 # the clipboard, on a page the browser does not trust
-WORDS = 'Grüße 🍪 こんにちは\nsecond line'; g.ev("go('more')"); time.sleep(1); g.ev("inView($('more').querySelector('.clipr').parentElement.querySelector('.two.clip'))"); time.sleep(.6); pc.set(clip={'text': WORDS}, clear=1); g.tap('#more [data-clip=out]'); time.sleep(1.2); print('SAYS', g.ev("$('toast').textContent"), g.ev("app.className")); shot('7-clip'); check('one tap and the text of the PC is on the phone', 'Copied' in (g.ev("$('toast').textContent") or ''))
+WORDS = 'Grüße 🍪 こんにちは\nsecond line'; g.ev("openBoard('clip')"); time.sleep(1.6); pc.set(clip={'text': WORDS}, clear=1); g.tap('#board [data-clip=out]'); time.sleep(1.2); print('SAYS', g.ev("$('toast').textContent"), g.ev("app.className")); shot('7-clip'); check('one tap and the text of the PC is on the phone', 'Copied' in (g.ev("$('toast').textContent") or ''))
 if g.ev("app.classList.contains('sheet')"): g.ev('closeSheet()'); time.sleep(1)
-pc.set(clip=None); g.tap('#more [data-clip=in]'); time.sleep(1.5); check('the box waits for it', g.ev("document.activeElement.className") == 'drop', g.ev("document.activeElement.className")); shot('7-paste'); sh('input', 'keyevent', '279'); time.sleep(1.5); check('pasted there it is on the PC, as it was', pc.get()['clip'] == ['text', WORDS], pc.get()['clip']); shot('7-pasted'); g.ev("document.activeElement.blur(); go('pad')"); time.sleep(1.5)
+pc.set(clip=None); g.tap('#board [data-clip=in]'); time.sleep(1.5); check('the box waits for it', g.ev("document.activeElement.className") == 'drop', g.ev("document.activeElement.className")); shot('7-paste'); sh('input', 'keyevent', '279'); time.sleep(1.5); check('pasted there it is on the PC, as it was', pc.get()['clip'] == ['text', WORDS], pc.get()['clip']); shot('7-pasted'); g.ev("document.activeElement.blur(); closeBoard()"); time.sleep(1.5)
 
 # the other views, upright and sideways, and the connection stays the same through all of it
 visits, born = g.ev('visits'), g.ev('performance.timeOrigin'); g.ev('window.STILL = 0')
 def turn(r): sh('settings', 'put', 'system', 'user_rotation', str(r)); time.sleep(2.2)
 def views(n):
-    for v in ('pad', 'play', 'more', 'scr'):
+    g.ev("openMenu()"); time.sleep(1); fits(f'{n}-menu'); g.ev("openBoard('windows')"); time.sleep(1.4); fits(f'{n}-remote'); g.ev('closeBoard()')
+    for v in ('pad', 'play', 'scr'):
         g.ev(f"go('{v}')"); time.sleep(1.6 if v != 'scr' else 3); fits(f'{n}-{v}')
         if v == 'scr': check(f'{n}: a picture of the screen comes', g.on("document.querySelector('#plane canvas, #plane img') !== null", 6), g.ev("$('smsgt').textContent")); g.ev("go('pad')"); time.sleep(.5)
 whole('typed and pasted'); views('phone'); turn(1); views('phone-sideways'); turn(0); whole('turned')

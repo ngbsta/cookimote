@@ -120,6 +120,29 @@ const look = (p, keep) => new Promise(ok => {
   post.send({ look: true }, 5000);
 });
 
+/* How much of something large may be on its way at once without anybody noticing. It feels its way: `room` (bytes) grows while a piece takes no longer than the quickest
+   one, and what was too much is taken back at once. The quickest one counts for as long as it is not too old, as the way may be another one by now. */
+function careful(piece, most) {
+  const QUEUE = 8, OLD = 10000;
+  let room = 4 * piece, quick = 1e9, fresh = 1e9, since = 0, cut = 0, tried = false;
+  return {
+    get room() { return room; },
+    /* A piece has arrived, and that took so many ms. */
+    took(ms) {
+      const t = performance.now();
+      fresh = Math.min(fresh, ms);
+      if (t - since > OLD) { quick = fresh; fresh = ms; since = t; }
+      quick = Math.min(quick, ms);
+      if (ms < quick + QUEUE) {
+        room = Math.min(most, room + (tried ? piece * piece / room : piece));
+      } else if (t - cut > ms) {
+        cut = t;
+        tried = true;
+        room = Math.max(2 * piece, room * (quick + QUEUE / 2) / ms);
+      }
+    },
+  };
+}
 /* The requests of one connection. Each has a number; a message is that number, what this piece is, and the piece. */
 function requests(channel, going) {
   const open = new Map();
@@ -159,14 +182,28 @@ function requests(channel, going) {
   function pacer(a) {
     let quick = 1e9, cut = 0;
     return () => {
-      const t = performance.now();
-      let ms = 0;
-      while (a.marks.length && a.marks[0][0] <= a.got) ms = t - a.marks.shift()[1];
+      const t = performance.now(), ms = taken(a, t);
       if (!ms) return;
       quick = Math.min(quick, ms);
       if (ms < quick + 40) a.room = Math.min(1 << 20, a.room + PIECE);
       else if (t - cut > ms) { cut = t; a.room = Math.max(2 * PIECE, a.room * .8); }
     };
+  }
+  /* The same while somebody is at the keyboard: hardly any queue at all. */
+  function gentle(a) {
+    const flow = careful(PIECE, 1 << 20);
+    return () => {
+      const ms = taken(a, performance.now());
+      if (!ms) return;
+      flow.took(ms);
+      a.room = flow.room;
+    };
+  }
+  /* How long the last piece took that has been written down. */
+  function taken(a, t) {
+    let ms = 0;
+    while (a.marks.length && a.marks[0][0] <= a.got) ms = t - a.marks.shift()[1];
+    return ms;
   }
   async function hand(id, a, blob, how) {
     const goes = () => !a.over && going();
@@ -190,7 +227,7 @@ function requests(channel, going) {
     ask: (path, blob, how) => new Promise((ok, no) => {
       if (!going()) return no({ why: 'failed' });
       const id = ++number, a = { ok, no, parts: [], have: 0, got: 0, room: 1 << 16, marks: [] };
-      a.pace = pacer(a);
+      a.pace = blob && blob.gently ? gentle(a) : pacer(a);
       open.set(id, a);
       put(id, 0, letters.raw(JSON.stringify({ p: path, ...(blob && { size: blob.size }) })));
       if (blob) hand(id, a, blob, how).catch(() => {
@@ -261,7 +298,7 @@ function call(p, keep, on, says = {}) {
       asked = true;
       clearTimeout(limit);
       limit = setTimeout(over, 330000, 'used');      // the window on the PC does not wait for a phone that sleeps
-      return on.wait(digits);
+      return on.wait(digits, a.number || '');
     }
     for (const c of a.also || []) rtc.addIceCandidate({ candidate: c, sdpMid: '0', sdpMLineIndex: 0 }).catch(() => {});
     if (!a.sdp) return;
@@ -379,6 +416,14 @@ function call(p, keep, on, says = {}) {
     ask: (path, blob, how) => asks ? asks.ask(path, blob, how) : Promise.reject({ why: 'failed' }),
     close: word => { close(word).catch(quit); },
     send: text => { if (up && !done) talk.send(text); },
+    /* One more channel, for what may get lost on the way. The connection does not depend on it. */
+    beside(name, hear) {
+      if (!up || done) return null;
+      const c = rtc.createDataChannel(name, { ordered: false, maxRetransmits: 0 });
+      c.binaryType = 'arraybuffer';
+      c.onmessage = e => hear(new Uint8Array(e.data));
+      return { close() { c.onmessage = null; c.close(); } };
+    },
     /* The address of the PC on the way that is used, "" if the browser keeps it to itself. */
     async at() {
       const all = rtc ? [...(await rtc.getStats()).values()] : [], used = all.find(x => x.type === 'candidate-pair' && x.nominated && x.state === 'succeeded');

@@ -1,0 +1,10 @@
+{
+  "name": "files",
+  "icon": "folder",
+  "group": "pc",
+  "place": 21,
+  "head": "shared",
+  "shows": [
+    { "row": "made", "text": "files" }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "name": "monitor",
+  "icon": "pc",
+  "group": "pc",
+  "place": 24,
+  "head": "monitor",
+  "shows": [
+    { "row": "made", "text": "monitor" }
+  ]
+}

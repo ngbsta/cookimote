@@ -13,6 +13,7 @@ of their own, which is 1.)
 - [From one PC to another](#from-one-pc-to-another)
 - [The conversation](#the-conversation)
 - [The live screen](#the-live-screen)
+- [Sound](#sound)
 - [Requests](#requests)
 
 Words used below: `hmac(k, m)` is HMAC-SHA256 with the text `k` as key, written as 64 small hex digits. *hex* means small letters, *base64url* means without `=`.
@@ -82,9 +83,27 @@ From the secret follow the slot, HMAC-SHA256(secret, "slot")[:16], and the key t
 
 After `#m=` stands the same for another place on the same phone (its home screen, or a new address of the page). It works once and for a day. Nobody is asked again, but the window on the PC tells that it was used.
 
+### The number and the password
+
+They bring the device an invitation that needs no question, good for two minutes.
+
+A PC asks for its number in its `hello` to the introduction service: `{"t":"hello","ver":…,"slots":[…],"number":true,"open":BOOL}`. The answer has it: `{"t":"hello","number":"482913605"}`, always the same one for the same hub. `open:false`: it has one, but takes nobody this way.
+A service that gives out no numbers leaves it out.
+
+Whoever has typed a number opens a line to `/2/NUMBER` at the service. The PC hears him on its own line, as `{"t":"letter","from":"#…","slot":"number","m":…}`. What they say goes as with the [six digits](#the-six-digits), with these differences:
+
+- The starting point comes from SHA-256(`cookimote password 1\nNUMBER\nPASSWORD\nI`), the password without spaces and dashes, in Unicode's form NFC. `K` = HMAC-SHA256(`x`, `cookimote password 1\n\n` | A | B).
+- The service only passes on `a` and `p`, one each, and closes the line after the answer to `p`.
+- `{"no":"code","s":SECONDS}`: number or password is wrong, and for so long nobody may try. `{"no":"wait","s":SECONDS}`: nobody has looked at it yet, because somebody was wrong before.
+- If nobody is there the service answers itself, with a random `b` and then `no`. So `away` never comes here.
+
+While somebody at the PC is asked about a QR code from outside, `{"wait":true,"number":NUMBER}` says that the password will do as well.
+
+At the address at home `GET /id` has the address of the little page as `door` if the PC can be reached by its number.
+
 ### The six digits
 
-They bring the phone an invitation, good for two minutes. For that the PC holds a second line to the introduction service for as long as its window shows a code, in a **room** that follows from the first two digits: its hub key is the text
+A PC without a number shows them, and every PC before 3.3. They bring the phone an invitation, good for two minutes. For that the PC holds a second line to the introduction service for as long as its window shows a code, in a **room** that follows from the first two digits: its hub key is the text
 `cookimote-code-NN`, the slot base64url of the first 16 bytes of SHA-256(`cookimote-code-NN-slot`). What they say to each other there is the JSON below, not sealed, as the content `m` of a `letter`. (Binary values as base64url.)
 
 1. Both make the same starting point of P-256 out of the digits: the one whose first coordinate is SHA-256(`cookimote code 1\nDIGITS\nI`), with the smallest I = 0, 1, 2 … for which there is one; of the two the one whose second coordinate is even.
@@ -141,17 +160,18 @@ three are open. Then the PC sends the first message (below, without `h`, with `"
 ## From one PC to another
 
 A PC that controls another one is to it what a phone from afar is, at home as well: it sends the same letters, has the same three channels and says the same things. It has screens of its own, so `talk` stands in its letters, and besides
-**`"mate":1`**: the number of what only PCs say to each other. Whoever leaves that out is older than 3.3. If the numbers are not the same, the answer is `{"no":"old","who":"phone"|"pc"}` (`phone` is the side that came).
+**`"mate":3`**: the number of what only PCs say to each other. Whoever leaves that out is older than 3.3. If the numbers are not the same, the answer is `{"no":"old","who":"phone"|"pc"}` (`phone` is the side that came).
 
 ### Pairing
 
-Only the six digits bring two PCs together. The PC on which they were typed comes with the invitation as a phone does, with `mate` in its `join`. Once the channels are open, the two become each other's in messages with `"t":"mate"`, on `talk`:
+Only what somebody has typed brings a PC to another one: number and password, or the six digits. It goes one way: the PC on which they were typed can come to the other one afterwards, and that one not to this. It comes with the invitation as a phone does, with `mate` in its `join`. Once the PC
+has let it in, they talk in messages with `"t":"mate"`, on `talk`:
 
-1. The one that typed: `{"name","pc","hub","slot","at":[…],"sure":BOOL}`: its public key, its hub, a new slot for the other one and its addresses at home (`192.168.1.5:80`). `sure` means that both are in one house (they speak over
-   addresses of a network that is trusted), or that somebody there has already said yes.
-2. The other one: `{"name","key","at":[…],"sure":BOOL}`. `key` is the public key of a pair it has made for this. Its hub and its key are those of the invitation, the slot stood in its answer to the `join`.
-3. If one of the two is not sure, both windows ask, with the same four digits. Then both sides say `{"yes":true}`. `{"no":"refused"|"late"}` ends it.
-4. The one that showed the digits: `{"keep":true}`. The other one writes everything down and says `{"kept":true}`; only then the first one does so too, and ends with `{"done":true}`.
+1. The one that typed: `{"name","pc","hub"}`: its public key and its hub, by which it is known again if the other PC types its number one day.
+2. The other one: `{"name","at":[…]}`: its addresses at home (`192.168.1.5:80`). Its hub and its key are those of the invitation, the slot stood in its answer to the `join`.
+3. The other one: `{"keep":true}`. The one that typed writes everything down and says `{"kept":true}`; only then the other one does so too, and ends with `{"done":true}`.
+
+Before `"mate":3` one such conversation made both ways at once. PCs that were paired like that keep both.
 
 If it breaks before `kept` has arrived, the first one does not know whether the other has written it down. It buries that slot, as if it had been on the list, and the other PC hears `gone` when it comes the first time.
 
@@ -159,8 +179,9 @@ If it breaks before `kept` has arrived, the first one does not know whether the 
 
 | Kind | Text |
 | --- | --- |
-| `offer` | as from a phone, and `"mate":1`. `"take":true`: whoever controls that PC now has to go, because somebody wants that |
-| `offer` | `{…,"look":true}`: only the question whether it is there. Answer: `{"here":true,"mate":1}`, or `{"no":"gone"}` |
+| `offer` | as from a phone, and `"mate":3`. `"take":true`: whoever controls that PC now has to go, because somebody wants that |
+| `offer` | `{…,"carry":true}`: only for files, see [below](#files-between-two-pcs). None of the three answers below comes to this |
+| `offer` | `{…,"look":true}`: only the question whether it is there. Answer: `{"here":true,"mate":3}`, or `{"no":"gone"}` |
 | `offer` | `{…,"gone":true}`: we have taken you off our list. No answer; it is off there as well then |
 
 A PC is controlled by one other PC at a time, and not at all while it controls one itself. So there are three more answers: `{"no":"busy","who":NAME}` (another PC has the place), `{"no":"managing"}`, and `{"no":"same"}`: both have called each
@@ -206,13 +227,15 @@ The first letter says what it is; numbers are written as decimals.
 | `pN,MS` | is anybody there? The PC sends the same back at once. MS is how long that took last. |
 | `fID` | this picture is on the phone's screen now |
 | `VN`, `Vm` | volume of the PC 0…100, sound off or on |
-| `Pplay` `Pnext` `Pprev` `Pfull` | the player |
+| `Pplay` `Pnext` `Pprev` `Pfull` `Pintro` | the player. The last one skips the intro of an episode, on the pages that can do that |
 | `Pseek,MS` `Pskip,MS` `Prate,X` | go to a place, on or back, speed 0.25…4 |
 | `Pmix,0\|1` `Ploop,0\|1\|2` | in any order; again: not, one, all |
 | `Psub,X` `Plang,X` | subtitles and language: a number from the list, `n` for the next, `-1` for none, `t` for on and off |
 | `Psrc,ID` | the player that counts from now on |
 | `Pouts` | which outputs and programs there are; answered by `outs` |
 | `Pout,ID` `Papp,N,ID` `Papp,m,ID` | another output, the volume of one program, its sound off or on |
+| `BREMOTE,BUTTON` `BREMOTE,BUTTON,TEXT` | a button of a [remote](remotes.md) was pressed, or something was typed into its field. What that does only the PC knows For `files` it is `open,LIST.N`, `up`, `top` or `more,LIST.FROM`, with numbers that the PC has given out: a path is never taken, and only [shared folders](remote.md) can be seen |
+| `Gk,BUTTONS,LX,LY,RX,RY` `Gx,…` `G` | the phone as a [gamepad](#the-gamepad): all of it as it is now; put away |
 
 ### JSON messages from the phone
 
@@ -220,13 +243,18 @@ The first letter says what it is; numbers are written as decimals.
 | --- | --- |
 | `{"t":"view","on":true,"v":N,"r":[x0,y0,x1,y1],"w":W,"h":H,"q":0\|1\|2,"free":BOOL}` | [the live screen](#the-live-screen); `"on":false` ends it |
 | `{"t":"keyboard"}` | which layout does your keyboard have? Answered by `keyboard`, now and whenever it changes |
+| `{"t":"mark","n":N}` | remember this moment as `N`, a number that only goes up: later on somebody asks whether anything has been copied since (`GET /clip?since=N`). The last eight are kept |
 | `{"t":"leave"}` | goodbye. Without it the PC only notices after a while that nobody is there any more |
 | `{"t":"mon","i":N}` | the monitor that touches, pictures and `a` belong to |
 | `{"t":"open","i":N}`, `{"t":"link","u":URL}` | open a favourite, open an address (http and https only) |
 | `{"t":"favs","l":[{"name","url","icon"}…]}` | the favourites, all of them |
 | `{"t":"lang","v":…}`, `{"t":"skin","v":…}`, `{"t":"name","v":…}` | language and theme of everything, the name of this phone |
-| `{"t":"power","do":D,"min":N}` | `sleep`, `off`, `restart`; `timer` shuts down after N minutes; `cancel` takes it back |
-| `{"t":"wins"}`, `{"t":"win","i":ID,"do":"front"\|"min"\|"close"\|"move"}` | the open windows, and one of them |
+| `{"t":"power","do":D,"min":N}` | `sleep`, `hibernate`, `lock`, `signout`, `off`, `restart`; `timer` shuts down after N minutes; `cancel` takes it back |
+| `{"t":"boards","lang":L}` | which remotes are there, in this language |
+| `{"t":"board","id":ID,"to":NAME}` | this remote can be seen now, or none (`""`). `to`: the program that somebody has chosen, where several are open |
+| `{"t":"menu","v":BOOL}` | the menu can be seen, so tell what fits the program in front |
+| `{"t":"own","do":D}` | the remotes that somebody makes on a phone. `read` with `id`, `open`: programs that are open, `programs`: all of them, `save` with `b`: `{id,name,exe,app,buttons:[{name,kind,what}]}`, `remove` with `id` |
+| `{"t":"pad","do":D}` | `open`: what its buttons press; `keys` with `keys` `{BUTTON:KEY…}`, `reset`, `speed` with `v` 0…100: to have it otherwise |
 | `{"t":"devs"}`, `{"t":"remove","id":…}` | the paired devices, take one off the list |
 | `{"t":"file","id":ID,"do":"got"\|"back"\|"no"}` | what has become of [files from the PC](#files-from-the-pc): this phone has all of them, not now after all, it does not want them |
 | `{"t":"wider"}` | only by the address at home: an invitation to the page that works everywhere, see `invite` |
@@ -244,17 +272,26 @@ comes back by itself, `""`, once somebody has signed in, `ask`, or not at all, `
 | --- | --- |
 | `cX,Y,SHAPE`, `c`, `ch` | where the pointer is (0…10000) and which shape it has; not on this monitor; hidden on purpose, as in a film |
 | `{"t":"shape","id","w","h","x","y","d"}` | a new shape: size, the point that counts, base64 of RGBA |
-| `{"t":"now","on":true, …}` | what is playing: `src`, `app`, `title`, `by`, `album`, `play`, `pos` and `dur` in ms, `rate`; what it can do: `seek`, `skip`, `next`, `prev`, `rates`, `full`; `mix`, `loop` (null if not); `subs` and `langs` (null, `{"off"}`, `{"step","off"}` or `{"l":[names],"i":N,"off"}`); `art` the path of a picture or `""`; `hint`; `list` of all players `[[id,app,title]…]` |
+| `{"t":"now","on":true, …}` | what is playing: `src`, `app`, `title`, `by`, `album`, `play`, `pos` and `dur` in ms, `rate`; what it can do: `seek`, `skip`, `next`, `prev`, `rates`, `full`, `intro`; `mix`, `loop` (null if not); `subs` and `langs` (null, `{"off"}`, `{"step","off"}` or `{"l":[names],"i":N,"off"}`); `art` the path of a picture or `""`; `hint`; `list` of all players `[[id,app,title]…]` |
 | `{"t":"now","on":false,"web":BOOL}` | nothing; `web`: a browser is in front, and the keys of video sites go there |
 | `{"t":"vol","v":N,"m":BOOL,"d":DEVICE}` | volume; `v` null if there is no output |
 | `{"t":"outs","l":[[id,name]…],"cur":ID,"apps":[[id,name,volume 0…100,sound off]…]}`, `{"t":"outbad"}` | outputs and programs with sound; a change did not work |
-| `{"t":"wins","l":[{"i","app","title","min","admin","front"}…]}`, `{"t":"win","ok","do"}` | the open windows, the one in front first; whether the last command worked |
 | `{"t":"power","p":{"do","timer","left"}\|null}` | what is about to happen, in how many ms |
 | `{"t":"opened","ok","name"}` | whether a favourite or an address was opened |
 | `{"t":"barred"}` | a window of an administrator is in front, and Windows drops what the phone sends there |
 | `{"t":"shut","v":"lock"\|"ask"\|""}` | the lock screen or the question for an administrator's permission is there: nothing gets past it from a phone |
 | `{"t":"noscreen","why":W}` | the screen cannot be captured right now: `lock` and `ask` as in `shut`, `none`: there is no monitor at all, as with the lid closed. Empty: nobody knows |
 | `{"t":"keyboard","v":LAYOUT}` | the layout of the keyboard in the window that is in front: four hex digits as Windows counts them, `041f` is a Turkish Q. Empty if nobody knows. If it is the same at both ends, a key can go as it is; otherwise letters go as text |
+| `{"t":"came","l":[{"name","at"}…]}` | these devices got in with the number and the password. Whoever was away has them in `ok`, as `came` |
+| `{"t":"boards","l":[{"id","text","icon","group"}…]}` | the remotes, in the order of the menu |
+| `{"t":"own", …}` | the answers to that: `b` one of them, `open` `[[exe,name]…]`, `programs` `[[number,name]…]` or null while the PC still looks, `saved` true or false |
+| `{"t":"pad","keys","speed","xbox"}` | what the buttons press, for all phones; whether this PC can show games a pad, null while it is being tried |
+| `{"t":"pad","on":"k"\|"x","n"}`, `{"t":"pad","no":W}` | it plays, `n`: as which player; it does not: `taken` another device has the keyboard, `full` four players are there, `none` this PC cannot do it |
+| `{"t":"started","ok","name"}`, `{"t":"win","ok":false,"do"}` | whether a program was started; a window that did not do what it was told |
+| `{"t":"items","id","of","from","items":[…]}` | more of a long list on a remote, after `B…,more,LIST.FROM`. A row `list` with `all` has more than it brings; `of` is its number |
+| `{"t":"board","id","to","head","all","on","rows"}` | what stands on the open one right now: the program its buttons go to, or `head` if there is none; `all` of its programs that are open; whether that one is at it; the rows as in [remotes.md](remotes.md#rows). It comes again whenever something about it changes |
+| `{"t":"fits","id","name"}` | this remote fits the program in front. Without `id` none does |
+| `{"t":"missed","name"}` | the program did not come to the front, so nothing was pressed |
 | `{"t":"mons","l":…}`, `{"t":"favs","l":…}`, `{"t":"lang","v":…}`, `{"t":"skin","v":…}`, `{"t":"boot","v":…}`, `{"t":"me","name":…}` | one part of the first message has changed |
 | `{"t":"road","v":"near"\|"far"}` | the phone came home, or left |
 | `{"t":"wide","v":BOOL}` | the way over the internet has come or gone |
@@ -264,6 +301,18 @@ comes back by itself, `""`, once somebody has signed in, `ask`, or not at all, `
 | `{"t":"iconed"}` | such an invitation was used just now |
 | `{"t":"bye","why":"sleep"\|"off"\|"restart"\|"failed"}` | the PC is about to go away; `failed`: it stays after all |
 | `{"t":"no","why":W}` | then the connection ends, and nobody should come back by himself. `gone`: taken off the list. `faroff`: this version is no longer safe from outside. `cut`: somebody at the PC has ended it. `taken`: another PC controls it now, `who` says which |
+
+### The gamepad
+
+The phone sends the whole state every time, at most once for each picture of its screen, and about seven times a second while nothing changes. After half a second without a word the PC lets go of everything.
+
+`BUTTONS` is a number with a bit for each: A, B, X, Y, LB, RB, LT, RT, L3, R3, View, Menu, up, right, down, left, the first one is 1. The sticks go from -1000 to 1000, to the right and down.
+
+- `k`: keys and mouse. The buttons press what `gamepad.json` says, by the place of a key on the keyboard (scan codes), because that is what games go by. The left stick is W, A, S and D. The right one moves the mouse, and the PC goes on moving it as long as
+  the stick is held. One device at a time.
+- `x`: a pad that games take for a real one, by the InputInjector of Windows. No driver is installed. Up to four devices, each its own player. It lives in a small process of its own (`src/win/pad.rs`).
+
+A key is called as web standards call its place (`KeyW`, `Space`, `ArrowUp`), a button of the mouse `@left`, `@right`, `@middle`, the wheel `@up` and `@down`, and nothing at all is `""`.
 
 ## Files from the PC
 
@@ -286,7 +335,23 @@ There are two ways to fetch them.
 - **By the browser itself**, at home only: `at + "/get/" + key + "/" + N + "/" + any name`, as large as it may be, and in parts (`Range`) if it goes on after a break. `all` instead of N: all of them in one zip file. `?see=1` shows a photo,
   `?keep=1` is for Safari, which shows a PDF in the place of the page unless its kind is unknown, `?page=1` is a small page that leads to the file. The address opens nothing else, works for this phone alone and for a day at most.
 
-409: the PC is still getting it from the cloud. 423: another program holds it, so try again. 404 and 410: it is over.
+409: the PC is still getting it from the cloud, or another connection carries it already (`goes`, only between two PCs). 423: another program holds it, so try again. 404 and 410: it is over.
+
+## Files between two PCs
+
+Either of them can have something for the other, whichever of the two has called. What the one that was called has comes as above: `files` says what there is, and the caller fetches it in pieces and says `got`. What the
+caller has goes the other way with `POST /up`, which between two PCs has some more to say, so that a large file can go on where it was when the connection broke:
+
+| | |
+| --- | --- |
+| `GET /up?k=KEY&all=BYTES` | how much of it is there already: `{"at":BYTES}`. Or `{"name":NAME}`: all of it, and this is what it is called there. `KEY` is new with everything that is sent |
+| `POST /up?n=NAME&k=KEY&all=BYTES&from=BYTE` | the rest of it. Answered by `{"name":NAME}` once it is complete. 409: it belongs elsewhere, `at` says where. 507: the disk is full |
+| `POST /up?k=KEY&drop=1` | nobody wants it any more. What is there of it is thrown away |
+
+Half a file waits for a quarter of an hour, under a name that nobody takes for a file. It gets its own once it is complete.
+
+If neither of the two has a window with the screen of the other, whoever has something calls all the same, with `"carry":true` in the letter. Such a connection is there for files and for nothing else: the first message only says what the PC is
+called and what files it has, everything else that is said there does not count, nobody's place is taken by it, and no sign appears. A connection for a window puts an end to it, and takes over what it carried.
 
 ## The live screen
 
@@ -306,13 +371,26 @@ knows how much the way can carry. What stands still is sent once more in fine qu
 From afar the PC is careful, because somebody may pay for every megabyte: it sends no more than the quality allows (250 or 600 KB a second), leaves 30 ms between two pictures and makes them smaller. `"free":true` in `view` says
 that nobody pays. Then the only limit is what the way carries, and the quality goes down when that is not enough and up again when it is.
 
+## Sound
+
+What goes to the loudspeaker of the PC, for whoever asks for it. No microphone is ever part of it, and neither the loudspeaker nor its volume changes. At the PC's own address at home there is no such way.
+
+Whoever wants to hear it opens one more data channel, `sound`, with `ordered: false` and `maxRetransmits: 0`, once the other three are open; closing it ends it. Nothing depends on this channel, and as long as the
+PC is silent nothing comes. The PC says on `talk` how it is packed, first and whenever that changes: `{"t":"sound","n":N,"codec":CODEC,"rate":48000,"ch":2}`. In the same house `CODEC` is `pcm-s16` (as it is, 16 bits, small end
+first, both channels in turns), from afar `mp4a.40.2` (AAC), with `d`, what the head of a file would say about it (base64url). A PC that has nothing to pack it with says `{"t":"sound","no":"pack"}`
+instead and sends nothing until both are in one house.
+
+A packet is `N (1 byte) | place (4 bytes, big end first) | data`. `N` is the number from the message above; packets with another one do not count. The place counts the values of one channel since the beginning, silence included: 240 are in a
+packet as it is, 1024 in one of AAC. One that gets lost is not sent again.
+
 ## Requests
 
 | | |
 | --- | --- |
 | `POST /up?n=NAME` | a file; answered by `{"name":NAME IT GOT}`. 507: the disk is full. 411: it did not say how large it is. |
 | `GET /clip` | the clipboard of the PC. The first byte says what follows: `t` text (UTF-8), `i` a PNG picture, `n` nothing, `f` files, and the `id` under which they come as [files from the PC](#files-from-the-pc), `b` it is too large (more than 1 MB of text or 20 MB of picture; its size follows as text), `s` it is marked as a secret: `GET /clip?sure=1` gives it all the same |
-| `POST /clip?k=t` or `k=i` | puts text or a PNG picture there |
+| `GET /clip?since=N` | whether anything has been copied on the PC since the moment `N`, see `mark`: `y` or `n`. With `&wait=1` it waits for that, up to three seconds: a program that has just been told to copy something needs a moment |
+| `POST /clip?k=t` or `k=i` | puts text or a PNG picture there. With `&secret=1` it is marked as a secret there as well |
 | `GET /art?v=PATH` | the picture that `now.art` names |
 | `GET /get?…`, `GET /thumb?…` | [files from the PC](#files-from-the-pc) |
 | `GET /theme/…` | files of the themes |

@@ -2,7 +2,7 @@
 //! Windows lets it do that, and still moves, enlarges and snaps the window as any other. See web/remote.
 use super::ui::{frame, paint_frame, run, window_icons};
 use super::web::{Page, Web, MISSING};
-use super::{sys, wide};
+use super::{shell, sys, wide};
 use crate::app::app;
 use crate::util::Lock;
 use serde_json::{json, Map, Value};
@@ -186,6 +186,7 @@ fn load(id: &str, take: bool) {
     let web = Web::open(f.win, url, move |p| match p {
         Page::Shown => rim(&me),
         Page::Whole(v) => whole(&me, v),
+        Page::Files(l) => shell::chosen_for(&me, l),
         Page::Title(t) => {
             if let Some(f) = by_id(&me).filter(|_| !t.is_empty()) {
                 let t = wide(&t);

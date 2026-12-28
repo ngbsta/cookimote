@@ -1,0 +1,55 @@
+{
+  "name": "digits",
+  "icon": "digits",
+  "group": "remotes",
+  "place": 18,
+  "does": {
+    "num": ",numlock",
+    "over": "=NumpadDivide",
+    "times": "=NumpadMultiply",
+    "minus": "=NumpadSubtract",
+    "plus": "=NumpadAdd",
+    "bksp": ",back",
+    "pct": "'%",
+    "comma": "=NumpadDecimal",
+    "enterN": "=NumpadEnter",
+    "n0": "=Numpad0",
+    "n1": "=Numpad1",
+    "n2": "=Numpad2",
+    "n3": "=Numpad3",
+    "n4": "=Numpad4",
+    "n5": "=Numpad5",
+    "n6": "=Numpad6",
+    "n7": "=Numpad7",
+    "n8": "=Numpad8",
+    "n9": "=Numpad9"
+  },
+  "shows": [
+    {
+      "row": "keys",
+      "wide": 4,
+      "fill": true,
+      "buttons": [
+        { "id": "num", "text": "Num" },
+        { "id": "over", "text": "/" },
+        { "id": "times", "text": "*" },
+        { "id": "minus", "text": "−" },
+        { "id": "n7", "text": "7", "look": "strong" },
+        { "id": "n8", "text": "8", "look": "strong" },
+        { "id": "n9", "text": "9", "look": "strong" },
+        { "id": "plus", "text": "+" },
+        { "id": "n4", "text": "4", "look": "strong" },
+        { "id": "n5", "text": "5", "look": "strong" },
+        { "id": "n6", "text": "6", "look": "strong" },
+        { "id": "bksp", "text": "⌫" },
+        { "id": "n1", "text": "1", "look": "strong" },
+        { "id": "n2", "text": "2", "look": "strong" },
+        { "id": "n3", "text": "3", "look": "strong" },
+        { "id": "pct", "text": "%" },
+        { "id": "n0", "text": "0", "look": "strong", "span": 2 },
+        { "id": "comma", "text": "point" },
+        { "id": "enterN", "text": "Enter", "look": "main" }
+      ]
+    }
+  ]
+}

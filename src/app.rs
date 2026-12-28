@@ -28,6 +28,8 @@ pub struct App {
     pub events: Events,
     pub guard: Guard,
     pub sessions: Mutex<Vec<Arc<Session>>>,
+    /// Other PCs that are connected for nothing but files, see carry.rs. They count nowhere else.
+    pub carriers: Mutex<Vec<Arc<Session>>>,
     /// Open windows on the PC (the page inside WebView2, or a browser tab when WebView2 is missing).
     pub windows: Mutex<Vec<Arc<Outbox>>>,
     pub ports: Mutex<Vec<u16>>,
@@ -92,6 +94,7 @@ pub fn init(dir: PathBuf, old: Option<PathBuf>) -> &'static App {
         events: Events::default(),
         guard: Guard::default(),
         sessions: Mutex::default(),
+        carriers: Mutex::default(),
         windows: Mutex::default(),
         ports: Mutex::default(),
         host: Mutex::default(),
@@ -178,6 +181,10 @@ impl App {
     pub fn phones(&self) -> Vec<Arc<Session>> {
         self.sessions.get().clone()
     }
+    /// Every connection of this device, whatever it is for.
+    pub fn ends(&self, device: &str) -> Vec<Arc<Session>> {
+        self.sessions.get().iter().chain(self.carriers.get().iter()).filter(|s| s.device == device).cloned().collect()
+    }
     /// A phone that proved itself learns how things are, and from then on hears of every change. False if its key was taken back meanwhile.
     pub fn welcome(&self, s: &Arc<Session>, last: impl FnOnce() -> bool, ok: Value) -> bool {
         let _turn = self.turn();
@@ -192,6 +199,11 @@ impl App {
         }
         i["me"] = self.device(&s.device).map(|d| json!({"id": d.id, "name": d.name})).into();
         i["files"] = crate::send::list(s).into();
+        let news = self.cfg.get().access.news_for(&s.device);
+        if !news.is_empty() {
+            i["came"] = news.iter().map(|(n, at)| json!({"name": n, "at": at})).collect();
+            self.save();
+        }
         s.out.json(&i);
         true
     }
@@ -286,7 +298,7 @@ impl App {
     pub fn info(&self) -> Value {
         json!({
             "id": self.run, "pc": crate::plat::pc_name(), "ver": VERSION, "build": build(), "addr": self.addresses(), "ports": *self.ports.get(), "mons": self.monitors(),
-            "touch": crate::plat::touch_ready(), "favs": self.cfg.get().favs, "power": self.power.json(), "boot": crate::plat::boot(),
+            "touch": crate::plat::touch_ready(), "favs": self.cfg.get().favs, "power": self.power.json(), "boot": crate::plat::boot(), "deep": crate::plat::can_hibernate(),
             // Empty until somebody chose one. As long as that is so, every device speaks its own.
             "lang": self.cfg.get().lang, "skin": self.skin(), "wide": self.remote.up(),
         })

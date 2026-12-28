@@ -33,15 +33,18 @@ function Near($a, $b, $d = 4) { $x = [Convert]::ToInt32($a, 16); $y = [Convert]:
 # the colour of the title bar next to its words, and of the page right below it
 function Colours($h) { $b = [T]::Shot($h); $o = [T]::Bar($h); $r = @((Hex $b.GetPixel([int]($b.Width * .55), [int]($o[1] * .5))), (Hex $b.GetPixel($o[0] + 4, $b.Height - $o[0] - 12))); $b.Dispose(); $r }
 function Open { $script:p = Start-Process $exe -PassThru; if (-not (Until { [T]::Window() -ne [IntPtr]::Zero } 40)) { throw 'no window' }; [T]::Window() }
-$bar = [ordered]@{ pixel = '0c0b26'; plain = '262626'; oven = '1f6d66'; milk = '152151' }; $at = @{ milk = 219; oven = 268; pixel = 317; plain = 366 }      # how far down in the list; test_window.py says so when they move
-# A theme is chosen in three clicks: the settings, the row that opens the list, and a line in it.
-function Choose($h, $n) { [T]::Point($h, 215, 313, $true); Start-Sleep -Milliseconds 400; [T]::Point($h, 338, 417, $true); Start-Sleep -Milliseconds 400; [T]::Point($h, 266, $at[$n], $true) }
+$bar = [ordered]@{ pixel = '0c0b26'; plain = '262626'; oven = '1f6d66'; milk = '152151' }; $at = @{ milk = 150; oven = 350; pixel = 550; plain = 750 }      # where its card stands; test_window.py says so when they move
+# A theme is chosen in four clicks: the settings, the row that opens the page with the themes, a card there, and the way back.
+# A small screen takes some of its height, and the tabs stand at the lower end.
+function High($h) { [int]([T]::Size($h).Split('x')[1]) }
+# With a phone connected there is less to say above them, and they stand 80 higher.
+function Choose($h, $n, $up = 0) { $y = (High $h) - $up; [T]::Point($h, 254, ($y - 237), $true); Start-Sleep -Milliseconds 400; [T]::Point($h, 405, ($y - 121), $true); Start-Sleep -Milliseconds 600; [T]::Point($h, $at[$n], 344, $true); Start-Sleep -Milliseconds 300; [T]::Point($h, 79, 49, $true) }
 
-$h = Open; Check 'the page is there' (Until { $c = Colours $h; -not (Near $c[1] $c[0] 1) } 90) ''; Start-Sleep 2; Check 'the window has its size' ([T]::Size($h) -eq '720x585') ([T]::Size($h)); $c = Colours $h; Check 'starts in Milk' (Near $c[0] $bar.milk) ($c -join ' '); $foot = @{ milk = $c[1] }
+$h = Open; Check 'the page is there' (Until { $c = Colours $h; -not (Near $c[1] $c[0] 1) } 90) ''; Start-Sleep 2; Check 'the window has its size' ([T]::Size($h) -match '^900x(700|6[5-9]\d)$') ([T]::Size($h)); $c = Colours $h; Check 'starts in Milk' (Near $c[0] $bar.milk) ($c -join ' '); $foot = @{ milk = $c[1] }
 $b = [T]::Shot($h); $b.Save("$out\window-first.png"); $b.Dispose()
 foreach ($n in $bar.Keys) {
   Choose $h $n; Start-Sleep -Milliseconds 120; $b = [T]::Shot($h); $b.Save("$out\window-$n-changing.png"); $b.Dispose()
-  Check "${n}: kept after a click" (Until { (Kept) -eq $n } 5) (Kept); [T]::Point($h, 600, 520, $false); Start-Sleep 2
+  Check "${n}: kept after a click" (Until { (Kept) -eq $n } 5) (Kept); [T]::Point($h, 700, 640, $false); Start-Sleep 2
   $c = Colours $h; $foot[$n] = $c[1]; Check "${n}: the title bar wears it" (Near $c[0] $bar[$n]) ($c -join ' '); $b = [T]::Shot($h); $b.Save("$out\window-$n.png"); $b.Dispose()
 }
 Check 'the page looks different in each' (@($foot.Values | Sort-Object -Unique).Count -eq 4) ($foot.Values -join ' ')
@@ -59,11 +62,11 @@ foreach ($n in 'milk', 'oven', 'pixel', 'plain') {
   Check "${n}: chosen on one phone, worn by the other one and by the title bar" ($ok -and $said.Trim() -eq "$n $n $was" -and (Kept) -eq $n) "$($said.Trim()) / $((Colours $h) -join ' ') / $(Kept)"; $was = $n
 }
 $told = "$out\told.txt"; Remove-Item $told -ErrorAction SilentlyContinue; $q = Start-Process python "`"$PSScriptRoot\phones.py`" hear $port $key `"$told`"" -PassThru -WindowStyle Hidden; Until { (Test-Path $told) -and (Get-Content $told) -eq 'ready' } 15 | Out-Null
-Choose ([T]::Window()) 'milk'; Until { (Get-Content $told) -ne 'ready' } 10 | Out-Null; Check 'chosen in the window, told to both phones' ((Get-Content $told) -eq 'milk milk' -and (Kept) -eq 'milk') "$(Get-Content $told) / $(Kept)"
+Choose ([T]::Window()) 'milk' 80; Until { (Get-Content $told) -ne 'ready' } 10 | Out-Null; Check 'chosen in the window, told to both phones' ((Get-Content $told) -eq 'milk milk' -and (Kept) -eq 'milk') "$(Get-Content $told) / $(Kept)"
 # Each gets a key of its own, which Windows keeps covered: it opens the door after a restart too, and cannot be read in the settings.
 $port = (Get-NetTCPConnection -State Listen -OwningProcess $script:p.Id | Select-Object -First 1).LocalPort; $own = (python "$PSScriptRoot\phones.py" move $port $key 'Living room' 2>&1 | Out-String).Trim(); Check 'a phone of an older version gets a key of its own' ($own -match '^\w+\.\w{20,}$') $own
 Stop-Process $script:p; $script:p.WaitForExit(); $text = Get-Content $settings -Raw -Encoding UTF8; Check 'no key can be read in the settings' (-not $text.Contains($own.Split('.')[1]) -and -not $text.Contains($key) -and $text.Contains('Living room')) ''
 $h = Open; Start-Sleep 3; $port = (Get-NetTCPConnection -State Listen -OwningProcess $script:p.Id | Select-Object -First 1).LocalPort; $x = (python "$PSScriptRoot\phones.py" key $port $own 2>&1 | Out-String).Trim(); Check 'and Windows opens it again after a restart' ($x -eq 'ok') $x
-[T]::Point([T]::Window(), 73, 313, $true); Start-Sleep 1; $b = [T]::Shot([T]::Window()); $b.Save("$out\window-devices.png"); $b.Dispose()
+[T]::Point([T]::Window(), 88, ((High ([T]::Window())) - 237), $true); Start-Sleep 1; $b = [T]::Shot([T]::Window()); $b.Save("$out\window-devices.png"); $b.Dispose()
 Stop-Process $script:p; Stop-Process $q -ErrorAction SilentlyContinue
 "$($script:bad) failed"; exit $script:bad

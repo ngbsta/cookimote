@@ -2,7 +2,7 @@
    What a way has to be able to do says web/way.js: the screens do not notice which one they have. `p` is what is kept about the PC, see known.js.
      keep()         keeps p
      lose()         the PC has us off its list
-     wait(digits)   the window on the PC asks somebody
+     wait(digits, number)   the window on the PC asks somebody. number: whoever knows the password as well need not wait for that, see meetBy in code.js
      page(v, get)   the PC is there, and v is its first message. Promises whether these screens here can stay: a page that comes from the PC belongs to one version of it
      hears(v)       may take a message for itself, before the screens hear it. Says whether it did
      says           what stands in every offer besides
@@ -95,14 +95,15 @@ function wayTo(p, { keep, lose, wait, page, hears, says, more }) {
       link = hello = null; said = [];
     },
     send(m) { if (link) link.send(m); },
+    beside: (name, hear) => link ? link.beside(name, hear) : null,
     paired: () => true, code() {},
     /* The PC's address on the way that is used, "" if nobody says. */
     at: () => link ? link.at() : Promise.resolve(''),
     src: path => far(path).then(url),
     fetch: far,
     get: path => far(path).then(r => r.body.buffer),
-    post: (path, body) => far(path, new Blob([body])).then(() => {}),
-    put: (file, name, how) => far('/up?n=' + encodeURIComponent(name), file, how).then(r => JSON.parse(textOf(r.body)).name),
+    post: (path, body, how) => far(path, new Blob([body]), how).then(() => {}),
+    put: (file, name, how, more = '') => far('/up?n=' + encodeURIComponent(name) + more, file, how).then(r => JSON.parse(textOf(r.body)).name),
     /* Where these screens stand is of no interest here. A page in a browser has more to say about it, and brings that along in `more`. */
     keep: path => far(path).then(r => URL.createObjectURL(new Blob([r.body], { type: r.kind }))),
     settle: async () => 'name', where: () => ({ at: '' }), local: () => '',

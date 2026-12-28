@@ -108,7 +108,7 @@ def asleep(pw):
 def awake(pw):
     """The PC was asked to sleep and cannot, as some desktops do."""
     with Server(2738) as s:
-        s.set(tired=True); p=Phone(pw,s).on(); p.ev("window.first=visits;ask({t:'power',do:'sleep'})"); p.until("$('toast').classList.contains('bad')",12000); t=p.ev("$('toast').textContent"); p.wait(2500); c('a PC that cannot sleep: the phone says so and stays connected',t=='Windows refused that' and p.ev('live&&visits===first'),(t,p.ev('live'),p.ev('visits===first'))); p.close()
+        s.set(tired=True); p=Phone(pw,s).on(); p.ev("window.first=visits;ask({t:'power',do:'sleep'})"); p.until("$('toast').classList.contains('bad')",12000); t=p.ev("$('toast').textContent"); p.wait(2500); c('a PC that cannot sleep: the phone says so and stays connected',t=='Windows refused the request' and p.ev('live&&visits===first'),(t,p.ev('live'),p.ev('visits===first'))); p.close()
 def crowd(pw):
     """Phones that come and go in the same moment. The window has to end up with the newest state, not with one that was overtaken on its way."""
     with Server(2741) as s:
@@ -158,7 +158,7 @@ def raw(port,m,sec=2):
 def answers(pw):
     with Server(2736,env={'COOKIMOTE_FREE':'1000000'}) as s:
         d=raw(2736,b'HEAD / HTTP/1.1\r\nHost: cookimote.local\r\n\r\n',1); h,_,b=d.partition(b'\r\n\r\n'); c('HEAD gets the head and nothing else',h.startswith(b'HTTP/1.1 200') and int(h.lower().split(b'content-length: ')[1].split(b'\r\n')[0])>1000 and b==b'',(h[:20],len(b)))
-        p=Phone(pw,s).on(); p.ev("go('more')"); p.wait(200); p.ev("addFiles([new File([new Uint8Array(60e6)],'film.mov')])"); p.until("ups.length===1&&ups[0].s==='bad'",20000); c('a full disk is called a full disk, also for a large file',p.ev("ups[0].why")=='upFull',p.ev("ups[0].why")); p.close()
+        p=Phone(pw,s).on(); p.ev("openMenu()"); p.wait(200); p.ev("addFiles([new File([new Uint8Array(60e6)],'film.mov')])"); p.until("ups.length===1&&ups[0].s==='bad'",20000); c('a full disk is called a full disk, also for a large file',p.ev("ups[0].why")=='upFull',p.ev("ups[0].why")); p.close()
         w=Ws('127.0.0.1',2736,s.key); x=socket.create_connection(('127.0.0.1',2736),timeout=8); ok=False
         try: x.sendall(f'POST /up?s={w.token}&n=a.bin HTTP/1.1\r\nHost: cookimote.local\r\nContent-Length: 60000000\r\n\r\n'.encode()+bytes(60000000)); ok=b' 507 ' in x.recv(100)
         except OSError as e: ok=e

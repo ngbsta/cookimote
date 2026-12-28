@@ -1,0 +1,95 @@
+{
+  "name": "arrows",
+  "icon": "cross4",
+  "group": "remotes",
+  "place": 13,
+  "programs": [
+    {
+      "name": "Kodi",
+      "exe": ["kodi"],
+      "source": "https://kodi.wiki/view/Keyboard_controls",
+      "does": {
+        "up": ",up",
+        "right": ",right",
+        "down": ",down",
+        "left": ",left",
+        "ok": ",enter",
+        "back": ",back",
+        "mainS": ",esc",
+        "menu": ",c"
+      }
+    },
+    {
+      "name": "Plex HTPC",
+      "exe": ["plex htpc"],
+      "source": "https://support.plex.tv/articles/plex-htpc-input-maps/",
+      "does": {
+        "up": ",up",
+        "right": ",right",
+        "down": ",down",
+        "left": ",left",
+        "ok": ",enter",
+        "back": ",esc"
+      }
+    },
+    {
+      "name": "Stremio",
+      "exe": ["stremio", "stremio-shell-ng"],
+      "source": "https://stremioapp.zendesk.com/hc/articles/25796818926993",
+      "does": {
+        "up": ",up",
+        "right": ",right",
+        "down": ",down",
+        "left": ",left",
+        "ok": ",enter",
+        "back": ",back",
+        "mainS": ",1"
+      }
+    },
+    {
+      "name": "Steam",
+      "exe": ["steamwebhelper"],
+      "title": ["big picture", "büyük ekran"],
+      "source": "https://steamcommunity.com/discussions/forum/1/4030224579615269667",
+      "does": {
+        "up": ",up",
+        "right": ",right",
+        "down": ",down",
+        "left": ",left",
+        "ok": ",enter",
+        "back": ",esc",
+        "menu": "c,1"
+      }
+    }
+  ],
+  "does": {
+    "up": ",up",
+    "right": ",right",
+    "down": ",down",
+    "left": ",left",
+    "ok": ",enter",
+    "back": ",esc"
+  },
+  "shows": [
+    {
+      "row": "ring",
+      "fill": true,
+      "buttons": [
+        { "id": "up", "icon": "up", "hold": true },
+        { "id": "right", "icon": "right", "hold": true },
+        { "id": "down", "icon": "down", "hold": true },
+        { "id": "left", "icon": "left", "hold": true },
+        { "id": "ok", "look": "main" }
+      ]
+    },
+    {
+      "row": "keys",
+      "wide": 3,
+      "buttons": [
+        { "id": "back", "icon": "left" },
+        { "id": "mainS", "icon": "house" },
+        { "id": "menu", "icon": "lines" }
+      ]
+    }
+  ]
+}

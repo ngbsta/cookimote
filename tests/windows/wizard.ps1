@@ -48,8 +48,9 @@ function Say($s) { "{0:mm\:ss} {1}" -f ((Get-Date) - $script:t0), $s | Out-Host 
 function Check($name, $ok, $info) { if ($ok) { Say "ok    $name" } else { Say "FAIL  $name  $info"; $script:bad++; Shot "fail-$($name -replace '[^\w]+', '-')" } }
 
 # ---- the words of a language: Inno Setup's own file, then the wizard's ----
-$file = @{ en = 'Default'; tr = 'Languages\Turkish'; de = 'Languages\German'; cs = 'Languages\Czech'; sk = 'Languages\Slovak'; pl = 'Languages\Polish'; fr = 'Languages\French'; es = 'Languages\Spanish' }
-function Words($l) { $w = @{}; foreach ($x in (Get-Content "$inno\Default.isl" -Encoding UTF8) + (Get-Content "$inno\$($file[$l]).isl" -Encoding UTF8) + ((Get-Content "$root\setup\languages.iss" -Encoding UTF8) -match "^$l\." -replace "^$l\.", '')) { if ($x -match '^(\w+)=(.*)$') { $w[$matches[1]] = $matches[2].Replace('%n', "`n") } }; $w }
+$file = [ordered]@{}; foreach ($x in Get-Content "$root\setup\languages.iss" -Encoding UTF8) { if ($x -match '^Name: (\w+); MessagesFile: (.+)$') { $n = $matches[1]; $m = $matches[2]; $file[$n] = if ($m -like 'compiler:*') { "$inno\" + $m.Substring(9) } else { "$root\setup\$m" } } }
+$known = @{}
+function Words($l) { if ($known[$l]) { return $known[$l] }; $w = @{}; foreach ($x in (Get-Content "$inno\Default.isl" -Encoding UTF8) + (Get-Content $file[$l] -Encoding UTF8) + ((Get-Content "$root\setup\languages.iss" -Encoding UTF8) -match "^$l\." -replace "^$l\.", '')) { if ($x -match '^(\w+)=(.*)$') { $w[$matches[1]] = $matches[2].Replace('%n', "`n") } }; $script:known[$l] = $w; $w }
 function Plain($s) { ($s -replace '&', '' -replace '\s*[<>]\s*', '' -replace '\s+', ' ').Trim() }
 
 # ---- windows ----
@@ -75,7 +76,7 @@ function Tools { Get-Process | Where-Object { $_.Name -in 'cargo', 'rustc', 'gcc
 function Running { Get-Process 'Cookimote' -ErrorAction SilentlyContinue }
 # The row in the right-click menu: what it says, where it leads, and that nothing of it is there.
 $rowkey = 'HKCU:\Software\Classes\*\shell\Cookimote'; $rowclass = 'HKCU:\Software\Classes\CLSID\{4C1D8F57-2B0E-4E0A-9A3D-7D5B1F6E2C90}'; $star = Test-Path -LiteralPath 'HKCU:\Software\Classes\*'
-function Row($l, $exe) { $t = (Get-Content "$PSScriptRoot\..\..\web\lang\$l.json" -Raw -Encoding UTF8 | ConvertFrom-Json).tray.menu; (Test-Path -LiteralPath $rowkey) -and (Get-ItemProperty -LiteralPath $rowkey).MUIVerb -eq $t -and (Get-ItemProperty -LiteralPath "$rowclass\LocalServer32").'(default)' -eq "`"$exe`" --send" }
+function Row($l, $exe) { $t = (Get-Content "$PSScriptRoot\..\..\web\lang\$($l -replace '_', '-').json" -Raw -Encoding UTF8 | ConvertFrom-Json).tray.menu; (Test-Path -LiteralPath $rowkey) -and (Get-ItemProperty -LiteralPath $rowkey).MUIVerb -eq $t -and (Get-ItemProperty -LiteralPath "$rowclass\LocalServer32").'(default)' -eq "`"$exe`" --send" }
 function NoRow { -not (Test-Path -LiteralPath $rowkey) -and -not (Test-Path -LiteralPath $rowclass) -and (Test-Path -LiteralPath 'HKCU:\Software\Classes\*') -eq $star }
 function NoNote { -not (Test-Path 'HKCU:\Software\Classes\AppUserModelId\ngbsta.Cookimote') -and -not (Test-Path 'HKCU:\Software\Classes\CLSID\{7E0B1C64-5D3F-4B0E-8C52-1F6A9D2E4B07}') }      # what Windows knows its notifications by
 function RowIs { if (Test-Path -LiteralPath $rowkey) { "$((Get-ItemProperty -LiteralPath $rowkey).MUIVerb) $((Get-ItemProperty -LiteralPath "$rowclass\LocalServer32").'(default)')" } else { 'no row' } }
@@ -149,12 +150,12 @@ switch -Wildcard ($what) {
   }
   'dialog' {
     $box = { [W]::Kids((Find 'TSetupForm').H) | Where-Object C -like '*ComboBox*' }; $open = { $script:p = Start-Process $exe -PassThru; Until { Find 'TSetupForm' } 30 | Out-Null; Start-Sleep -Milliseconds 800 }; $en = Words 'en'
-    & $open; $c = & $box; $count = [W]::SendMessage([IntPtr]$c.H, 0x146, [IntPtr]::Zero, [IntPtr]::Zero).ToInt32(); Check 'eight languages to choose from' ($count -eq 8) $count; Check 'the one of Windows is selected' ($c.T -eq 'English') "$($c.T), Windows: $((Get-UICulture).Name)"
+    & $open; $c = & $box; $count = [W]::SendMessage([IntPtr]$c.H, 0x146, [IntPtr]::Zero, [IntPtr]::Zero).ToInt32(); Check 'every language to choose from' ($count -eq $file.Count -and $count -ge 24) $count; Check 'the one of Windows is selected' ($c.T -eq 'English') "$($c.T), Windows: $((Get-UICulture).Name)"
     Press { Find 'TSetupForm' } $en.ButtonCancel | Out-Null; Check 'Cancel in the dialog closes setup' (Gone $script:p 15); Clean 'after the dialog'; Untouched 'after the dialog'
-    $order = 'cs', 'de', 'en', 'es', 'fr', 'pl', 'sk', 'tr'
-    for ($i = 0; $i -lt 8; $i++) {
+    $order = @([regex]::Matches((Select-String -Path "$root\setup\languages.pas" -Pattern 'Codes :=' -Encoding UTF8).Line, "'(\w+)'") | ForEach-Object { $_.Groups[1].Value })
+    for ($i = 0; $i -lt $order.Count; $i++) {
       $l = $order[$i]; $w = Words $l; & $open; $cb = [IntPtr](& $box).H; [W]::SendMessage($cb, 0x14E, [IntPtr]$i, [IntPtr]::Zero) | Out-Null; [W]::SendMessage([W]::GetParent($cb), 0x111, [IntPtr](1 * 65536), $cb) | Out-Null; Start-Sleep -Milliseconds 300; $k = Find 'TSetupForm'; $name = (& $box).T; ShotOf "language-$l" { Find 'TSetupForm' }
-      Check "the first window speaks $l at once" ($k.T -eq $w.SelectLanguageTitle -and (Texts $k).Contains($w.SelectLanguageLabel) -and ((Buttons $k | ForEach-Object T | Sort-Object) -join ',') -eq (($w.ButtonOK, $w.ButtonCancel | Sort-Object) -join ',')) "$($k.T) | $(Texts $k) | $((Buttons $k | ForEach-Object T) -join ',')"
+      Check "the first window speaks $l at once" ($k.T -eq $w.SelectLanguageTitle -and (Texts $k).Contains($w.SelectLanguageLabel) -and ((Buttons $k | ForEach-Object T | Sort-Object) -join ',') -eq (((Plain $w.ButtonOK), (Plain $w.ButtonCancel) | Sort-Object) -join ',')) "$($k.T) | $(Texts $k) | $((Buttons $k | ForEach-Object T) -join ',')"
       Press { Find 'TSetupForm' } $w.ButtonOK | Out-Null; Until { Wizard } 20 | Out-Null; Start-Sleep 1; Check "only one window $l" (-not (Find 'TSetupForm')) ''; Check "it is in front $l" ([W]::Front() -eq (Wizard).H) ''
       $x = Texts (Wizard); $hit = $file.Keys | Where-Object { $x.Contains((Words $_).WelcomeLabel1.Replace('[name]', 'Cookimote')) }; Check "'$name' leads to its own wizard: $hit" ("$hit" -eq $l) "$hit"; $script:w = $w
       $p = Get-Process -Id (Wizard).P; Cancel "first page $l" $p 'button' $true }

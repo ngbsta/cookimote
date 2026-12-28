@@ -83,6 +83,10 @@ impl Theme {
     fn file(&self, name: &str) -> Option<&[u8]> {
         self.files.iter().find(|f| f.0 == name).map(|f| f.1.as_ref())
     }
+    /// What the phone looks like in it, for the window on the PC.
+    pub fn preview(&self) -> Option<Vec<u8>> {
+        self.file("preview.webp").or(or_first("").file("preview.webp")).map(<[u8]>::to_vec)
+    }
     /// The files for one of the pages ("phone", or one in a window of our own): those that theme.json lists, else the usual ones that are there.
     fn text(&self, part: &str, end: &str) -> String {
         let own = if part == "phone" { "" } else { "own.css" };

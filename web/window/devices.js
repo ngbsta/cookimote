@@ -1,6 +1,6 @@
 /* ---- the devices ----
-   Phones, tablets and PCs in one list: first whoever is connected, then the PCs that are online, then whoever was here last. A PC can be connected to, so its row says more: whether it
-   is online, what is going on between the two, and why it did not work. */
+   Phones, tablets and PCs in one list: first whoever is connected, then the PCs that are online, then whoever was here last. Some PCs can be connected to, others may only come to this one. So the row of a PC says more:
+   which of the two, whether it is online, what is going on between the two, and why it did not work. */
 const devices = (() => {
   const EVERY = 60000;                  // a PC is asked at most once in this time whether it is there
   let menu = '', naming = '';           // whose menu is open, and whose name is being typed
@@ -11,13 +11,15 @@ const devices = (() => {
   /* ---- whether they are there: only while somebody looks ---- */
   async function ask() {
     if (!st || document.hidden || tab !== 'devs') return;
-    const pcs = st.devices.filter(d => d.pc && !(st.desk[d.id] || {}).on && performance.now() - (last[d.id] ?? -EVERY) >= EVERY);
+    const pcs = st.devices.filter(d => d.to && !(st.desk[d.id] || {}).on && performance.now() - (last[d.id] ?? -EVERY) >= EVERY);
     if (!pcs.length) return;
     pcs.forEach(d => { last[d.id] = performance.now(); });
     const have = await keysOf(pcs.map(d => d.id));
     for (const d of pcs) {
       const p = have[d.id];
-      if (p) look(p, () => mates.keep(p)).then(v => said(d.id, v));
+      const when = last[d.id];
+      // Whatever was heard of it meanwhile is newer than this answer.
+      if (p) look(p, () => mates.keep(p)).then(v => { if (last[d.id] === when) said(d.id, v); });
     }
   }
   /* The keys come from the program once, and again when there is a PC that is not among them. */
@@ -30,7 +32,7 @@ const devices = (() => {
   }
   function said(id, v) {
     if (v === 'gone') return tell({ t: 'lost', id });
-    if (v === 'here') last[id] = performance.now();
+    if (v === 'here') { last[id] = performance.now(); tell({ t: 'online', id }); }
     online[id] = v === 'here' ? true : v === 'away' ? false : undefined;
     render();
   }
@@ -49,8 +51,10 @@ const devices = (() => {
     if (on === 'by') return t('dBy');
     if (on === 'of') return listed(t('dOf'), deskOf(d).ms && t('delay', deskOf(d).ms));
     if (busy(d)) return f.why === 'busy' ? t('dBusy', f.who) : t('dManaging');
-    return online[d.id] ? t('dOnline') : t(online[d.id] === false ? 'dOff' : 'lastOn', ago(d.seen));
+    return d.by && !d.to ? t('dMay') : listed(seen(d), d.by && t('dMayToo'));
   }
+  /* Whether it is there, as far as somebody has asked. */
+  const seen = d => online[d.id] ? t('dOnline') : t(online[d.id] === false ? 'dOff' : 'lastOn', ago(d.seen));
   function says(d) {
     if (d.pc) return saysPc(d);
     const p = st.phones.find(x => x.id === d.id);
@@ -67,6 +71,7 @@ const devices = (() => {
     if (on === 'of') return b('front', 'session', ' main');
     if (on === 'calls') return b('stop', 'calls', ' main');
     if (busy(d)) return sure.is('take' + d.id) ? b('take', 'takeSure', ' sure') : b('take', 'take');
+    if (!d.to) return '';
     return b('connect', 'connect', online[d.id] ? ' main' : '');
   }
   function menuOf(d) {
@@ -142,7 +147,8 @@ const devices = (() => {
     if (menu && !l.some(d => d.id === menu)) menu = '';
     const all = l.length > 1 ? `<button class="lk all${sure.is('forget') ? ' sure' : ''}" data-do="forget">${esc(t(sure.is('forget') ? 'forgetSure' : 'forgetB'))}</button>` : '';
     const late = st.late && (sure.of.startsWith('remove') || sure.is('forget')) ? `<p class="late" role="status">${esc(t('late'))}</p>` : '';
-    fill(box, late + (l.map(row).join('') || `<p class="none">${esc(t('devNone'))}</p>`) + all);
+    const open = st.number && !st.off && sure.of.startsWith('remove') ? `<p class="late" role="status">${esc(t('knows'))}</p>` : '';
+    fill(box, late + open + (l.map(row).join('') || `<p class="none">${esc(t('devNone'))}</p>`) + all);
     if (which && !box.contains(document.activeElement) && which[1]) focus(which[0], `[data-do=${which[1]}]`);
     turn();
     ask();
@@ -157,7 +163,7 @@ const devices = (() => {
   }
   setInterval(() => { if (!document.hidden && tab === 'devs') render(); }, 20000);
   return {
-    render, said,
+    render, said, seen,
     failed(v) { fails[v.id] = v; if (v.why === 'away') online[v.id] = false; render(); },
     closeMenu() { if (!menu) return false; const id = menu; menu = ''; render(); focus(id, '[data-do=menu]'); return true; },
   };

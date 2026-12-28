@@ -97,7 +97,7 @@ class Phone:
     def close(s): s.c.close(); s.b.close() if s.own else None
 # ---- the main window ----
 HOLD="(W=>{window.WebSocket=function(...a){return window.ws=new W(...a)}})(WebSocket)"      # its page keeps the socket to itself
-def window(b,s,h=585,w=720,scale=1,wait=400):
+def window(b,s,h=700,w=900,scale=1,wait=400):
     """The window of the PC, in a browser. What went wrong in it stands in its `errors`."""
     g=b.new_page(viewport=dict(width=w,height=h),device_scale_factor=scale); g.errors=[]; g.on('pageerror',lambda e:g.errors.append(str(e))); g.add_init_script(HOLD)
     g.goto(s.base+'/pc?t='+s.info['pc']); g.wait_for_timeout(wait); return g
@@ -106,6 +106,23 @@ def menu(g,name,what=None):
     """Opens the three dots of a device, and chooses something there: cut, rename, remove."""
     row(g,name).locator('[data-do=menu]').click()
     if what: g.click(f'#devs .pop [data-do={what}]')
+LANGUAGES=sorted(f[:-5] for f in os.listdir(os.path.join(ROOT,'web','lang')))
+# What the layouts are tried with: the longest translation of every text, and one language of every script. All of them would take three times as long.
+LAID=['long','tr','el','ru','ja','ko','zh-Hans']
+def longest(page):
+    """Puts the longest translation of every text of a page into its English. The Chinese, Japanese and Korean ones are the shortest anyway."""
+    parts={'phone':('both','phone'),'window':('both','window'),'remote':('both','remote')}[page]; w={}
+    for l in LANGUAGES:
+        if l in('ja','ko','zh-Hans'): continue
+        d=json.load(open(os.path.join(ROOT,'web','lang',l+'.json'),encoding='utf-8'))
+        for x in parts:
+            for k,v in d.get(x,{}).items():
+                if isinstance(v,str) and len(v)>len(w.get(k,'')): w[k]=v
+    # These stand beside each other in one line, so they come from one language: the one where they are longest together.
+    part,rows={'phone':('phone',(('on','pad','play','scr','menu'),('quality','q0','q1','q2'))),'window':('window',(('tDevs','tFiles','tSet','shared','folder'),)),'remote':('remote',(('quality','q0','q1','q2'),))}[page]
+    d=[json.load(open(os.path.join(ROOT,'web','lang',l+'.json'),encoding='utf-8'))[part] for l in LANGUAGES]
+    for row in rows: w.update({k:v for k,v in max(d,key=lambda x:sum(len(x[k]) for k in row)).items() if k in row})
+    return f"(Object.assign(LANGS.en.w,{json.dumps(w)}),LANG='en',0)"
 def tongue(g,lang):
     """Chooses a language in the settings."""
     g.click('#t-set'); g.click('#lang'); g.click(f'#langs [data-l={lang}]')

@@ -1,4 +1,4 @@
-"""Two PCs become each other's, and stop being that. Each has its own window; what is typed and clicked here is typed and clicked there. Needs root, for the networks, and MINIFLARE (see tests/hub.mjs).
+"""A PC gets permission to come to another one, and loses it again. Each has its own window; what is typed and clicked here is typed and clicked there. Needs root, for the networks, and MINIFLARE (see tests/hub.mjs).
     python3 test_pairing.py [part ...]"""
 from two import *
 from common import sync_playwright
@@ -11,60 +11,60 @@ def asks(p): return p.g.evaluate("(()=>{const q=question();return q?[q.head,q.su
 def word(p, k, *a): return p.g.evaluate("([k,a])=>t(k,...a)", [k, list(a)])
 
 def together(pw):
-    """In one house the code is enough, for both directions."""
+    """In one house the code is enough, for one direction: whoever typed it can come to the PC that showed it, and not the other way round."""
     w = Two(pw); A, B = w.A, w.B
     B.types('12'); c('two digits: nothing happens yet', B.says() == ''); d = A.digits(); t = time.time(); B.types(d)
     c('the sixth digit: each has the other one on its list', until(lambda: A.pcs() and B.pcs(), 8), (B.says(), A.st['remote'])); print('      after', round(time.time() - t, 2), 's')
     c('  … without a question', asks(A) is None and asks(B) is None, (asks(A), asks(B)))
     c('  … both windows say so, each with the name of the other', until(lambda: A.head() == B.head() == 'Device added' and 'DEPOT-PC' in A.g.inner_text('#sub') and 'OFFICE-PC' in B.g.inner_text('#sub')), (A.head(), B.head()))
     A.g.click('#yes'); B.g.click('#yes'); c('  … until somebody has read it', until(lambda: A.head() == B.head() == 'No device connected'), (A.head(), B.head()))
-    c('each is shown as a PC that is online', until(lambda: A.rows()[0] == ['DEPOT-PC', 'Online'] and B.rows()[0] == ['OFFICE-PC', 'Online'], 8), (A.rows(), B.rows()))
+    c('the one that typed can connect, and sees that the other one is there', until(lambda: B.rows()[0] == ['OFFICE-PC', 'Online'], 8) and row(B.g, 'OFFICE-PC').locator('[data-do=connect]').count() == 1, B.rows())
+    c('the one that showed the code cannot, and says who may come', A.rows()[0] == ['DEPOT-PC', 'Can access this computer'] and row(A.g, 'DEPOT-PC').locator('[data-do=connect]').count() == 0, A.rows())
     a, b = A.kept()[0], B.kept()[0]
-    c('both ways are written down, each with a pair of keys of its own', a['pc']['hub'] and b['pc']['hub'] and a['pc']['key'] != b['pc']['key'] and a['pc']['slot'] == b['far'][0]['slot'] and b['pc']['slot'] == a['far'][0]['slot'])
-    raw = open(A.home + '/pcs.json').read() + open(A.home + '/settings.json').read(); mine = bytes.fromhex(a['pc']['me'].removeprefix('test:')).decode()
-    c('no private key stands there as it is', len(mine) > 30 and mine not in raw and b['pc']['me'] not in raw, a['pc']['me'][:20])
+    c('it has nothing with which it could', not a['pc']['me'] and not a['pc']['slot'] and not b.get('far') and b['pc']['slot'] == a['far'][0]['slot'], (a, b))
+    A.tells(t='connect', id=A.pcs()[0]['id']); time.sleep(1); c('  … not even if its window asks for it', not A.s.log('far') or not A.s.log('sign'), A.s.log()[-3:])
+    raw = open(B.home + '/pcs.json').read() + open(B.home + '/settings.json').read(); mine = bytes.fromhex(b['pc']['me'].removeprefix('test:')).decode()
+    c('no private key stands there as it is', len(mine) > 30 and mine not in raw, b['pc']['me'][:20])
     c('settings.json, which older versions tidy up, says nothing about it', 'OFFICE' not in open(B.home + '/settings.json').read() and 'pcs' not in open(B.home + '/settings.json').read())
     c('the log names nobody', 'OFFICE' not in open(B.home + '/cookimote.log').read() and 'DEPOT' not in open(A.home + '/cookimote.log').read())
     # once more: no second row
-    d = A.digits(); keys = B.kept()[0]['far'][0]['key']; B.types(d)
+    d = A.digits(); keys = B.kept()[0]['pc']['me']; B.types(d)
     c('the code of one that is on the list already: "Device added" again', until(lambda: B.head() == 'Device added' and A.head() == 'Device added', 8), (B.head(), B.says()))
-    c('  … still one row in each list', len(A.pcs()) == len(B.pcs()) == 1 and len(A.kept()) == len(B.kept()) == 1, (A.rows(), B.rows())); c('  … with new keys', B.kept()[0]['far'][0]['key'] != keys)
+    c('  … still one row in each list', len(A.pcs()) == len(B.pcs()) == 1 and len(A.kept()) == len(B.kept()) == 1, (A.rows(), B.rows())); c('  … with new keys', B.kept()[0]['pc']['me'] != keys)
     A.g.click('#yes'); B.g.click('#yes'); time.sleep(.3)
+    # the other way round
+    B.g.wait_for_timeout(300); mine = B.kept()[0]['pc']['me']; A.types(B.digits()); c('the other way round the same has to be done there: then both can', until(lambda: A.pcs()[0]['to'] and B.pcs()[0]['by'], 8), (A.says(), A.pcs())); c('  … still one row each, and the first way is as it was', len(A.pcs()) == len(B.pcs()) == 1 and B.kept()[0]['pc']['me'] == mine and A.kept()[0]['far'][0]['slot'] == B.kept()[0]['pc']['slot'])
+    until(lambda: A.head() == B.head() == 'Device added', 5); A.g.click('#yes'); B.g.click('#yes'); c('  … and both rows say so', until(lambda: A.rows()[0] == ['DEPOT-PC', 'Online, can access this computer'] and B.rows()[0] == ['OFFICE-PC', 'Online, can access this computer'], 8), (A.rows(), B.rows()))
     # its own code, and another PC's words
     own = B.digits(); B.types(own); c('its own code: it says so', B.says() == word(B, 'pOwn'), B.says()); c('  … and asks nobody for that', not B.g.evaluate("adding.question()") and B.g.input_value('#kod') == '')
     fine(w); w.end()
 
 def apart(pw):
-    """In two houses both have to say yes, with the same four digits in front of them."""
+    """In two houses somebody at the PC with the code has to say yes, with the same four digits in front of him as the one that typed."""
     w = Two(pw, home=False); A, B = w.A, w.B
     def begin():
         B.types(A.digits()); ok = until(lambda: asks(A) and asks(B), 12); assert ok, (B.says(), A.st['remote']); return asks(A), asks(B)
-    a, b = begin(); c('both ask', a[0] == 'Pair with DEPOT-PC?' and b[0] == 'Pair with OFFICE-PC?', (a, b)); c('  … with the same four digits', len(a[2]) == 4 and a[2] == b[2], (a[2], b[2]))
-    c('  … the one that typed says what it means', 'will also be able to access this computer' in b[1] and 'only if it is your own' in b[1], b[1]); c('  … the other one too', 'access this computer remotely' in a[1], a[1]); c('until then nothing is written down', nothing(A) and nothing(B))
-    # no, on either side
-    B.g.click('#no'); c('no at the one that typed: both are as before', until(lambda: asks(A) is None and asks(B) is None, 6), (asks(A), asks(B))); time.sleep(.5); c('  … and nothing is left', nothing(A) and nothing(B))
+    a, b = begin(); c('the one with the code asks', a[0] == 'Pair with DEPOT-PC?' and 'access this computer remotely' in a[1] and a[3] == 'Approve', a); c('  … the one that typed waits, with the same four digits, and is asked nothing', len(a[2]) == 4 and a[2] == b[2] and b[1] == word(B, 'pAsk') and b[3] == '', (a[2], b)); c('until then nothing is written down', nothing(A) and nothing(B))
+    B.g.click('#no'); c('the one that typed goes back on it: both are as before', until(lambda: asks(A) is None and asks(B) is None, 6), (asks(A), asks(B))); time.sleep(.5); c('  … and nothing is left', nothing(A) and nothing(B))
     begin(); A.g.click('#no'); c('no at the other one: whoever typed hears so', until(lambda: B.says() == word(B, 'pNo'), 6), B.says()); c('  … and nothing is left', nothing(A) and nothing(B)); c('  … the field is empty and has the cursor', B.g.input_value('#kod') == '' and B.g.evaluate("document.activeElement.id") == 'kod')
-    # one says yes, the other one thinks about it
-    n = begin()[0][2]; B.g.click('#yes'); q = asks(B); c('one has said yes: its digits stay, and it says for whom it waits', until(lambda: B.g.inner_text('#sub') == word(B, 'pAsk'), 4) and B.g.inner_text('#dig') == n, (q, B.g.inner_text('#sub'))); c('  … nothing is written down yet', nothing(A) and nothing(B))
-    B.g.click('#no'); c('  … and may still go back on it', until(lambda: asks(B) is None and asks(A) is None, 6), (asks(A), asks(B))); time.sleep(.5); c('  … then nothing is left', nothing(A) and nothing(B))
-    n = begin()[0][2]; A.g.click('#yes'); c('the same at the other one', until(lambda: A.g.inner_text('#sub') == word(A, 'pAsk'), 4) and A.g.inner_text('#dig') == n and asks(B)[3] == 'Approve', (asks(A), asks(B)))
-    B.g.click('#yes'); c('both have said yes: each has the other one on its list', until(lambda: A.pcs() and B.pcs(), 8), (B.says(), A.st['remote'])); c('  … and says so', until(lambda: A.head() == B.head() == 'Device added', 4), (A.head(), B.head()))
-    A.g.click('#yes'); B.g.click('#yes'); c('they find each other from one house to the other', until(lambda: A.rows()[0] == ['DEPOT-PC', 'Online'] and B.rows()[0] == ['OFFICE-PC', 'Online'], 8), (A.rows(), B.rows())); fine(w); w.end()
+    begin(); A.g.click('#yes'); c('yes: the one that typed can come', until(lambda: A.pcs() and B.pcs(), 8), (B.says(), A.st['remote'])); c('  … and both say so', until(lambda: A.head() == B.head() == 'Device added', 4), (A.head(), B.head())); c('  … each in its own words', 'can now access this computer' in A.g.inner_text('#sub') and 'You can now access' in B.g.inner_text('#sub'), (A.g.inner_text('#sub'), B.g.inner_text('#sub')))
+    A.g.click('#yes'); B.g.click('#yes'); c('it is found from one house to the other', until(lambda: B.rows()[0] == ['OFFICE-PC', 'Online'], 8), B.rows()); fine(w); w.end()
 
 def breaks(pw):
     """The connection breaks, a window is closed, a PC goes off in between: nothing is left on either side."""
     w = Two(pw, home=False); A, B = w.A, w.B
     def begin(): B.types(A.digits()); ok = until(lambda: asks(A) and asks(B), 12); assert ok, (B.says(), A.st['remote'])
     begin(); B.g.close(); c('the window in which the code was typed is closed: the other PC stops asking', until(lambda: asks(A) is None, 20), asks(A)); c('  … and nothing is left', nothing(A) and nothing(B)); B.g = B.window()
-    begin(); A.g.click('#yes'); w.net.go('none'); c('the line breaks: whoever typed hears so', until(lambda: B.says() in (word(B, 'pBroke'), word(B, 'pLate')), 40), (B.says(), asks(B))); c('  … the other one stops waiting', until(lambda: asks(A) is None, 40), asks(A)); c('  … and nothing is left', nothing(A) and nothing(B)); w.net.go('wifi'); B.s.until(lambda st: st['remote']['up'], 40)
+    begin(); w.net.go('none'); c('the line breaks: whoever typed hears so', until(lambda: B.says() in (word(B, 'pBroke'), word(B, 'pLate')), 40), (B.says(), asks(B))); c('  … the other one stops waiting', until(lambda: asks(A) is None, 40), asks(A)); c('  … and nothing is left', nothing(A) and nothing(B)); w.net.go('wifi'); B.s.until(lambda st: st['remote']['up'], 40)
     begin(); w.net.go('none'); A.g.click('#yes'); c('it is broken already when somebody says yes: the question goes as well', until(lambda: asks(A) is None, 40), asks(A)); until(lambda: B.says(), 40); c('  … and nothing is left', nothing(A) and nothing(B)); w.net.go('wifi'); B.s.until(lambda st: st['remote']['up'], 40)
+    B.g.evaluate("(()=>{const f=RTCDataChannel.prototype.send;window.WAS=f;RTCDataChannel.prototype.send=function(m){if(typeof m==='string'&&m.includes('\"kept\"'))return;return f.call(this,m)}})()"); begin(); A.g.click('#yes'); c('it breaks at the very last moment: the one that typed has written it down, the other one has not', until(lambda: B.pcs(), 8) and not A.pcs()); c('  … and as soon as it asks, it hears that it is not on the list', until(lambda: not B.pcs(), 80), B.rows()); c('  … nothing is left', nothing(A) and nothing(B)); B.g.reload(); time.sleep(1)
     begin(); A.off(); c('the PC with the code goes off: whoever typed hears so', until(lambda: B.says() in (word(B, 'pBroke'), word(B, 'pLate')), 40), (B.says(), asks(B))); c('  … and nothing is left', nothing(B)); A.on_again(); c('  … nor there', nothing(A)); fine(w); w.end()
 
 def digits(pw):
     """The six digits: wrong ones, none at all, too many, and what they cost."""
     w = Two(pw); A, B = w.A, w.B; d = A.digits(); wrong = d[:2] + f'{(int(d[2:]) + 1) % 10000:04}'
     B.types(wrong); c('a wrong code: it says so, and to look at the new one', until(lambda: B.says() == word(B, 'pWrong'), 8), B.says()); c('  … the field is empty and has the cursor', B.g.input_value('#kod') == '' and B.g.evaluate("document.activeElement.id") == 'kod'); c('  … the other window shows new digits', until(lambda: A.st['code'] and A.st['code']['d'] != d, 8), A.st['code'])
-    c('typing anew takes the words away', (B.types('1'), B.says() == '')[1]); d = A.digits(); B.types(d); c('after a wrong one it asks, also in one house', until(lambda: asks(A) and asks(B), 10), (B.says(), asks(A), asks(B))); B.g.click('#yes'); A.g.click('#yes'); c('  … and then it works', until(lambda: A.pcs() and B.pcs(), 8), B.says()); A.g.click('#yes'); B.g.click('#yes')
+    c('typing anew takes the words away', (B.types('1'), B.says() == '')[1]); d = A.digits(); B.types(d); c('after a wrong one it asks, also in one house', until(lambda: asks(A) and asks(B), 10), (B.says(), asks(A), asks(B))); A.g.click('#yes'); c('  … and then it works', until(lambda: A.pcs() and B.pcs(), 8), B.says()); A.g.click('#yes'); B.g.click('#yes')
     none = next(f'{i}0000' for i in range(10, 99) if not any((p.st['code'] or {'d': ''})['d'].startswith(str(i)) for p in (A, B))); B.types(none); c('nobody shows these digits: it says where to look', until(lambda: B.says() == word(B, 'pEmpty'), 12), B.says())
     for i in range(4):
         d = A.digits(); B.types(d[:2] + f'{(int(d[2:]) + 7) % 10000:04}'); until(lambda: B.says() not in ('', word(B, 'pairing')), 10)
@@ -90,12 +90,19 @@ def removed(pw):
     w.pair(); B.off(); drop(A); time.sleep(.5); c('while the other one is off, that still has it', not A.pcs() and len(B.kept()) == 1); B.on_again(); c('  … and hears of it as soon as its window asks who is there', until(lambda: not B.pcs(), 20), B.rows()); c('  … on the disk as well', until(lambda: nothing(B), 3))
     w.pair(); drop(A, 'forget'); c('"Remove all": the other PC forgets it too', until(lambda: not A.pcs() and not B.pcs(), 15), (A.rows(), B.rows())); c('there is no way to ask for access again: only a new code', 'Request' not in B.g.inner_text('body')); fine(w); w.end()
 
+def liar(pw):
+    """A PC that comes with the public key of another one, which everybody may know, but not with the private one."""
+    w = Two(pw); A, B = w.A, w.B; w.pair(both=False); known = A.kept()[0]['pc']['key']; w2 = """key => { const ask = program.ask; program.ask = async v => { const a = await ask(v); if (v.do === 'begin' && a.v) Object.assign(a.v.card, key ? { pc: key } : { proof: undefined }); return a; }; }"""
+    for what, key in (('the key of another PC', B.g.evaluate("(async()=>{const k=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveBits']);return b64(new Uint8Array(await crypto.subtle.exportKey('raw',k.publicKey)))})()")), ('no proof at all', None)):
+        B.g.reload(); B.g.wait_for_timeout(400); B.g.evaluate(w2, key); B.types(A.digits()); c(what + ': it is not let in', until(lambda: B.says() not in ('', word(B, 'pairing')), 15), B.says()); c('  … and what is on the list stays as it was', len(A.kept()) == 1 and A.kept()[0]['pc']['key'] == known, A.kept())
+    fine(w); w.end()
+
 def offline(pw):
     """No internet, or no introduction service: at home two that are paired find each other all the same. A first pairing needs the service, and it says so."""
     w = Two(pw); A, B = w.A, w.B; w.pair()
-    w.hub.stop(); c('the service is gone', A.s.until(lambda st: not st['remote']['up'], 60) and B.s.until(lambda st: not st['remote']['up'], 60)); B.g.reload(); time.sleep(1); c('they still see each other', until(lambda: B.rows()[0] == ['OFFICE-PC', 'Online'], 12), B.rows()); n = len(B.pcs())
+    w.hub.stop(); c('the service is gone', A.s.until(lambda st: not st['remote']['up'], 60) and B.s.until(lambda st: not st['remote']['up'], 60)); B.g.reload(); time.sleep(1); c('they still see each other', until(lambda: B.rows()[0] == ['OFFICE-PC', 'Online, can access this computer'], 12), B.rows()); n = len(B.pcs())
     B.types('482913'); c('a code cannot be tried, and it says why', until(lambda: B.says() in (word(B, 'pNet'), word(B, 'pHub')), 25), B.says()); c('nothing got lost', len(B.pcs()) == n)
-    B.off(); A.off(); A.on_again(on=False); B.on_again(on=False); c('both start without the internet: they find each other', until(lambda: B.rows()[0] == ['OFFICE-PC', 'Online'] and A.rows()[0] == ['DEPOT-PC', 'Online'], 25), (A.rows(), B.rows())); fine(w); w.end()
+    B.off(); A.off(); A.on_again(on=False); B.on_again(on=False); c('both start without the internet: they find each other', until(lambda: B.rows()[0] == ['OFFICE-PC', 'Online, can access this computer'] and A.rows()[0] == ['DEPOT-PC', 'Online, can access this computer'], 25), (A.rows(), B.rows())); fine(w); w.end()
 
 class Others:
     """Other PCs at home, of which only the names count. `taken(name)`: whether one of them goes by this one."""
@@ -119,7 +126,7 @@ def names(pw):
     w = Two(pw, env={'COOKIMOTE_MDNS': '1'}); A, B = w.A, w.B; c('two PCs: two names', until(lambda: {A.st['host'], B.st['host']} == {'cookimote.local', 'cookimote2.local'}, 12), (A.st['host'], B.st['host'])); w.pair(); A.off()
     o = Others(lambda n: n in ('cookimote.local', *(f'cookimote{i}.local' for i in range(2, 9)))); A.on_again(); c('the ninth in the house: the ninth name', until(lambda: A.st['host'] == 'cookimote9.local', 12), (A.st['host'], o.asked)); A.off()
     o.taken = lambda n: re.fullmatch(r'cookimote\d*\.local', n); A.on_again(); c('all of them are gone: one that nobody else can have', until(lambda: re.fullmatch(r'cookimote-[0-9a-f]{12}\.local', A.st['host'] or ''), 16), A.st['host']); own = A.st['host']; A.off(); A.on_again(); c('  … and that stays the same', until(lambda: A.st['host'] == own, 16), A.st['host'])
-    w.hub.stop(); A.s.until(lambda st: not st['remote']['up'], 60); c('without the internet the two still see each other', until(lambda: A.rows()[0] == ['DEPOT-PC', 'Online'], 75), A.rows())
+    w.hub.stop(); A.s.until(lambda st: not st['remote']['up'], 60); c('without the internet the two still see each other', until(lambda: A.rows()[0] == ['DEPOT-PC', 'Online, can access this computer'], 75), A.rows())
     sh('ip netns exec ck-phone sh -c "ip addr del 192.168.1.20/24 dev eth2; ip addr add 192.168.1.44/24 dev eth2; ip route replace default via 192.168.1.1"'); B.move('192.168.1.44', 'aabbccddee01'); time.sleep(4); o.asked.clear()
     r = A.connect('DEPOT-PC'); c('the other one has another address by now: found, by its own name', r.evaluate('live') and any(n.startswith('cookimote-') for n in o.asked), o.asked); c('  … and the new address is written down', until(lambda: A.kept()[0]['pc']['home']['at'] == ['192.168.1.44:2772'], 4), A.kept()[0]['pc']['home']); r.close(); fine(w); w.end()
 
@@ -134,9 +141,9 @@ def older(pw):
         s = w.net.pc(B.port, at=B.at, ip=B.ip, home=B.home, live=False); c('3.2.1 starts with these settings', any(d['name'] == 'iPhone' for d in s.state['devices']) and all(d['name'] != 'OFFICE-PC' for d in s.state['devices']), [d['name'] for d in s.state['devices']]); s.win.send('{"t":"rename","id":"%s","v":"Pocket"}' % s.state['devices'][0]['id']); s.until(lambda st: st['devices'][0]['name'] == 'Pocket')
         s.win.send('{"t":"code"}'); ok = s.until(lambda st: st['code'], 5); time.sleep(.8); A.types(s.state['code']['d']); c('its code, typed at a new one: that says who has to update', until(lambda: A.says() == word(A, 'oldPc'), 12), A.says()); c('  … nothing was written down for it', len(A.kept()) == 1 and len(s.state['devices']) == 1, s.state['devices']); s.p.kill(); s.p.wait()
     finally: common.EXE = new
-    B.on_again(); c('back in the new version: the other PC is still there', len(B.pcs()) == 1 and json.load(open(B.home + '/pcs.json'))['l'][0]['pc']['me'] == keep['l'][0]['pc']['me'], B.rows()); c('  … and so is what the old one changed', any(d['name'] == 'Pocket' for d in B.st['devices'])); c('  … and it can still be reached', until(lambda: ['OFFICE-PC', 'Online'] in B.rows(), 12), B.rows()); fine(w); w.end()
+    B.on_again(); c('back in the new version: the other PC is still there', len(B.pcs()) == 1 and json.load(open(B.home + '/pcs.json'))['l'][0]['pc']['me'] == keep['l'][0]['pc']['me'], B.rows()); c('  … and so is what the old one changed', any(d['name'] == 'Pocket' for d in B.st['devices'])); c('  … and it can still be reached', until(lambda: ['OFFICE-PC', 'Online, can access this computer'] in B.rows(), 12), B.rows()); fine(w); w.end()
 
-PARTS = [together, apart, breaks, digits, visible, removed, offline, names, older]
+PARTS = [together, apart, breaks, digits, visible, removed, liar, offline, names, older]
 if __name__ == '__main__':
     with sync_playwright() as pw:
         for f in PARTS:
