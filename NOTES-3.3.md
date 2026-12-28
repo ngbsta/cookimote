@@ -413,3 +413,5 @@ Downloads have grown: Setup 5.5 MB (3.2.1: 4.8), Portable 4.8 MB (3.8). His rule
   If that works, tell the user in the settings of the gamepad what is missing, and do not wait 20 s where it is known to fail.
 - Both of his logs say `0 devices` at the start, though a phone had been paired in between (13:45, then 14:37). Ask whether he removed Cookimote with its settings. If not, an installation over the old one loses devices: serious.
 - He finds five setup jobs per pre-release too many. Offered: only `full-tr` for a pre-release, all five for the normal one. Not answered yet.
+- **With ViGEmBus on the owner's PC (14:45) the Xbox pad can be chosen, but in GTA 5 the character does not move.** Probable reason, found by reading, not proven: when the program has just started and the phone goes straight into the Xbox pad, the pad of the
+  trial and the one to play with are plugged at the same time, the latter becomes the second one, and GTA listens to the first. Mended in work-3.3 after build 31 (`TRIAL` in `src/win/pad.rs`), type-checked only, in no build yet. He was asked to leave the gamepad, wait 15 s and come back, which avoids it in build 31.

@@ -72,6 +72,9 @@ impl Line {
     }
     /// As long as somebody wants it there is one.
     fn keep(&self) {
+        // This also finds out which way works here.
+        try_pads_once();
+        drop(TRIAL.get());
         let mut left = TRIES;
         while left > 0 && !self.over.load(Relaxed) {
             left -= 1;
@@ -119,6 +122,8 @@ fn end(mut c: Child, wanted: bool) {
 
 // ---- whether this PC can do it. That is only known once it has worked ----
 
+/// Held while a pad is only there to be tried. One for somebody to play with waits for that: otherwise it would be the second one, and many games listen to the first one only.
+static TRIAL: Mutex<()> = Mutex::new(());
 /// The driver is the way that works here: then nobody waits for the other one again.
 static BY_BUS: AtomicBool = AtomicBool::new(false);
 /// 0: nobody has tried. 1: somebody is trying. 3: yes. 4: not this time. It is tried again when the settings are opened again.
@@ -135,7 +140,10 @@ pub fn try_pads() {
     if KNOWN.compare_exchange(0, 1, Relaxed, Relaxed).is_err() && KNOWN.compare_exchange(4, 1, Relaxed, Relaxed).is_err() {
         return;
     }
-    let find = || {
+    let (begun, begins) = std::sync::mpsc::channel();
+    let find = move || {
+        let _alone = TRIAL.get();
+        let _ = begun.send(());
         // Only what falls over is worth another try: whoever says no says it again.
         for n in 1..=TRIES {
             let (c, word) = make().map_or((None, "not started".into()), |(c, word)| (Some(c), word));
@@ -153,6 +161,15 @@ pub fn try_pads() {
     };
     if std::thread::Builder::new().name("pads".into()).stack_size(128 << 10).spawn(find).is_err() {
         KNOWN.store(0, Relaxed);
+        return;
+    }
+    // From here on whoever wants a pad waits.
+    let _ = begins.recv();
+}
+/// Only if nobody has tried yet.
+fn try_pads_once() {
+    if KNOWN.load(Relaxed) == 0 {
+        try_pads();
     }
 }
 fn found(word: &str) {
@@ -245,9 +262,8 @@ fn find(bus: bool) -> Result<Way, String> {
     if !driver {
         return Err(why + ", ViGEmBus is not installed");
     }
-    // The other one may only just have gone.
-    let before = count();
-    match Bus::plug().map(Way::Bus).and_then(|w| Ok(w.seen(before, LAST)?.then_some(w))) {
+    // The driver itself says that it is there. One that goes at this very moment must not make it look as if none had come.
+    match Bus::plug().map(Way::Bus).and_then(|w| Ok(w.seen(0, LAST)?.then_some(w))) {
         Ok(Some(w)) => Ok(w),
         Ok(None) => Err(why + ", ViGEmBus took one and it was not seen"),
         Err(e) => Err(why + &format!(", ViGEmBus: {:08x}", e.code().0)),
