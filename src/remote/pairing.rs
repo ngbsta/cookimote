@@ -16,13 +16,14 @@
 //! and this one has not: then this one says "off the list" the next time it is asked, for 90 days, and the other one forgets it.
 //!
 //! Up to the second pre-release of 3.3 one conversation made both ways at once. PCs that were paired like that stay as they are.
+use super::hpke::{self, About};
 use super::{Far, Kind, Pair, Remote, Tell};
 use crate::app::app;
 use crate::log;
 use crate::link::{Msg, Out};
 use crate::mates::{Home, Mate, TALK};
 use crate::plat;
-use crate::util::{base64url, unix_ms, Lock};
+use crate::util::{base64url, unbase64url, unix_ms, Lock};
 use serde_json::{json, Value};
 use std::net::{IpAddr, SocketAddrV4};
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
@@ -37,10 +38,13 @@ pub fn own_places() -> Vec<String> {
     let port = app().ports.get().last().copied().unwrap_or(80);
     plat::addresses().iter().filter(|a| a.is_private()).map(|a| format!("{a}:{port}")).take(4).collect()
 }
-/// Where the other one is, if that is in this house: its own word for the addresses counts only then.
+/// Where the other one is, if that is in this house: its own word for the addresses counts only then, and only for those in the same house. Otherwise it could send us anywhere.
 pub fn home_of(at: Option<IpAddr>, says: &Value) -> Home {
     let Some(net) = at.and_then(|a| app().nets.router_of(a)) else { return Home::default() };
-    Home { net, at: says.as_array().into_iter().flatten().filter_map(|a| place(a.as_str()?)).take(4).collect() }
+    Home { at: says.as_array().into_iter().flatten().filter_map(|a| place(a.as_str()?)).filter(|a| near(a, &net)).take(4).collect(), net }
+}
+fn near(at: &str, net: &str) -> bool {
+    at.parse::<SocketAddrV4>().is_ok_and(|a| app().nets.router_of(IpAddr::V4(*a.ip())).as_deref() == Some(net))
 }
 /// An address at home. Phones hear of the same one as "http://192.168.1.5".
 fn place(s: &str) -> Option<String> {
@@ -54,6 +58,14 @@ fn word(v: &Value, k: &str, n: usize) -> Option<String> {
 }
 const KEY: usize = 87;
 const ID: usize = 22;
+/// The public key of a PC is no secret. So whoever comes with one shows that the private one is there as well: with a letter to us, from that key, about the keys of this very connection.
+const PROOF: About = About { info: b"cookimote pair", aad: b"card", psk: (&[], &[]) };
+fn proven(r: &Remote, slot: &str, key: &str, card: &Value) -> bool {
+    let who = r.s.get().invites.iter().find_map(|i| i.asked.as_ref().filter(|a| a.slot == slot).map(|a| a.who.key));
+    let letter = card["proof"].as_str().and_then(unbase64url).unwrap_or_default();
+    let said = app().cfg.get().remote.pair().and_then(|me| hpke::open(&me, &super::public(key)?, &PROOF, &letter));
+    who.is_some_and(|w| said.is_some_and(|s| s == w))
+}
 
 /// What was said on the way to a pair, on this side.
 pub struct Talk {
@@ -113,6 +125,9 @@ impl Talk {
     fn talk(&self, r: &Remote) -> Result<String, End> {
         let card = self.next(Instant::now() + SOON)?.ok_or(End::Lost)?;
         let (Some(key), Some(hub)) = (word(&card, "pc", KEY), word(&card, "hub", ID)) else { return Err(End::Lost) };
+        if !proven(r, &self.slot, &key, &card) {
+            return Err(End::Lost);
+        }
         self.say(json!({"name": plat::pc_name(), "at": own_places()}));
         self.say(json!({"keep": true}));
         let end = Instant::now() + SOON;
@@ -174,8 +189,9 @@ pub struct Begun {
 impl Remote {
     /// Our card and the keys with which we shall come to the PC that has shown the digits.
     pub fn begin(&self, window: usize, hub: &str, key: &str) -> Option<Value> {
-        let (me, own) = (Pair::new()?, app().cfg.get().remote.own_key());
-        let card = json!({"name": plat::pc_name(), "hub": self.hub_name()?, "pc": own});
+        let (me, own) = (Pair::new()?, app().cfg.get().remote.pair()?);
+        let proof = hpke::seal(&own, &super::public(key)?, &PROOF, &me.public)?;
+        let card = json!({"name": plat::pc_name(), "hub": self.hub_name()?, "pc": base64url(&own.public), "proof": base64url(&proof)});
         let keys = super::jwk(&me);
         let mut s = self.s.get();
         s.begun.retain(|b| b.window != window);
@@ -184,6 +200,7 @@ impl Remote {
     }
     /// The other PC lets this one in. `v` is the card of the other one, `slot` our place there, `n` the number of our last letter and `at` where it is.
     pub fn keep(&self, window: usize, v: &Value, slot: &str, n: u64, at: Option<IpAddr>) -> Option<String> {
+        let slot = &word(&json!({"slot": slot}), "slot", ID)?;
         let b = {
             let mut s = self.s.get();
             let i = s.begun.iter().position(|b| b.window == window)?;

@@ -126,18 +126,21 @@ export class Numbered extends DurableObject {
     if (!first) { k.wrong++; k.last = Date.now(); }
     await this.keep(k); s.serializeAttachment({ ...me, step: me.step + 1, busy: true });
     const hub = await this.ctx.storage.get('hub'), there = hub && half(said.p || said.a) && await this.env.HUBS.get(this.env.HUBS.idFromName(hub)).calls(me.n, say(said));
-    // Nobody is there, or nobody says anything for too long: then this one answers, as a PC would.
-    setTimeout(() => this.plays(me.n, me.step + 1), there ? 7000 : k.lag + below(50));
+    // Nobody is there, or nobody says anything for too long: then this one answers, as a PC would. A PC that has lost its connection looks for a while as if it were still there. After the first time that is known, and the wait
+    // does not give away again that the number belongs to somebody.
+    const mute = there && Date.now() - (await this.ctx.storage.get('mute') || 0) < 300000;
+    setTimeout(async () => { if (await this.plays(me.n, me.step + 1) && there && !mute) await this.ctx.storage.put('mute', Date.now()); }, there && !mute ? 7000 : k.lag + below(50));
   }
   async plays(n, step) {
     const [s] = this.ctx.getWebSockets(n), me = s && s.readyState === 1 && s.deserializeAttachment(); if (!me || !me.busy || me.step !== step) return;
-    if (step > 1) return this.end(s, { no: 'code', s: this.left(await this.known()) });
+    if (step > 1) { this.end(s, { no: 'code', s: this.left(await this.known()) }); return true; }
     const pair = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']), { x } = await crypto.subtle.exportKey('jwk', pair.publicKey);
-    s.serializeAttachment({ ...me, busy: false }); this.tell(s, { b: x });
+    s.serializeAttachment({ ...me, busy: false }); this.tell(s, { b: x }); return true;
   }
   /* The PC has answered. */
   async answers(n, m) {
     const [s] = this.ctx.getWebSockets(n), me = s && s.readyState === 1 && s.deserializeAttachment(); let o; try { o = JSON.parse(m); } catch (e) {} if (!o) return;
+    await this.ctx.storage.delete('mute');
     // The right password: what was counted before is forgotten, also if nobody waits for the answer any more.
     if (typeof o.i === 'string') await this.ctx.storage.delete('known');
     if (!me || !me.busy) return;

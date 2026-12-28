@@ -676,6 +676,7 @@
     "forgetB": "Poista kaikki laiteparit",
     "forgetSure": "Vahvista kaikkien poistaminen",
     "late": "Myös puhelimet, joita ei ole yhdistetty päivityksen jälkeen, on liitettävä uudelleen laitepariksi.",
+    "knows": "Käyttösalasana pysyy voimassa. Jos tämä laite tietää sen, vaihda se asetuksissa.",
     "fAway": "Tietokoneeseen ei saatu yhteyttä. Tarkista, että se on päällä, hereillä ja yhdistetty internetiin.",
     "fNet": "Tietokoneessa ei ole internetyhteyttä. Tarkista yhteys ja yritä uudelleen.",
     "fHub": "Yhteyspalveluun ei saada yhteyttä. Yritä hetken kuluttua uudelleen.",

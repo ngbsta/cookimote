@@ -147,7 +147,8 @@ const devices = (() => {
     if (menu && !l.some(d => d.id === menu)) menu = '';
     const all = l.length > 1 ? `<button class="lk all${sure.is('forget') ? ' sure' : ''}" data-do="forget">${esc(t(sure.is('forget') ? 'forgetSure' : 'forgetB'))}</button>` : '';
     const late = st.late && (sure.of.startsWith('remove') || sure.is('forget')) ? `<p class="late" role="status">${esc(t('late'))}</p>` : '';
-    fill(box, late + (l.map(row).join('') || `<p class="none">${esc(t('devNone'))}</p>`) + all);
+    const open = st.number && !st.off && sure.of.startsWith('remove') ? `<p class="late" role="status">${esc(t('knows'))}</p>` : '';
+    fill(box, late + open + (l.map(row).join('') || `<p class="none">${esc(t('devNone'))}</p>`) + all);
     if (which && !box.contains(document.activeElement) && which[1]) focus(which[0], `[data-do=${which[1]}]`);
     turn();
     ask();

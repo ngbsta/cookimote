@@ -398,7 +398,10 @@ impl App {
             }
             c.remote.uninvite(None);
             c.shared = None;
+            // Whoever is out now may know it.
+            c.access.renew();
             drop(c);
+            self.remote.password_changed();
             *self.code.get() = None;
             self.tickets.clear();
             self.remote.shut(None);

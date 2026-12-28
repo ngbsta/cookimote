@@ -670,6 +670,7 @@
     "forgetB": "Ta bort alla parkopplingar",
     "forgetSure": "Bekräfta borttagning av alla",
     "late": "Telefoner som inte har anslutit sedan uppdateringen måste också parkopplas igen.",
+    "knows": "Åtkomstlösenordet gäller fortfarande. Om enheten känner till det ändrar du det i Inställningar.",
     "fAway": "Datorn kunde inte nås. Kontrollera att den är på, vaken och ansluten till internet.",
     "fNet": "Datorn har ingen internetanslutning. Kontrollera anslutningen och försök igen.",
     "fHub": "Anslutningstjänsten kan inte nås. Försök igen om en stund.",

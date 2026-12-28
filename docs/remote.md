@@ -4,7 +4,7 @@ How a phone reaches the PC, at home and from another network, how one PC reaches
 
 **A device that is paired can use the PC from anywhere, with everything it can do.** There is no switch for that and no permission of its own. Whoever should not have it any more is taken off the list
 *Devices*, in the window on the PC or on any other paired phone. It is out at that moment, and gets in from nowhere. So: if a phone is lost, take it off the list. It can only ask to come back, and
-then the window asks you.
+then the window asks you. The access password is a key of its own: whoever knows it can add a device, also one that was taken off. If somebody knows it who should not, change it in the settings; the window reminds you of that. Removing all pairings makes a new one.
 
 ## The idea
 
@@ -37,7 +37,8 @@ As long as the introduction service gives out no numbers, or without the interne
 With another PC it is the same way, only that there is no little page: the window of Cookimote on the one PC does what the page does on a phone, with the same code ([layers.md](layers.md)). It speaks to its own program, and that carries the sealed letters. If the
 two were in one house the last time, it brings them straight to the web server of the other PC, also when the router has given that another address meanwhile. So at home two paired PCs find each other without the internet and without the introduction service. Only the first pairing needs both.
 
-- **Paired once, paired both ways.** Each of the two has a pair of keys of its own for the other one, so either can come to the other. Whoever takes the other one off his list takes both ways away, and the other PC does so too as soon as it hears of it.
+- **One way.** Whoever types the number and the access password of a PC can control that one. It cannot control the PC where that was typed: for the other direction the same has to be done there. A PC that comes shows with its keys that it is the one it says it is,
+  so nobody takes the place of another one on the list. Whoever takes the other PC off his list ends it on both sides, as soon as the other one hears of it.
 - **One at a time.** A PC is controlled by one other PC, and it cannot be controlled while it controls one itself. Whoever finds the place taken sees who has it, and can take over: that has to be pressed twice. Phones are not concerned.
 - **It shows.** As long as another PC is in control, a small sign stands on top of everything on the PC that is controlled. It says who that is and has a button that ends it, and it is in the picture that the other side sees, too. Then the other PC does
   not come back by itself.

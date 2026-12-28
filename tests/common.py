@@ -119,9 +119,9 @@ def longest(page):
             for k,v in d.get(x,{}).items():
                 if isinstance(v,str) and len(v)>len(w.get(k,'')): w[k]=v
     # These stand beside each other in one line, so they come from one language: the one where they are longest together.
-    if page=='phone':
-        d=[json.load(open(os.path.join(ROOT,'web','lang',l+'.json'),encoding='utf-8'))['phone'] for l in LANGUAGES]
-        for row in (('on','pad','play','scr','menu'),('quality','q0','q1','q2')): w.update({k:v for k,v in max(d,key=lambda x:sum(len(x[k]) for k in row)).items() if k in row})
+    part,rows={'phone':('phone',(('on','pad','play','scr','menu'),('quality','q0','q1','q2'))),'window':('window',(('tDevs','tFiles','tSet','shared','folder'),)),'remote':('remote',(('quality','q0','q1','q2'),))}[page]
+    d=[json.load(open(os.path.join(ROOT,'web','lang',l+'.json'),encoding='utf-8'))[part] for l in LANGUAGES]
+    for row in rows: w.update({k:v for k,v in max(d,key=lambda x:sum(len(x[k]) for k in row)).items() if k in row})
     return f"(Object.assign(LANGS.en.w,{json.dumps(w)}),LANG='en',0)"
 def tongue(g,lang):
     """Chooses a language in the settings."""

@@ -484,6 +484,7 @@ pub fn barred(_: Aim) -> Option<u64> {
 pub fn inbox() -> PathBuf {
     app().dir.join("Downloads").join(crate::app::NAME)
 }
+pub fn from_afar(_: &Path) {}
 pub fn free_space(_: &Path) -> Option<u64> {
     std::env::var("COOKIMOTE_FREE").ok().and_then(|v| v.parse().ok())
 }

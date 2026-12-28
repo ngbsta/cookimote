@@ -64,6 +64,10 @@ impl Access {
             self.password = Secret::new(invent());
         }
     }
+    /// Another one, of which nobody has heard yet.
+    pub fn renew(&mut self) {
+        self.password = Secret::new(invent());
+    }
     pub fn tell_later(&mut self, name: &str, to: Vec<String>) {
         let now = unix_ms();
         self.news.retain(|n| n.at + NEWS > now && !n.to.is_empty());

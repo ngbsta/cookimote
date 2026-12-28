@@ -676,6 +676,7 @@
     "forgetB": "Supprimer toutes les associations",
     "forgetSure": "Confirmer : tout supprimer",
     "late": "Les téléphones non connectés depuis la mise à jour devront aussi être associés à nouveau.",
+    "knows": "Le mot de passe d'accès reste valable. Si cet appareil le connaît, changez-le dans les paramètres.",
     "fAway": "L'ordinateur est injoignable. Vérifiez qu'il est allumé, qu'il n'est pas en veille et qu'il est connecté à Internet.",
     "fNet": "Cet ordinateur n'a pas de connexion Internet. Vérifiez la connexion et réessayez.",
     "fHub": "Le service de connexion est injoignable. Réessayez dans un moment.",

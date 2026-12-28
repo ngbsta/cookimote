@@ -670,6 +670,7 @@
     "forgetB": "Fjern alle parringer",
     "forgetSure": "Bekræft fjernelse af alle",
     "late": "Telefoner, der ikke har været tilsluttet siden opdateringen, skal også parres igen.",
+    "knows": "Adgangskoden er stadig gyldig. Hvis enheden kender den, skal du ændre den i Indstillinger.",
     "fAway": "Computeren kunne ikke nås. Kontrollér, at den er tændt, vågen og har internetforbindelse.",
     "fNet": "Computeren har ingen internetforbindelse. Kontrollér forbindelsen, og prøv igen.",
     "fHub": "Forbindelsestjenesten kan ikke nås. Prøv igen om lidt.",

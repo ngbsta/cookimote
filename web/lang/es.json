@@ -670,6 +670,7 @@
     "forgetB": "Eliminar todas las vinculaciones",
     "forgetSure": "Confirmar: eliminar todas",
     "late": "Los teléfonos que no se hayan conectado desde la actualización también deberán vincularse de nuevo.",
+    "knows": "La contraseña de acceso sigue siendo válida. Si este dispositivo la conoce, cámbiela en Configuración.",
     "fAway": "No se pudo acceder al ordenador. Compruebe que esté encendido, activo y conectado a Internet.",
     "fNet": "Este ordenador no tiene conexión a Internet. Compruebe la conexión y vuelva a intentarlo.",
     "fHub": "No se puede acceder al servicio de conexión. Vuelva a intentarlo en breve.",

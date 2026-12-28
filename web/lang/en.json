@@ -670,6 +670,7 @@
     "forgetB": "Remove all pairings",
     "forgetSure": "Confirm removing all",
     "late": "Phones that have not connected since the update will also have to be paired again.",
+    "knows": "The access password stays valid. If this device knows it, change it in Settings.",
     "fAway": "The computer could not be reached. Check that it is on, awake and connected to the internet.",
     "fNet": "This computer has no internet connection. Check the connection and try again.",
     "fHub": "The connection service cannot be reached. Try again in a while.",

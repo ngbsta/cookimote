@@ -670,6 +670,7 @@
     "forgetB": "Rimuovi tutte le associazioni",
     "forgetSure": "Conferma rimozione di tutte",
     "late": "Anche i telefoni che non si sono connessi dopo l'aggiornamento dovranno essere associati di nuovo.",
+    "knows": "La password di accesso resta valida. Se questo dispositivo la conosce, cambiarla nelle impostazioni.",
     "fAway": "Impossibile raggiungere il computer. Verificare che sia acceso, attivo e connesso a Internet.",
     "fNet": "Questo computer non è connesso a Internet. Verificare la connessione e riprovare.",
     "fHub": "Il servizio di connessione non è raggiungibile. Riprovare più tardi.",

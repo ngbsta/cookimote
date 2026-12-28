@@ -675,6 +675,7 @@
     "forgetB": "Fjern alle sammenkoblinger",
     "forgetSure": "Bekreft fjerning av alle",
     "late": "Telefoner som ikke har vært tilkoblet siden oppdateringen, må også kobles sammen på nytt.",
+    "knows": "Tilgangspassordet er fortsatt gyldig. Hvis enheten kjenner det, endrer du det i Innstillinger.",
     "fAway": "Datamaskinen kunne ikke nås. Kontroller at den er på, våken og koblet til internett.",
     "fNet": "Datamaskinen har ingen internettilkobling. Kontroller tilkoblingen og prøv igjen.",
     "fHub": "Tilkoblingstjenesten kan ikke nås. Prøv igjen om en stund.",

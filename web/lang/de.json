@@ -670,6 +670,7 @@
     "forgetB": "Alle Kopplungen aufheben",
     "forgetSure": "Aufheben aller bestätigen",
     "late": "Telefone, die seit dem Update nicht verbunden waren, müssen ebenfalls neu gekoppelt werden.",
+    "knows": "Das Zugangskennwort bleibt gültig. Kennt dieses Gerät es, ändern Sie es in den Einstellungen.",
     "fAway": "Der Computer ist nicht erreichbar. Prüfen Sie, ob er eingeschaltet, nicht im Energiesparmodus und mit dem Internet verbunden ist.",
     "fNet": "Dieser Computer hat keine Internetverbindung. Prüfen Sie die Verbindung und versuchen Sie es erneut.",
     "fHub": "Der Verbindungsdienst ist nicht erreichbar. Versuchen Sie es in Kürze erneut.",

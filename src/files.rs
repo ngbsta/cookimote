@@ -345,7 +345,12 @@ fn begin(device: &str, key: &str, size: u64) -> Result<Part, Answer> {
     Ok(Part { device: device.into(), key: key.into(), size, at: 0, file, last: Instant::now(), coming: None })
 }
 fn arrived(p: Part, name: &str) -> Answer {
-    let from = app().device(&p.device).map(|d| d.name).unwrap_or_default();
+    let d = app().device(&p.device);
+    // Browsers do the same with what they bring. Then Windows and Office look at it with more care before somebody opens it.
+    if d.as_ref().is_some_and(|d| d.pc.is_some()) {
+        plat::from_afar(&p.file.0);
+    }
+    let from = d.map(|d| d.name).unwrap_or_default();
     let path = match p.file.done(&plat::inbox(), name) {
         Ok(path) => path,
         Err(e) => {

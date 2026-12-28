@@ -90,6 +90,13 @@ def removed(pw):
     w.pair(); B.off(); drop(A); time.sleep(.5); c('while the other one is off, that still has it', not A.pcs() and len(B.kept()) == 1); B.on_again(); c('  … and hears of it as soon as its window asks who is there', until(lambda: not B.pcs(), 20), B.rows()); c('  … on the disk as well', until(lambda: nothing(B), 3))
     w.pair(); drop(A, 'forget'); c('"Remove all": the other PC forgets it too', until(lambda: not A.pcs() and not B.pcs(), 15), (A.rows(), B.rows())); c('there is no way to ask for access again: only a new code', 'Request' not in B.g.inner_text('body')); fine(w); w.end()
 
+def liar(pw):
+    """A PC that comes with the public key of another one, which everybody may know, but not with the private one."""
+    w = Two(pw); A, B = w.A, w.B; w.pair(both=False); known = A.kept()[0]['pc']['key']; w2 = """key => { const ask = program.ask; program.ask = async v => { const a = await ask(v); if (v.do === 'begin' && a.v) Object.assign(a.v.card, key ? { pc: key } : { proof: undefined }); return a; }; }"""
+    for what, key in (('the key of another PC', B.g.evaluate("(async()=>{const k=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveBits']);return b64(new Uint8Array(await crypto.subtle.exportKey('raw',k.publicKey)))})()")), ('no proof at all', None)):
+        B.g.reload(); B.g.wait_for_timeout(400); B.g.evaluate(w2, key); B.types(A.digits()); c(what + ': it is not let in', until(lambda: B.says() not in ('', word(B, 'pairing')), 15), B.says()); c('  … and what is on the list stays as it was', len(A.kept()) == 1 and A.kept()[0]['pc']['key'] == known, A.kept())
+    fine(w); w.end()
+
 def offline(pw):
     """No internet, or no introduction service: at home two that are paired find each other all the same. A first pairing needs the service, and it says so."""
     w = Two(pw); A, B = w.A, w.B; w.pair()
@@ -136,7 +143,7 @@ def older(pw):
     finally: common.EXE = new
     B.on_again(); c('back in the new version: the other PC is still there', len(B.pcs()) == 1 and json.load(open(B.home + '/pcs.json'))['l'][0]['pc']['me'] == keep['l'][0]['pc']['me'], B.rows()); c('  … and so is what the old one changed', any(d['name'] == 'Pocket' for d in B.st['devices'])); c('  … and it can still be reached', until(lambda: ['OFFICE-PC', 'Online, can access this computer'] in B.rows(), 12), B.rows()); fine(w); w.end()
 
-PARTS = [together, apart, breaks, digits, visible, removed, offline, names, older]
+PARTS = [together, apart, breaks, digits, visible, removed, liar, offline, names, older]
 if __name__ == '__main__':
     with sync_playwright() as pw:
         for f in PARTS:

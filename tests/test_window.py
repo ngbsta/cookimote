@@ -94,7 +94,7 @@ STATES = {
     # the rows of the devices
     'menu': dict(devices=MANY, here=['ph'], click=[dot(1)]),
     'menu of a PC': dict(devices=MANY, here=['ph'], click=[dot(3)]),
-    'remove it?': dict(devices=MANY, here=['ph'], more=dict(late=True), click=[dot(2), '.pop [data-do=remove]']),
+    'remove it?': dict(devices=MANY, here=['ph'], more=dict(late=True, **NUM), click=[dot(2), '.pop [data-do=remove]']),
     'a new name': dict(devices=MANY, here=['ph'], click=[dot(2), '.pop [data-do=rename]']),
     'connecting': dict(devices=MANY, here=['ph'], seen=dict(pc='here'), desk=dict(pc=dict(on='calls'))),
     'in session': dict(devices=MANY, here=['ph'], desk=dict(pc=dict(on='of', ms=6))),

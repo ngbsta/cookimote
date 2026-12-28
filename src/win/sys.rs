@@ -319,6 +319,12 @@ pub fn folder(id: &GUID) -> PathBuf {
 pub fn inbox() -> PathBuf {
     folder(&FOLDERID_Downloads).join(NAME)
 }
+/// Marks a file as one that came from somewhere else ("Mark of the Web").
+pub fn from_afar(p: &Path) {
+    let mut s = p.as_os_str().to_owned();
+    s.push(":Zone.Identifier");
+    let _ = std::fs::write(s, "[ZoneTransfer]\r\nZoneId=3\r\n");
+}
 pub fn free_space(p: &Path) -> Option<u64> {
     let p = p.ancestors().find(|p| p.is_dir())?;
     let mut n = 0u64;

@@ -673,6 +673,7 @@
     "forgetB": "Remover todos os pareamentos",
     "forgetSure": "Confirmar remoção de todos",
     "late": "Os telefones que não se conectaram desde a atualização também precisarão ser pareados novamente.",
+    "knows": "A senha de acesso continua válida. Se este dispositivo a conhece, mude-a em Configurações.",
     "fAway": "Não foi possível acessar o computador. Verifique se ele está ligado, ativo e conectado à internet.",
     "fNet": "Este computador está sem conexão com a internet. Verifique a conexão e tente novamente.",
     "fHub": "Não é possível acessar o serviço de conexão. Tente novamente mais tarde.",

@@ -670,6 +670,7 @@
     "forgetB": "Tüm eşleştirmeleri kaldır",
     "forgetSure": "Tümünü kaldırmayı onayla",
     "late": "Güncellemeden bu yana bağlanmamış telefonların da yeniden eşleştirilmesi gerekir.",
+    "knows": "Erişim şifresi geçerli kalır. Bu cihaz şifreyi biliyorsa Ayarlar'dan değiştirin.",
     "fAway": "Bilgisayara ulaşılamadı. Açık olduğunu, uyku modunda olmadığını ve internete bağlı olduğunu kontrol edin.",
     "fNet": "Bu bilgisayarın internet bağlantısı yok. Bağlantıyı kontrol edip yeniden deneyin.",
     "fHub": "Bağlantı hizmetine ulaşılamıyor. Kısa bir süre sonra yeniden deneyin.",

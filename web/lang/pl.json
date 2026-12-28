@@ -670,6 +670,7 @@
     "forgetB": "Usuń wszystkie parowania",
     "forgetSure": "Potwierdź usunięcie wszystkich",
     "late": "Telefony, które nie łączyły się od aktualizacji, także trzeba będzie sparować ponownie.",
+    "knows": "Hasło dostępu pozostaje ważne. Jeśli to urządzenie je zna, należy je zmienić w Ustawieniach.",
     "fAway": "Nie można połączyć się z komputerem. Sprawdź, czy jest włączony, nie jest uśpiony i ma połączenie z internetem.",
     "fNet": "Ten komputer nie ma połączenia z internetem. Sprawdź połączenie i spróbuj ponownie.",
     "fHub": "Usługa połączeń jest niedostępna. Spróbuj ponownie za chwilę.",
