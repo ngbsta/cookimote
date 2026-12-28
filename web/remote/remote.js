@@ -81,8 +81,7 @@ on.pictured = () => {
 
 /* ---- what the program around the page says ---- */
 function dress(v) {
-  LANG = v.lang;
-  document.documentElement.lang = LANG;
+  speak(v.lang, () => dress(v));
   paint();
   change(v.skin, says.render);
   says.render();
@@ -130,7 +129,7 @@ const noticed = () => stage.rest(away || seen && document.hidden);
 document.addEventListener('visibilitychange', noticed);
 
 /* a picture of a theme, now and later */
-const themeFile = p => Promise.resolve(p + '?v=%BUILD%');
+const themeFile = p => Promise.resolve(p + '?v=%BUILD%'), wordsFile = l => themeFile(`/lang/${l}/remote`);
 draw();
 change(THEMES.map(k => k.id).find(k => page.classList.contains(k)));
 fontsReady(() => skinSay('size'));

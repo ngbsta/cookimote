@@ -10,8 +10,7 @@ const listed = (...l) => l.filter(Boolean).join({ ja: '、', zh: '，' }[LANG.sl
 
 function render() {
   if (!st) return;
-  LANG = st.lang;
-  document.documentElement.lang = LANG;
+  speak(st.lang, render);
   paint();
   change(st.skin, () => { skinSay('state', st); fitted = ''; fit(); });      // another theme has other letters
   const now = st.phones.length;
@@ -206,7 +205,7 @@ setInterval(tick, 500);
 /* How fast the phones answer; and the PC looks whether the code has had its time. */
 setInterval(() => { if (st && !document.hidden) tell({ t: 'ms', soon: !!(st.remote && st.remote.soon) }); }, 2000);
 $('stars').innerHTML = '<svg>' + [[2.6, 24, 1.2], [18, 6, 1], [31, 12, 1.4], [47, 7, 1], [58, 24, 1.2], [63, 9, .9], [93, 8, 1.3], [97, 38, 1], [60, 58, 1.1], [3, 62, 1], [52, 78, .9], [95, 70, .9]].map(([x, y, r]) => `<circle cx="${x}%" cy="${y}%" r="${r}" fill="#efd7a8" opacity="${.25 + r * .2}"/>`).join('') + '</svg>';
-const themeFile = p => Promise.resolve(p + '?v=%BUILD%');
+const themeFile = p => Promise.resolve(p + '?v=%BUILD%'), wordsFile = l => themeFile(`/lang/${l}/window`);
 draw();
 change(THEMES.map(k => k.id).find(k => page.classList.contains(k)));
 fontsReady(() => { skinSay('size'); if (st) render(); });

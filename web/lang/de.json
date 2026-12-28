@@ -1,5 +1,6 @@
 {
   "name": "Deutsch",
+  "sort": "deutsch",
   "both": {
     "hours": "%1 h",
     "mins": "%1 min",
@@ -201,30 +202,17 @@
     "clipShow": "Vom PC",
     "clipPic": "Halten Sie das Bild gedrückt und wählen Sie „Kopieren“.",
     "clipNo": "Der Vorgang konnte nicht abgeschlossen werden. Versuchen Sie es erneut.",
-    "desk": "Desktop",
-    "swap": "Fenster wechseln",
     "winNoFront": "Das Fenster kam nicht nach vorn",
     "winNo": "Windows hat das nicht erlaubt",
     "winOther": "Andere Fenster",
     "barred": "Dieses Fenster wurde als Administrator geöffnet. Windows ignoriert dort Klicks und Tasten aus der Ferne.",
     "tasks": "Task­ansicht",
-    "closeW": "Fenster schließen",
-    "taskmgr": "Task-Manager",
-    "project": "Projizieren",
-    "explorer": "Explorer",
     "find": "Windows-Suche",
-    "maxi": "Maxi­mieren",
-    "reload": "Neu laden",
-    "tabNew": "Neuer Tab",
-    "tabEnd": "Tab schließen",
     "bar": "Adress­leiste",
-    "zIn": "Vergrö­ßern",
-    "zOut": "Verklei­nern",
     "fullW": "Vollbild",
     "introW": "Intro überspringen",
     "copy": "Kopieren",
     "paste": "Einfügen",
-    "undo": "Rück­gängig",
     "all": "Alles auswählen",
     "muteK": "Stumm",
     "space": "Leer­taste",
@@ -850,5 +838,45 @@
     "sign": "%1 steuert diesen Computer aus der Ferne",
     "sign-cut": "Verbindung trennen",
     "sign-over": "Fernsitzung beendet"
+  },
+  "setup": {
+    "inno": "compiler:Languages\\German.isl",
+    "first": [
+      "Setup-Sprache auswählen",
+      "Wählen Sie die Sprache aus, die während der Installation benutzt werden soll:",
+      "OK",
+      "Abbrechen"
+    ],
+    "messages": {
+      "WelcomeLabel2": "Ihr Handy wird zum Touchpad, zur Tastatur, zur Fernbedienung für den Player und zum Live-Bildschirm dieses PCs.%n%n[name] wird auf diesem PC kompiliert. Dafür werden Compiler heruntergeladen (etwa 250 MB) und danach wieder gelöscht. Das dauert ein paar Minuten und braucht so lange 3 GB freien Platz.",
+      "SetupAppRunningError": "Ein anderes Setup von Cookimote läuft noch oder wird gerade geschlossen.%n%nSchließen Sie es oder warten Sie eine Minute und klicken Sie dann auf \"OK\", um fortzufahren, oder auf \"Abbrechen\", um zu beenden.",
+      "ExitSetupMessage": "Das Setup ist noch nicht fertig.%n%nWenn Sie jetzt abbrechen, wird alles Heruntergeladene und Kompilierte gelöscht. Dieser PC bleibt, wie er vorher war.%n%nSetup abbrechen?",
+      "FinishedHeadingLabel": "[name] ist installiert",
+      "FinishedLabel": "Sie finden es im Startmenü.%n%nWenn Windows nach dem Netzwerkzugriff fragt, erlauben Sie ihn. Sonst erreicht das Handy diesen PC nicht."
+    },
+    "custom": {
+      "AutoStart": "Mit Windows starten",
+      "MenuRow": "Zum Rechtsklick-Menü hinzufügen",
+      "Downloading": "Compiler werden heruntergeladen",
+      "DownloadingSub": "Sie bleiben nur, bis Cookimote kompiliert ist.",
+      "Compiling": "Cookimote wird kompiliert",
+      "CompilingSub": "Das dauert ein paar Minuten. Der PC lässt sich dabei weiter benutzen.",
+      "Unpacking": "Compiler werden entpackt...",
+      "Parts": "Teile werden kompiliert...",
+      "Last": "Alles wird zusammengesetzt...",
+      "Cleaning": "Compiler werden gelöscht...",
+      "Stopping": "Wird gestoppt und aufgeräumt...",
+      "NoSpace": "Auf Laufwerk %1 ist nicht genug Platz. Das Kompilieren braucht vorübergehend 3 GB.",
+      "NoInternet": "Die Compiler konnten nicht heruntergeladen werden. Es gibt keine Internetverbindung, oder sie wurde unterbrochen.",
+      "NotSecure": "Eine sichere Verbindung zum Download-Server war nicht möglich. Vielleicht stimmen Datum und Uhrzeit dieses PCs nicht, oder ein Virenscanner ist im Weg.",
+      "ServerSaid": "Der Download-Server hat eine Datei nicht herausgegeben (%1). Das gibt sich meist nach einer Weile.",
+      "Damaged": "Eine Datei kam beschädigt an und wurde verworfen.",
+      "Held": "Ein anderes Programm hält eine Datei fest, die das Setup braucht. Oft ist es ein Virenscanner, der neue Dateien prüft.",
+      "Guarded": "Der Virenscanner hat eine Datei gestoppt, die gerade auf diesem PC kompiliert wurde.",
+      "Failed": "Cookimote konnte nicht kompiliert werden.",
+      "Again": "Klicken Sie auf \"%1\", um es noch einmal zu versuchen.",
+      "Details": "Einzelheiten stehen in dieser Datei:%n%1",
+      "DeleteSettings": "Auch die Einstellungen, Favoriten und gekoppelten Handys löschen?"
+    }
   }
 }

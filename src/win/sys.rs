@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 use windows::core::{Interface, BOOL, GUID, HSTRING, PCWSTR, PWSTR};
 use windows::Win32::Devices::Display::*;
 use windows::Win32::Foundation::*;
-use windows::Win32::Globalization::GetUserDefaultUILanguage;
+use windows::Win32::Globalization::{GetUserPreferredUILanguages, MUI_LANGUAGE_NAME};
 use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::NetworkManagement::IpHelper::*;
 use windows::Win32::NetworkManagement::Ndis::IfOperStatusUp;
@@ -35,7 +35,15 @@ use windows::Win32::UI::Shell::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 pub fn system_lang() -> &'static str {
-    crate::lang::from_windows(unsafe { GetUserDefaultUILanguage() })
+    // In the order in which somebody has put them in the settings of Windows: "zh-TW", "en-US".
+    let (mut n, mut size) = (0u32, 0u32);
+    let mut b = Vec::new();
+    unsafe {
+        let _ = GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &mut n, None, &mut size);
+        b.resize(size as usize, 0u16);
+        let _ = GetUserPreferredUILanguages(MUI_LANGUAGE_NAME, &mut n, Some(PWSTR(b.as_mut_ptr())), &mut size);
+    }
+    crate::lang::pick(&String::from_utf16_lossy(&b).split('\0').filter(|t| !t.is_empty()).collect::<Vec<_>>())
 }
 
 pub fn pc_name() -> String {

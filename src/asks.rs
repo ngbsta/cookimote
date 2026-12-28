@@ -76,6 +76,7 @@ pub fn answer(a: Ask) -> Option<Answer> {
             let art = app().media.art(a.q("v"))?;
             Answer { code: 200, kind: art.0, body: art.1.clone(), keep: Keep::Minutes }
         }
+        (false, p) if p.starts_with("/lang/") => Answer { code: 200, kind: "application/json", body: crate::lang::file(&p[6..])?, keep: Keep::Forever },
         (false, p) => {
             let (kind, body) = pages::theme(p.strip_prefix("/theme/")?)?;
             Answer { code: 200, kind, body, keep: Keep::Forever }

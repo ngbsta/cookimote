@@ -43,12 +43,16 @@ const pageWay = (p, way) => ({
 /* Android asks early whether this may go to the home screen. The page of the PC wants to know, see web/host.js. */
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); if (!window.WAY) window.INSTALL = e; });
 
+const wordsFile = async l => `lang-${l}.json`;
 (async () => {
   /* Where the page has moved to, if it ever does. Every phone that opens this one then takes its permission along to the new address. */
   const MOVED = '%MOVED%';
   const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1), pad = /iPad/.test(ua) || (ios && !/iPhone|iPod/.test(ua)) || (/Android/.test(ua) && !/Mobile/.test(ua)), icon_ = navigator.standalone === true;
   let own = ''; try { own = JSON.parse(localStorage.getItem('pclang')); } catch (e) {}      // the language of the page that came from a PC
-  onTablet = pad; LANG = [own, ...(navigator.languages || [navigator.language])].map(x => String(x).slice(0, 2).toLowerCase()).find(x => LANGS[x]) || 'en'; document.documentElement.lang = LANG; paint();
+  onTablet = pad; LANG = tongueOf([own, ...(navigator.languages || [navigator.language])]);
+  /* The words of another language are a file of their own. Without them, or if they take too long, this page speaks English. */
+  await Promise.race([bringWords(LANG).catch(() => {}), new Promise(r => setTimeout(r, 4000))]); if (!speaks(LANG)) LANG = 'en';
+  document.documentElement.lang = LANG; paint();
 
   let now = null, way = null, inside = false, resting = false, go = null;      // now: the PC this is about. go: the next attempt to reach it
 

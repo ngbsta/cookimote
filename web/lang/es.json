@@ -1,5 +1,6 @@
 {
   "name": "Español",
+  "sort": "espanol",
   "both": {
     "hours": "%1 h",
     "mins": "%1 min",
@@ -201,30 +202,17 @@
     "clipShow": "Del PC",
     "clipPic": "Mantenga pulsada la imagen y elija Copiar.",
     "clipNo": "No se pudo completar la acción. Inténtelo de nuevo.",
-    "desk": "Escritorio",
-    "swap": "Cambiar de ventana",
     "winNoFront": "Esa ventana no pasó al frente",
     "winNo": "Windows no lo ha permitido",
     "winOther": "Otras ventanas",
     "barred": "Esta ventana se abrió como administrador. Windows ignora ahí los clics y teclas a distancia.",
     "tasks": "Vista de tareas",
-    "closeW": "Cerrar ventana",
-    "taskmgr": "Adminis­trador de tareas",
-    "project": "Proyectar pantalla",
-    "explorer": "Explorador de archivos",
     "find": "Buscar en Windows",
-    "maxi": "Maximizar",
-    "reload": "Recargar",
-    "tabNew": "Nueva pestaña",
-    "tabEnd": "Cerrar pestaña",
     "bar": "Barra de direcciones",
-    "zIn": "Acercar",
-    "zOut": "Alejar",
     "fullW": "Pantalla completa",
     "introW": "Saltar intro",
     "copy": "Copiar",
     "paste": "Pegar",
-    "undo": "Deshacer",
     "all": "Seleccionar todo",
     "muteK": "Silenciar",
     "space": "Espacio",
@@ -850,5 +838,45 @@
     "sign": "%1 controla este ordenador de forma remota",
     "sign-cut": "Desconectar",
     "sign-over": "Sesión remota finalizada"
+  },
+  "setup": {
+    "inno": "compiler:Languages\\Spanish.isl",
+    "first": [
+      "Seleccione el Idioma de la Instalación",
+      "Seleccione el idioma a utilizar durante la instalación.",
+      "Aceptar",
+      "Cancelar"
+    ],
+    "messages": {
+      "WelcomeLabel2": "Su teléfono se convierte en el touchpad, el teclado, el mando del reproductor y la pantalla en vivo de este PC.%n%n[name] se compila en este PC. Para ello se descargan los compiladores (unos 250 MB), que se eliminan al terminar. Tarda unos minutos y mientras tanto necesita 3 GB de espacio libre.",
+      "SetupAppRunningError": "Otra instalación de Cookimote sigue en marcha o se está cerrando.%n%nCiérrela o espere un minuto y haga clic en Aceptar para continuar o en Cancelar para salir.",
+      "ExitSetupMessage": "La instalación no ha terminado.%n%nSi la detiene ahora, se elimina todo lo descargado y compilado. Este PC queda como estaba.%n%n¿Detener la instalación?",
+      "FinishedHeadingLabel": "[name] está instalado",
+      "FinishedLabel": "Lo encontrará en el menú Inicio.%n%nSi Windows pregunta por el acceso a la red, permítalo. Si no, el teléfono no podrá conectarse con este PC."
+    },
+    "custom": {
+      "AutoStart": "Iniciar con Windows",
+      "MenuRow": "Añadir al menú del clic derecho",
+      "Downloading": "Descargando los compiladores",
+      "DownloadingSub": "Se eliminan en cuanto Cookimote esté compilado.",
+      "Compiling": "Compilando Cookimote",
+      "CompilingSub": "Tarda unos minutos. Puede seguir usando el PC.",
+      "Unpacking": "Descomprimiendo los compiladores...",
+      "Parts": "Compilando las partes...",
+      "Last": "Uniendo todo...",
+      "Cleaning": "Eliminando los compiladores...",
+      "Stopping": "Deteniendo y limpiando...",
+      "NoSpace": "No hay espacio suficiente en la unidad %1. La compilación necesita 3 GB durante un rato.",
+      "NoInternet": "No se pudieron descargar los compiladores. No hay conexión a Internet o se ha cortado.",
+      "NotSecure": "No se pudo establecer una conexión segura con el servidor. Puede que la fecha y la hora de este PC no sean correctas, o que lo impida un antivirus.",
+      "ServerSaid": "El servidor no entregó un archivo (%1). Suele arreglarse al cabo de un rato.",
+      "Damaged": "Un archivo llegó dañado y se descartó.",
+      "Held": "Otro programa retiene un archivo que la instalación necesita. A menudo es un antivirus que revisa los archivos nuevos.",
+      "Guarded": "El antivirus detuvo un archivo que se acababa de compilar en este PC.",
+      "Failed": "No se pudo compilar Cookimote.",
+      "Again": "Haga clic en %1 para volver a intentarlo.",
+      "Details": "Los detalles están en este archivo:%n%1",
+      "DeleteSettings": "¿Eliminar también los ajustes, los favoritos y los teléfonos vinculados?"
+    }
   }
 }

@@ -1,5 +1,6 @@
 {
   "name": "English",
+  "sort": "english",
   "both": {
     "hours": "%1 h",
     "mins": "%1 min",
@@ -201,30 +202,17 @@
     "clipShow": "From the computer",
     "clipPic": "Press and hold the picture, then choose Copy.",
     "clipNo": "The action could not be completed. Try again.",
-    "desk": "Desktop",
-    "swap": "Switch window",
     "winNoFront": "The window could not be brought to the front",
     "winNo": "Windows did not allow that",
     "winOther": "Other windows",
     "barred": "This window was opened as administrator. Windows ignores remote clicks and keys there.",
     "tasks": "Task view",
-    "closeW": "Close window",
-    "taskmgr": "Task Manager",
-    "project": "Project screen",
-    "explorer": "File Explorer",
     "find": "Search Windows",
-    "maxi": "Maximize",
-    "reload": "Reload",
-    "tabNew": "New tab",
-    "tabEnd": "Close tab",
     "bar": "Address bar",
-    "zIn": "Zoom in",
-    "zOut": "Zoom out",
     "fullW": "Full screen",
     "introW": "Skip intro",
     "copy": "Copy",
     "paste": "Paste",
-    "undo": "Undo",
     "all": "Select all",
     "muteK": "Mute",
     "space": "Space",
@@ -850,5 +838,45 @@
     "sign": "%1 is controlling this computer remotely",
     "sign-cut": "Disconnect",
     "sign-over": "Remote session ended"
+  },
+  "setup": {
+    "inno": "compiler:Default.isl",
+    "first": [
+      "Select Setup Language",
+      "Select the language to use during the installation.",
+      "OK",
+      "Cancel"
+    ],
+    "messages": {
+      "WelcomeLabel2": "Your phone becomes the touchpad, keyboard, player remote and live screen of this PC.%n%n[name] is compiled on this PC. The compilers are downloaded for that (about 250 MB) and deleted when it is done. It takes a few minutes and needs 3 GB of free space meanwhile.",
+      "SetupAppRunningError": "Another setup of Cookimote is still running, or is just closing.%n%nClose it or wait a minute, then click OK to continue. Click Cancel to exit.",
+      "ExitSetupMessage": "Setup is not finished.%n%nIf you stop now, everything it downloaded and compiled is deleted. This PC stays as it was before.%n%nStop setup?",
+      "FinishedHeadingLabel": "[name] is installed",
+      "FinishedLabel": "You find it in the Start menu.%n%nIf Windows asks about network access, allow it. Otherwise the phone cannot reach this PC."
+    },
+    "custom": {
+      "AutoStart": "Start with Windows",
+      "MenuRow": "Add to the right-click menu",
+      "Downloading": "Downloading the compilers",
+      "DownloadingSub": "They are only kept until Cookimote is compiled.",
+      "Compiling": "Compiling Cookimote",
+      "CompilingSub": "This takes a few minutes. You can keep using your PC.",
+      "Unpacking": "Unpacking the compilers...",
+      "Parts": "Compiling the parts...",
+      "Last": "Putting it all together...",
+      "Cleaning": "Deleting the compilers...",
+      "Stopping": "Stopping and cleaning up...",
+      "NoSpace": "Drive %1 does not have enough room. Compiling needs 3 GB for a short while.",
+      "NoInternet": "The compilers could not be downloaded. There is no internet connection, or it was cut.",
+      "NotSecure": "A secure connection to the download server was not possible. The date and time of this PC may be wrong, or an antivirus is in the way.",
+      "ServerSaid": "The download server did not hand out a file (%1). This usually passes after a while.",
+      "Damaged": "A file arrived damaged and was thrown away.",
+      "Held": "Another program is holding a file that setup needs. Often this is an antivirus checking new files.",
+      "Guarded": "The antivirus stopped a file that was just compiled on this PC.",
+      "Failed": "Cookimote could not be compiled.",
+      "Again": "Click %1 to try again.",
+      "Details": "The details are in this file:%n%1",
+      "DeleteSettings": "Also delete the settings, favourites and paired phones?"
+    }
   }
 }

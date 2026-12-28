@@ -130,7 +130,7 @@ pub fn main() {
 }
 
 pub fn system_lang() -> &'static str {
-    crate::lang::from_windows(crate::util::test_switch("COOKIMOTE_LANGID").and_then(|v| v.parse().ok()).unwrap_or(0x409))
+    crate::lang::pick(&crate::util::test_switch("COOKIMOTE_LANGS").unwrap_or("en-US".into()).split(',').collect::<Vec<_>>())
 }
 /// Its name in the network. Nobody finds this one, so a test may give it one that is there.
 static NAME: Mutex<String> = Mutex::new(String::new());

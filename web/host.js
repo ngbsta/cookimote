@@ -42,7 +42,7 @@ const host = (() => {
       /* To the page that works everywhere, if this phone can reach it at all right now. */
       leave: to => fetch(to.split('#')[0], { mode: 'no-cors' }).then(() => location.replace(to)),
     },
-    languages: (navigator.languages || [navigator.language]).map(l => l.slice(0, 2).toLowerCase()),
+    languages: [...(navigator.languages || [navigator.language])],
     /* Held sideways, with the upper end to the right. */
     turned: () => window.orientation === -90 || (screen.orientation || {}).angle === 270,
     kind, home, droid, chrome, ios: pad || kind === 'iPhone', tablet: pad || (droid && !/Mobile/.test(ua)),

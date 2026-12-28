@@ -43,13 +43,13 @@ fn letters() -> String {
 /// One page, dressed in the theme that is worn: so nobody sees another one first.
 fn build(html: String, css: &[String], js: &[String], start: &str, part: &str, theme: &Theme, alone: bool) -> Page {
     let (more_css, more_js) = theme.inside(part, alone);
-    let js = js.concat().replace("/*LANGS*/{}", &crate::lang::for_page(part)).replace("/*THEMES*/[]", &themes::list());
+    let js = js.concat().replace("/*LANGS*/{}", &crate::lang::for_page(part, app().lang())).replace("/*THEMES*/[]", &themes::list());
     Page::new(
         &html
             .replace("/*CSS*/", &format!("{}\n{}\n{more_css}", letters(), css.concat()))
             .replace("<!--ICONS-->", &web!("icons.svg"))
             .replace("/*JS*/", &format!("{js}\n{more_js}\n{start}"))
-            .replace("/*AGED*/{}", &crate::lang::aged())
+            .replace("/*AGED*/{}", &crate::lang::aged(app().lang()))
             .replace("%SKIN%", &theme.id)
             .replace("%PART%", part)
             .replace("%VER%", crate::app::VERSION)
@@ -58,14 +58,14 @@ fn build(html: String, css: &[String], js: &[String], start: &str, part: &str, t
     )
 }
 
-/// Every page is made once for each theme.
+/// Every page is made once for each theme and language.
 fn kept(which: &'static str, make: fn(&Theme) -> Page) -> Arc<Page> {
-    static ALL: Mutex<Option<HashMap<(&'static str, String), Arc<Page>>>> = Mutex::new(None);
+    static ALL: Mutex<Option<HashMap<(&'static str, &'static str, String), Arc<Page>>>> = Mutex::new(None);
     let t = themes::or_first(&app().skin());
     if crate::util::test_switch("COOKIMOTE_WEB").is_some() {
         return Arc::new(make(&t));
     }
-    let key = (which, t.id.clone());
+    let key = (which, app().lang(), t.id.clone());
     if let Some(p) = ALL.get().get_or_insert_with(HashMap::new).get(&key) {
         return p.clone();
     }

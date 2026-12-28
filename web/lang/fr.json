@@ -1,5 +1,12 @@
 {
   "name": "Français",
+  "sort": "francais",
+  "units": [
+    "o",
+    "Ko",
+    "Mo",
+    "Go"
+  ],
   "both": {
     "hours": "%1 h",
     "mins": "%1 min",
@@ -201,30 +208,17 @@
     "clipShow": "Depuis le PC",
     "clipPic": "Appuyez longuement sur l'image, puis choisissez Copier.",
     "clipNo": "L'action n'a pas pu aboutir. Réessayez.",
-    "desk": "Bureau",
-    "swap": "Changer de fenêtre",
     "winNoFront": "Cette fenêtre n'est pas passée au premier plan",
     "winNo": "Windows ne l'a pas permis",
     "winOther": "Autres fenêtres",
     "barred": "Cette fenêtre a été ouverte en tant qu'administrateur. Windows y ignore les clics et les touches à distance.",
     "tasks": "Vue des tâches",
-    "closeW": "Fermer la fenêtre",
-    "taskmgr": "Gestion­naire des tâches",
-    "project": "Projeter l'écran",
-    "explorer": "Explorateur de fichiers",
     "find": "Rechercher dans Windows",
-    "maxi": "Agrandir",
-    "reload": "Actualiser",
-    "tabNew": "Nouvel onglet",
-    "tabEnd": "Fermer l'onglet",
     "bar": "Barre d'adresse",
-    "zIn": "Zoom avant",
-    "zOut": "Zoom arrière",
     "fullW": "Plein écran",
     "introW": "Passer l'intro",
     "copy": "Copier",
     "paste": "Coller",
-    "undo": "Annuler",
     "all": "Tout sélec­tionner",
     "muteK": "Muet",
     "space": "Espace",
@@ -850,5 +844,45 @@
     "sign": "%1 contrôle cet ordinateur à distance",
     "sign-cut": "Déconnecter",
     "sign-over": "Session à distance terminée"
+  },
+  "setup": {
+    "inno": "compiler:Languages\\French.isl",
+    "first": [
+      "Langue de l'assistant d'installation",
+      "Veuillez sélectionner la langue qui sera utilisée par l'assistant d'installation.",
+      "OK",
+      "Annuler"
+    ],
+    "messages": {
+      "WelcomeLabel2": "Votre téléphone devient le touchpad, le clavier, la télécommande du lecteur et l'écran en direct de ce PC.%n%n[name] est compilé sur ce PC. Les compilateurs nécessaires (environ 250 Mo) sont téléchargés, puis supprimés à la fin. Cela prend quelques minutes et demande 3 Go d'espace libre pendant ce temps.",
+      "SetupAppRunningError": "Une autre installation de Cookimote est encore en cours ou se termine.%n%nFermez-la ou attendez une minute, puis cliquez sur OK pour continuer ou sur Annuler pour quitter.",
+      "ExitSetupMessage": "L'installation n'est pas terminée.%n%nSi vous l'arrêtez maintenant, tout ce qui a été téléchargé et compilé est supprimé. Ce PC reste comme avant.%n%nArrêter l'installation ?",
+      "FinishedHeadingLabel": "[name] est installé",
+      "FinishedLabel": "Vous le trouverez dans le menu Démarrer.%n%nSi Windows demande l'accès au réseau, autorisez-le. Sinon, le téléphone ne pourra pas joindre ce PC."
+    },
+    "custom": {
+      "AutoStart": "Démarrer avec Windows",
+      "MenuRow": "Ajouter au menu du clic droit",
+      "Downloading": "Téléchargement des compilateurs",
+      "DownloadingSub": "Ils sont supprimés dès que Cookimote est compilé.",
+      "Compiling": "Compilation de Cookimote",
+      "CompilingSub": "Cela prend quelques minutes. Vous pouvez continuer à utiliser ce PC.",
+      "Unpacking": "Extraction des compilateurs...",
+      "Parts": "Compilation des éléments...",
+      "Last": "Assemblage final...",
+      "Cleaning": "Suppression des compilateurs...",
+      "Stopping": "Arrêt et nettoyage...",
+      "NoSpace": "Il n'y a pas assez de place sur le lecteur %1. La compilation a besoin de 3 Go pendant un court moment.",
+      "NoInternet": "Les compilateurs n'ont pas pu être téléchargés. La connexion à Internet est absente ou a été coupée.",
+      "NotSecure": "Impossible d'établir une connexion sécurisée avec le serveur. La date et l'heure de ce PC sont peut-être fausses, ou un antivirus fait obstacle.",
+      "ServerSaid": "Le serveur n'a pas fourni un fichier (%1). En général, cela s'arrange après un moment.",
+      "Damaged": "Un fichier est arrivé endommagé et a été supprimé.",
+      "Held": "Un autre programme retient un fichier dont l'installation a besoin. C'est souvent un antivirus qui vérifie les nouveaux fichiers.",
+      "Guarded": "L'antivirus a arrêté un fichier qui venait d'être compilé sur ce PC.",
+      "Failed": "Cookimote n'a pas pu être compilé.",
+      "Again": "Cliquez sur %1 pour réessayer.",
+      "Details": "Les détails sont dans ce fichier :%n%1",
+      "DeleteSettings": "Supprimer aussi les réglages, les favoris et les téléphones associés ?"
+    }
   }
 }

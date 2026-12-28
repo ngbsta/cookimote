@@ -41,6 +41,16 @@ fn boards() {
     fs::write(Path::new(&env::var("OUT_DIR").unwrap()).join("boards.rs"), format!("&[{all}]")).unwrap();
 }
 
+/// Every file in web/lang is a language, found in the same way.
+fn languages() {
+    let mut l: Vec<_> = fs::read_dir(env::current_dir().unwrap().join("web").join("lang")).unwrap().map(|e| e.unwrap().path()).filter(|p| p.extension().is_some_and(|e| e == "json")).collect();
+    l.sort();
+    // The last part of each is for the setup wizard only, see setup/languages.py.
+    let text = |p: &Path| fs::read_to_string(p).unwrap().replace("\r\n", "\n").split(",\n  \"setup\": {").next().unwrap().to_string() + "}";
+    let all: String = l.iter().map(|p| format!("({:?}, {:?}), ", p.file_stem().unwrap().to_str().unwrap(), text(p))).collect();
+    fs::write(Path::new(&env::var("OUT_DIR").unwrap()).join("languages.rs"), format!("&[{all}]")).unwrap();
+}
+
 fn main() {
     println!("cargo:rerun-if-changed=assets/cookie.ico");
     println!("cargo:rerun-if-changed=remotes");
@@ -56,6 +66,7 @@ fn main() {
     themes();
     players();
     boards();
+    languages();
     if env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         return;
     }

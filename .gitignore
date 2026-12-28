@@ -12,3 +12,5 @@ tests/phones/ios/Shell.entitlements
 tests/phones/shells/android/src/main/assets/app.html
 tests/phones/shells/android/build/
 tests/phones/shells/android/.gradle/
+/setup/languages.iss
+/setup/languages.pas

@@ -1,5 +1,6 @@
 {
   "name": "Polski",
+  "sort": "polski",
   "both": {
     "hours": "%1 h",
     "mins": "%1 min",
@@ -201,30 +202,17 @@
     "clipShow": "Z komputera",
     "clipPic": "Przytrzymaj obraz i wybierz Kopiuj.",
     "clipNo": "Nie udało się wykonać działania. Spróbuj ponownie.",
-    "desk": "Pulpit",
-    "swap": "Przełącz okno",
     "winNoFront": "To okno nie przeszło na wierzch",
     "winNo": "Windows na to nie pozwolił",
     "winOther": "Inne okna",
     "barred": "To okno otwarto jako administrator. Windows ignoruje w nim zdalne kliknięcia i klawisze.",
     "tasks": "Widok zadań",
-    "closeW": "Zamknij okno",
-    "taskmgr": "Menedżer zadań",
-    "project": "Projekcja",
-    "explorer": "Eksplorator plików",
     "find": "Szukaj w Windows",
-    "maxi": "Maksy­malizuj",
-    "reload": "Odśwież",
-    "tabNew": "Nowa karta",
-    "tabEnd": "Zamknij kartę",
     "bar": "Pasek adresu",
-    "zIn": "Powiększ",
-    "zOut": "Pomniejsz",
     "fullW": "Pełny ekran",
     "introW": "Pomiń czołówkę",
     "copy": "Kopiuj",
     "paste": "Wklej",
-    "undo": "Cofnij",
     "all": "Zaznacz wszystko",
     "muteK": "Wycisz",
     "space": "Spacja",
@@ -850,5 +838,45 @@
     "sign": "%1 zdalnie steruje tym komputerem",
     "sign-cut": "Rozłącz",
     "sign-over": "Sesja zdalna zakończona"
+  },
+  "setup": {
+    "inno": "compiler:Languages\\Polish.isl",
+    "first": [
+      "Język instalacji",
+      "Wybierz język używany podczas instalacji:",
+      "OK",
+      "Anuluj"
+    ],
+    "messages": {
+      "WelcomeLabel2": "Telefon staje się touchpadem, klawiaturą, pilotem odtwarzacza i ekranem na żywo tego komputera.%n%n[name] zostanie skompilowany na tym komputerze. Potrzebne kompilatory (około 250 MB) zostaną pobrane, a na końcu usunięte. Trwa to kilka minut i wymaga w tym czasie 3 GB wolnego miejsca.",
+      "SetupAppRunningError": "Inna instalacja Cookimote jeszcze trwa lub właśnie się zamyka.%n%nZamknij ją lub odczekaj minutę, a potem kliknij przycisk OK, aby kontynuować, lub Anuluj, aby zakończyć.",
+      "ExitSetupMessage": "Instalacja nie jest ukończona.%n%nJeśli teraz ją przerwiesz, wszystko, co pobrano i skompilowano, zostanie usunięte. Komputer pozostanie taki jak wcześniej.%n%nPrzerwać instalację?",
+      "FinishedHeadingLabel": "[name] jest zainstalowany",
+      "FinishedLabel": "Znajdziesz go w menu Start.%n%nJeśli Windows zapyta o dostęp do sieci, zezwól na niego. Inaczej telefon nie połączy się z tym komputerem."
+    },
+    "custom": {
+      "AutoStart": "Uruchamiaj z Windows",
+      "MenuRow": "Dodaj do menu prawego przycisku",
+      "Downloading": "Pobieranie kompilatorów",
+      "DownloadingSub": "Zostaną tylko do czasu skompilowania Cookimote.",
+      "Compiling": "Kompilowanie Cookimote",
+      "CompilingSub": "To potrwa kilka minut. W tym czasie można korzystać z komputera.",
+      "Unpacking": "Rozpakowywanie kompilatorów...",
+      "Parts": "Kompilowanie części...",
+      "Last": "Łączenie w całość...",
+      "Cleaning": "Usuwanie kompilatorów...",
+      "Stopping": "Zatrzymywanie i sprzątanie...",
+      "NoSpace": "Na dysku %1 brakuje miejsca. Kompilacja potrzebuje tymczasowo 3 GB.",
+      "NoInternet": "Nie udało się pobrać kompilatorów. Brak połączenia z internetem lub zostało ono przerwane.",
+      "NotSecure": "Nie udało się nawiązać bezpiecznego połączenia z serwerem. Data i godzina komputera mogą być błędne lub przeszkadza program antywirusowy.",
+      "ServerSaid": "Serwer nie udostępnił pliku (%1). Zwykle po pewnym czasie to mija.",
+      "Damaged": "Jeden z plików dotarł uszkodzony i został odrzucony.",
+      "Held": "Inny program trzyma plik potrzebny instalatorowi. Często jest to program antywirusowy sprawdzający nowe pliki.",
+      "Guarded": "Program antywirusowy zatrzymał plik, który właśnie skompilowano na tym komputerze.",
+      "Failed": "Nie udało się skompilować Cookimote.",
+      "Again": "Kliknij %1, aby spróbować ponownie.",
+      "Details": "Szczegóły są w tym pliku:%n%1",
+      "DeleteSettings": "Usunąć też ustawienia, ulubione i sparowane telefony?"
+    }
   }
 }

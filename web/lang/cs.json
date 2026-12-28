@@ -1,5 +1,6 @@
 {
   "name": "Čeština",
+  "sort": "cestina",
   "both": {
     "hours": "%1 h",
     "mins": "%1 min",
@@ -201,30 +202,17 @@
     "clipShow": "Z počítače",
     "clipPic": "Podržte prst na obrázku a zvolte Kopírovat.",
     "clipNo": "Akci se nepodařilo dokončit. Zkuste to znovu.",
-    "desk": "Plocha",
-    "swap": "Přepnout okno",
     "winNoFront": "To okno se nedostalo dopředu",
     "winNo": "Windows to nepovolily",
     "winOther": "Jiná okna",
     "barred": "Toto okno je otevřené jako správce. Windows v něm ignorují kliknutí a klávesy na dálku.",
     "tasks": "Zobrazení úkolů",
-    "closeW": "Zavřít okno",
-    "taskmgr": "Správce úloh",
-    "project": "Promítání",
-    "explorer": "Průzkumník souborů",
     "find": "Hledat ve Windows",
-    "maxi": "Maxi­malizovat",
-    "reload": "Obnovit",
-    "tabNew": "Nová karta",
-    "tabEnd": "Zavřít kartu",
     "bar": "Adresní řádek",
-    "zIn": "Přiblížit",
-    "zOut": "Oddálit",
     "fullW": "Celá obrazovka",
     "introW": "Přeskočit úvod",
     "copy": "Kopírovat",
     "paste": "Vložit",
-    "undo": "Vrátit zpět",
     "all": "Vybrat vše",
     "muteK": "Ztlumit",
     "space": "Mezer­ník",
@@ -850,5 +838,45 @@
     "sign": "%1 ovládá tento počítač na dálku",
     "sign-cut": "Odpojit",
     "sign-over": "Vzdálená relace byla ukončena"
+  },
+  "setup": {
+    "inno": "compiler:Languages\\Czech.isl",
+    "first": [
+      "Výběr jazyka průvodce instalací",
+      "Zvolte jazyk, který se má použít během instalace.",
+      "OK",
+      "Zrušit"
+    ],
+    "messages": {
+      "WelcomeLabel2": "Telefon se stane touchpadem, klávesnicí, ovladačem přehrávače a živou obrazovkou tohoto počítače.%n%n[name] se zkompiluje na tomto počítači. Kvůli tomu se stáhnou kompilátory (asi 250 MB) a po dokončení se zase smažou. Trvá to několik minut a mezitím je potřeba 3 GB volného místa.",
+      "SetupAppRunningError": "Jiná instalace Cookimote ještě běží nebo se právě zavírá.%n%nZavřete ji nebo minutu počkejte a pak pokračujte klepnutím na tlačítko OK, nebo skončete tlačítkem Zrušit.",
+      "ExitSetupMessage": "Instalace ještě není dokončená.%n%nPokud ji teď zastavíte, vše stažené a zkompilované se smaže. Počítač zůstane takový, jaký byl předtím.%n%nZastavit instalaci?",
+      "FinishedHeadingLabel": "[name] je nainstalovaný",
+      "FinishedLabel": "Najdete ho v nabídce Start.%n%nPokud se Windows zeptají na přístup k síti, povolte ho. Jinak se telefon k tomuto počítači nepřipojí."
+    },
+    "custom": {
+      "AutoStart": "Spouštět s Windows",
+      "MenuRow": "Přidat do nabídky pravého tlačítka",
+      "Downloading": "Stahují se kompilátory",
+      "DownloadingSub": "Zůstanou tu jen do chvíle, než se Cookimote zkompiluje.",
+      "Compiling": "Kompiluje se Cookimote",
+      "CompilingSub": "Trvá to několik minut. Počítač můžete dál používat.",
+      "Unpacking": "Rozbalují se kompilátory...",
+      "Parts": "Kompilují se jednotlivé části...",
+      "Last": "Vše se spojuje dohromady...",
+      "Cleaning": "Mažou se kompilátory...",
+      "Stopping": "Zastavuje se a uklízí...",
+      "NoSpace": "Na disku %1 není dost místa. Kompilace dočasně potřebuje 3 GB.",
+      "NoInternet": "Kompilátory se nepodařilo stáhnout. Internetové připojení chybí nebo se přerušilo.",
+      "NotSecure": "Zabezpečené spojení se serverem se nepodařilo navázat. Možná nesouhlasí datum a čas počítače nebo překáží antivirus.",
+      "ServerSaid": "Server soubor nevydal (%1). Obvykle se to za chvíli spraví.",
+      "Damaged": "Jeden soubor dorazil poškozený a byl zahozen.",
+      "Held": "Soubor, který instalace potřebuje, drží jiný program. Často je to antivirus, který kontroluje nové soubory.",
+      "Guarded": "Antivirus zastavil soubor, který se právě zkompiloval na tomto počítači.",
+      "Failed": "Cookimote se nepodařilo zkompilovat.",
+      "Again": "Klepnutím na %1 to zkusíte znovu.",
+      "Details": "Podrobnosti jsou v tomto souboru:%n%1",
+      "DeleteSettings": "Smazat i nastavení, oblíbené položky a spárované telefony?"
+    }
   }
 }

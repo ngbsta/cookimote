@@ -1,6 +1,29 @@
 /* ---- what the pages say: every language has a file of its own under web/lang ---- */
-const LANGS = /*LANGS*/{};      // { tr: { name: 'Türkçe', w: { key: text, … } }, … }
+const LANGS = /*LANGS*/{};      // { tr: { name: 'Türkçe', w: { key: text, … } }, … }. Of the others only the name is here, their words come when they are wanted
 let LANG = 'en';
+/* The first of these that there are words for ("pt-PT", "en-US"). A language may have more names than one (tags), and there may be others that only begin like it (not). The PC does the same in src/lang.rs. */
+const fitting = (tag, l) => Math.max(0, ...(l || []).filter(x => tag === x || tag.startsWith(x + '-')).map(x => x.length));
+const tongueOf = tags => {
+  for (const x of tags.filter(Boolean)) {
+    const tag = String(x).toLowerCase(), is = LANGS[x] ? x : Object.keys(LANGS).find(k => fitting(tag, LANGS[k].tags || [k.toLowerCase()]) > fitting(tag, LANGS[k].not));
+    if (is) return is;
+  }
+  return 'en';
+};
+const speaks = l => !!(LANGS[l] && LANGS[l].w);
+/* Brings the words of a language. wordsFile() belongs to the page: it tells where they are. */
+const bringing = {};
+const bringWords = l => speaks(l) ? Promise.resolve() : bringing[l] || (bringing[l] = (async () => {
+  const r = await fetch(await wordsFile(l)); if (!r.ok) throw new Error(r.status); LANGS[l].w = await r.json();
+})().catch(e => { delete bringing[l]; throw e; }));
+/* The page changes into it: at once, or when its words are here. Until then it goes on in the one that it has. */
+let wantedL = '';
+function speak(l, then, more = 5) {
+  wantedL = l; const now = () => { LANG = l; document.documentElement.lang = l; };
+  if (speaks(l)) return now();
+  if (!speaks(LANG)) LANG = 'en';
+  bringWords(l).then(() => { if (wantedL === l) { now(); then(); } }, () => { if (more) setTimeout(() => { if (wantedL === l) speak(l, then, more - 1); }, 1500); });
+}
 /* Some texts are different on a tablet: those have a second one with "_t" behind the key. */
 let onTablet = false;
 /* Text in the current language. %1, %2 … are filled in. */
@@ -22,7 +45,7 @@ const pct = v => fmt('{"style":"percent"}').format(v / 100), dec = v => fmt('{"m
 const weight = n => {
   let i = 0;
   for (; n >= 1000 && i < 3; i++) n /= 1024;
-  return (i > 1 && n < 100 ? dec1(n) : dec(Math.round(n))) + '\u00a0' + (LANG === 'fr' ? ['o', 'Ko', 'Mo', 'Go'] : ['B', 'KB', 'MB', 'GB'])[i];
+  return (i > 1 && n < 100 ? dec1(n) : dec(Math.round(n))) + '\u00a0' + (LANGS[LANG].units || ['B', 'KB', 'MB', 'GB'])[i];
 };
 /* A text around a time of day. %1 is the time, %2 the time together with what has to change along with it: the Turkish ending
    ("23:41'de", "22:10'da") follows how the last number is read aloud, Czech and Spanish have two forms of "at". */
