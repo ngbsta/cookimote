@@ -79,7 +79,8 @@ impl Line {
         while left > 0 && !self.over.load(Relaxed) {
             left -= 1;
             let Some((mut c, word)) = make() else { return };
-            let seen = word == HERE || word == BUS;
+            let seen = word.starts_with(HERE);
+            crate::log::line("gamepad", &format!("a pad to play with: {}", if word.is_empty() { "it falls over" } else { &word }));
             if seen {
                 left = TRIES;
                 let to = c.stdin.take();
@@ -173,8 +174,8 @@ fn try_pads_once() {
     }
 }
 fn found(word: &str) {
-    let ok = word == HERE || word == BUS;
-    BY_BUS.store(word == BUS, Relaxed);
+    let ok = word.starts_with(HERE);
+    BY_BUS.store(word.starts_with(BUS), Relaxed);
     crate::log::line("gamepad", &if ok { format!("games can see a pad: {word}") } else { format!("games cannot see a pad: {}", if word.is_empty() { "it falls over" } else { word }) });
     KNOWN.store(if ok { 3 } else { 4 }, Relaxed);
     crate::gamepad::known();
@@ -204,6 +205,10 @@ pub fn helper(args: &[String]) -> bool {
 /// How many pads games can see.
 fn count() -> usize {
     (0..4).filter(|i| unsafe { XInputGetState(*i, &mut XINPUT_STATE::default()) } == 0).count()
+}
+/// Which of the four places have a pad. Many games listen to the first one only.
+fn places() -> String {
+    (0..4).filter(|i| unsafe { XInputGetState(*i, &mut XINPUT_STATE::default()) } == 0).map(|i| (i + 1).to_string()).collect::<Vec<_>>().join(" ")
 }
 /// Who shows it to games: Windows itself, or a driver that somebody has installed.
 enum Way {
@@ -285,7 +290,7 @@ fn run(bus: bool) -> windows::core::Result<()> {
         }
     };
     SAID.store(true, Relaxed);
-    println!("{}", if matches!(w, Way::Bus(_)) { BUS } else { HERE });
+    println!("{}, places taken: {}", if matches!(w, Way::Bus(_)) { BUS } else { HERE }, places());
     for l in std::io::stdin().lock().lines() {
         let Ok(l) = l else { break };
         let n: Vec<f64> = l.split(' ').filter_map(|x| x.parse().ok()).collect();
