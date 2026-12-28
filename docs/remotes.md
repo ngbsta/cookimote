@@ -108,7 +108,7 @@ asks before it does something: the word for that stands there, and a second tap 
 ## Trying it
 
 `cargo test` says if a remote names an icon or a key that does not exist, or a word that one language lacks. `tests/test_menu.py` presses every button of every remote on a pretend PC and looks at what arrives.
-On a real Windows `tests/windows/boards.py` does the same with a window that writes down its keys, and with the programs themselves where they can be installed.
+On a real Windows `tests/windows/remotes.py` does the same with a window that writes down its keys under the name of each program, and with IrfanView itself.
 
 ## Remotes made on a phone
 

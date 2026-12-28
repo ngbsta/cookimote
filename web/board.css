@@ -8,6 +8,7 @@
 #board>*{flex:none}#board>.fill{flex:1 0 auto}
 /* so many side by side as the PC says, and fewer where they would get too narrow for their words */
 .b-keys{--min:0px;display:grid;grid-template-columns:repeat(auto-fill,minmax(max(var(--min),(100% - (var(--n) - 1)*7px)/var(--n) - .01px),1fr));gap:7px}.b-keys[data-n="2"]{--min:96px}.b-keys[data-n="3"]{--min:86px}.b-keys[data-n="4"]{--min:54px}.b-keys.fill{grid-auto-rows:minmax(58px,1fr)}
+.b-keys.fill[data-n="2"]>:last-child:nth-child(odd){grid-column:1/-1}.b-keys.fill[data-n="4"]{grid-auto-rows:minmax(48px,1fr)}.b-keys.fill[data-n="4"]>.b-key{min-height:48px;font-size:19px}.b-keys.fill[data-n="4"]>.main{font-size:15.5px}
 .b-key{display:flex;align-items:center;justify-content:center;gap:4px 9px;min-width:0;min-height:50px;padding:5px 7px;border-radius:15px;background:var(--key);font-size:14.5px;line-height:1.2;font-weight:550;text-align:center;transition:background .12s;grid-column:span var(--span,1)}
 .b-key.pic{flex-direction:column}.b-keys:not(.fill):is([data-n="1"],[data-n="2"])>.pic{flex-direction:row}.b-key span{max-width:100%;overflow-wrap:break-word;hyphens:manual}
 .b-key.strong{background:var(--big);font-weight:600}.b-key.main{background:var(--milk-big);color:var(--ink);font-weight:650}.b-key.bad{background:var(--warn-bg);color:var(--warn)}
@@ -21,6 +22,10 @@
 #board>.b-note{flex:1 1 90px;min-height:90px}.b-note{overflow-y:auto;scrollbar-width:none;padding:4px 6px 8px;font-size:16px;line-height:1.45;color:var(--moon)}.b-note b{display:block;margin-bottom:5px;color:var(--milk);font-size:17px;line-height:1.3}.b-note p{white-space:pre-line;overflow-wrap:anywhere}
 .b-note.dot{position:relative;min-height:150px;border-radius:17px;background:var(--night);box-shadow:inset 0 0 0 1.5px var(--press);touch-action:none}.b-note.dot>*{visibility:hidden}.b-note.dot::after{content:attr(data-says);position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:16px}
 .b-key.large{min-height:min(136px,20vh);font-size:17px}.b-key.large .i{width:36px;height:36px}
+/* four directions: up, right, down, left and the middle */
+.b-ring{display:grid;place-items:center}.b-ring>div{--r:min(272px,70vw,42vh);position:relative;width:var(--r);height:var(--r);border-radius:50%;background:var(--big)}.b-ring .b-key{position:absolute;width:31%;height:31%;min-height:0;padding:0;border-radius:50%;background:none}
+.b-ring .b-key:nth-child(1){left:34.5%;top:1.5%}.b-ring .b-key:nth-child(2){right:1.5%;top:34.5%}.b-ring .b-key:nth-child(3){left:34.5%;bottom:1.5%}.b-ring .b-key:nth-child(4){left:1.5%;top:34.5%}.b-ring .b-key:nth-child(5){left:32%;top:32%;width:36%;height:36%;background:var(--milk-big);font-size:19px;font-weight:700}
+.b-ring .b-key:is(:active,.dn){background:var(--press)}.b-ring .b-key.main:is(:active,.dn){background:#fff}
 /* making a remote */
 .b-key.new{background:none;box-shadow:inset 0 0 0 1.5px var(--press)}#sheetb>.b-title{margin-top:16px}
 .mods{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:14px}.mods .btn{padding:0 4px}.kinds{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}.kinds .btn{flex:1 1 98px;min-width:0;min-height:44px;padding:0 4px;font-size:15px}#sheetb>.b-keys+.b-text{margin-top:10px}#sheetb>.b-title{margin-bottom:8px}

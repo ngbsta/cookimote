@@ -1,5 +1,5 @@
 """The menu and what is in it: favourites, the remotes, sending something to the PC. And the open windows, sleep, restart and shut down.  test_menu.py [parts…]"""
-import hashlib
+import glob, hashlib
 from common import *
 from client import Ws
 def windows(p,s,c,L,T):
@@ -79,9 +79,24 @@ def menu(p,s,c):
     open_(); p.tap('#sheetb [data-board=edit]'); p.wait(500); key=lambda: p.ev("[$('tmenu').textContent,$('tmenu').querySelector('use').getAttribute('href'),$('tmenu').classList.contains('on')]"); c('a remote opens in the place of the tab, and the menu is gone',p.ev('S.view')=='board' and not p.ev("app.classList.contains('sheet')")); c('… the button bears its name',key()==['Editing','#i-keys',True],key())
     c('… the keys of the touchpad are gone, the row that is always there is not',p.ev("[getComputedStyle($('keys')).display,getComputedStyle($('clicks')).display,$('besc').offsetHeight>40,$('vol').offsetHeight>40,$('bplay').offsetHeight>40]")==['none','none',True,True,True]); p.tap('#tabs [data-v=play]'); p.wait(300); c('in another tab it stays open, with its own picture on the button',p.ev('S.view')=='play' and key()==['Editing','#i-pen',False],key()); p.tap('#tmenu'); p.wait(300); c('… which leads back to it',p.ev('S.view')=='board' and not seen()); open_(); c('from the remote itself it opens the menu, where it is marked',seen() and p.ev("$$('#sheetb .tile.on').map(e=>e.textContent)")==['Editing']); p.tap('#sheetb [data-board=windows]'); p.wait(450); c('… and another one takes its place',key()[0]=='Windows')
     p.tap('#bx'); p.wait(250); c('the cross closes it, back to where it was opened from',p.ev('S.view')=='play' and key()==['Menu','#i-keys',False],(p.ev('S.view'),key())); p.ev("go('pad');openBoard('browser')"); p.wait(300); open_(); p.ev('backOut()'); p.wait(300); a=(seen(),p.ev('S.view')); p.ev('backOut()'); p.wait(200); c('Back: first the menu, then the remote',a==(False,'board') and p.ev('S.view')=='pad' and not p.ev('S.board'),a)
-    p.ev("openBoard('edit')"); p.wait(300); s.clear(); p.ev('drop();connect()'); p.until('live'); p.until("boards.said&&boards.said.id==='edit'"); p.g.reload(); p.on(); p.until("boards.said&&boards.said.id==='edit'"); c('after a break and after a sleep the remote is where it was',p.ev("S.view==='board'&&$$('#board .b-key').length")==6 and key()[0]=='Editing',key()); p.ev('closeBoard()')
+    p.ev("openBoard('edit')"); p.wait(300); s.clear(); p.ev('drop();connect()'); p.until('live'); p.until("boards.said&&boards.said.id==='edit'"); p.g.reload(); p.on(); p.until("boards.said&&boards.said.id==='edit'"); c('after a break and after a sleep the remote is where it was',p.ev("S.view==='board'&&$$('#board .b-key').length")==9 and key()[0]=='Editing',key()); p.ev('closeBoard()')
     # over the live screen
     p.ev("go('scr')"); p.wait(500); p.tap('#xmore'); p.wait(400); c('the live screen has the menu too',seen() and p.ev('S.view')=='scr'); p.tap('#sheetb [data-board=edit]'); p.wait(450); p.tap('#bx'); p.wait(400); c('… and a remote that was opened from there leads back',p.ev('S.view')=='scr'); p.ev("go('pad')"); p.wait(200)
+def every(p,s,c):
+    """Every button of every remote, for each of its programs: it is there if the program can do it, and something arrives."""
+    p.ev('closeSheet()'); bad=[]; n=0
+    for f in sorted(glob.glob(ROOT+'/remotes/*.json')):
+        b=json.load(open(f,encoding='utf-8')); rows=[x for r in b['shows'] if r.get('when')!='on' and r['row']!='field' for x in r.get('buttons',[])]
+        for pr in b.get('programs',[])+([dict(name='-',exe=['notepad'],does=b['does'])] if 'does' in b else []):
+            d=pr.get('does') or next(q for q in b['programs'] if q['name']==pr['like'])['does']; s.set(wins=[[31,pr['name'],(pr.get('title') or ['x'])[0],'exe='+(pr.get('exe') or ['chrome'])[0]]]); p.ev("i=>{closeBoard();openBoard(i)}",b['name']); p.wait(700)
+            on=p.ev("$$('#board [data-b]').map(x=>x.dataset.b)"); want=[x for x in rows if x['id'] in d]; bad+=[] if on==[x['id'] for x in want] else [(b['name'],pr['name'],on)]
+            for x in want:
+                i=x['id']; q=f"#board [data-b='{i}']"
+                if str(d[i])[0]=='@' or d[i] in (',prev',',next'): continue      # opens something on the phone, or goes to the player
+                s.clear(); finger(p,q); n+=1
+                if x.get('sure'): bad+=[(i,'did not ask')] if s.log() else []; p.tap(q); p.wait(50)
+                if not s.log(): bad.append((b['name'],pr['name'],i))
+    c('every button of every remote is where its program can do it, and does something',n>200 and not bad,(n,bad)); p.ev('closeBoard()')
 def goes(p,s,c):
     """Where the buttons go: to the right program and to no other."""
     W=lambda *l: s.set(wins=[list(x) for x in l]); C,E,N=[31,'Google Chrome','A - Google Chrome','exe=chrome'],[32,'Microsoft Edge','B - Edge','exe=msedge'],[33,'Notepad','list.txt','']; to=lambda: p.ev("$('bto').textContent"); front=lambda: [x['front'] for x in s.log() if isinstance(x,dict) and 'front' in x]
@@ -123,7 +138,7 @@ def power(p,s,c):
     w=Ws('127.0.0.1',s.port,s.key); c('other phone sees it too',w.info['power']['timer']==True); p.ev('closeSheet()'); p.wait(200); w.send('{"t":"power","do":"cancel"}'); p.wait(300); c('cancelled from another phone',p.ev('W')==None and p.ev("$('pwc').hidden")); c('closed sheet does not come back',not p.ev("app.classList.contains('sheet')"))
     w.send('{"t":"power","do":"timer","min":60}'); time.sleep(.2); s.win.send('{"t":"cancel"}'); p.wait(300); c('can be cancelled with the PC window open, program does not freeze',p.ev('W')==None and s.state.get('power')==None and Ws('127.0.0.1',s.port,s.key).info['t']=='ok',s.state.get('power')); w.send('p7,33'); time.sleep(.1); s.win.send('{"t":"ms"}'); time.sleep(.2); c('ms in the window is live',s.last.get('t')=='ms' and 33 in s.last['l'],s.last); w.close()
     c('no page errors',all('net::' in e or 'WebSocket' in e for e in p.errors),p.errors)
-PARTS=dict(menu=menu,old=old,goes=goes,favourites=favourites,text=text,files=files,windows=lambda p,s,c: windows(p,s,c,*OUT(p)[:2]),power=power)
+PARTS=dict(menu=menu,old=old,every=every,goes=goes,favourites=favourites,text=text,files=files,windows=lambda p,s,c: windows(p,s,c,*OUT(p)[:2]),power=power)
 def run(p,s,c):
     """All that does not need a PC of its own, for a phone that comes another way."""
     for n in ('menu','old','goes','favourites','text','files','windows'): PARTS[n](p,s,c)

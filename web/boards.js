@@ -95,7 +95,7 @@ function bindLaser(e, v) {
 function bindBoard(e, v) {
   bindList(e, v); bindSlides(e, v);
   const still = e.scrollHeight <= e.clientHeight + 1, all = v.rows.flatMap(r => r.buttons || []);
-  $$('.b-keys:not(.b-more *) [data-b]', e).forEach(x => {
+  $$('.b-keys:not(.b-more *) [data-b], .b-ring [data-b]', e).forEach(x => {
     const b = all.find(a => a.id === x.dataset.b), go = () => { act(boards.letter(b.id, b.v)); if (b.points) flip(); }; if (!b) return;
     if (b.opens) x.onclick = () => { buzz(); opens(b.opens); };
     else if (b.sure) twice(x, x.querySelector('span'), b.sure, go);

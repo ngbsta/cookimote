@@ -97,11 +97,11 @@ def crash(f):
 
 ALL = dict(clip=clip, tray=tray)
 if __name__ == '__main__':
-    sys.modules['pc'] = sys.modules['__main__']; import players, play; ALL.update(folders=play.folders, gamepad=play.gamepad, desk=players.desk, unknown=players.unknown, web=players.web, edge=players.edge, firefox=players.firefox, **{n: (lambda f, n=n: players.run(f, n)) for n in players.PLAYERS})
+    sys.modules['pc'] = sys.modules['__main__']; import players, play, remotes; ALL.update(remotes=remotes.remotes, real=remotes.real, folders=play.folders, gamepad=play.gamepad, desk=players.desk, unknown=players.unknown, web=players.web, edge=players.edge, firefox=players.firefox, **{n: (lambda f, n=n: players.run(f, n)) for n in players.PLAYERS})
     p, f = start('low' in only)
     try:
         for n, part in ALL.items():
-            if n in (only or ('clip', 'tray', 'folders', 'gamepad', 'desk', 'unknown')): print(f'-- {n}', flush=True); part(f)
+            if n in (only or ('clip', 'tray', 'folders', 'gamepad', 'remotes', 'real', 'desk', 'unknown')): print(f'-- {n}', flush=True); part(f)
         if 'crash' in only or not only: print('-- crash', flush=True); crash(f)
         if 'admin' in only or not only: p.kill(); time.sleep(1); print('-- admin', flush=True); p, f = start(True); admin(f)
     finally: p.kill(); subprocess.run(['taskkill', '/f', '/im', os.path.basename(exe)], capture_output=True)

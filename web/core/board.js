@@ -104,12 +104,18 @@ const buttonHtml = b => {
   ].join('');
   return `<button class="${kinds}" data-b="${esc(b.id)}"${more}>${b.icon ? icon(esc(b.icon), 23) : ''}<span>${esc(b.text)}</span></button>`;
 };
+const ringHtml = b => {
+  const kind = b.look === 'main' ? ' main' : '', face = b.icon ? icon(esc(b.icon), 34) : esc(b.text);
+  return `<button class="b-key${kind}" data-b="${esc(b.id)}" aria-label="${esc(b.text)}">${face}</button>`;
+};
 const meterHtml = m => `<div class="b-meter" data-m="${lively.length}"><small>${esc(m.text)}</small><b>${live_(pct(m.v))}</b><i></i></div>`;
 /* A field says itself what belongs into it. */
 const named = s => `placeholder="${esc(s)}" aria-label="${esc(s)}"`;
 const SEARCH = 'type="search" autocomplete="off" autocorrect="off" spellcheck="false"';
 const ROWS = {
   keys: r => `<div class="b-keys${r.fill ? ' fill' : ''}" style="--n:${+r.wide || 3}" data-n="${+r.wide || 3}">${r.buttons.map(buttonHtml).join('')}</div>`,
+  /* Four directions and what is in the middle, for a thumb that does not look. */
+  ring: r => `<div class="b-ring${r.fill ? ' fill' : ''}"><div>${r.buttons.map(ringHtml).join('')}</div></div>`,
   /* Something with a name, and with what can be done with it once it is open. A picture comes when it can be seen (data-pic). */
   list: r => `<div class="b-list" data-none="${esc(r.none || '')}">${r.items.map(itemHtml).join('') || `<p class="b-text">${esc(r.none || '')}</p>`}</div>`,
   search: r => `<label class="b-field">${icon('find', 20)}<input data-find ${named(r.text)} ${SEARCH}></label>`,
