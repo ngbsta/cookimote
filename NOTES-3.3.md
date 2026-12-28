@@ -395,3 +395,9 @@ A test job was blocked by the session's own rules: it fetches `LABSN/sound-ci-he
 
 ### Never tried on a real Windows
 PowerPoint, JRiver, brightness, a second monitor, keys of the film sites; the Xbox pad only with an ARM build on windows-11-arm, not on an x64 Windows 11. ViGEmBus not tried. YouTube has no speed button.
+
+### Build 29 (28 December, 13:35)
+Out as the pre-release 3.3.0 from `v3.3` (5f6249e), run 52286658531. Its setup was tried by the five jobs of the release on windows-latest: installs, the app starts, updates, is cancelled, is removed. In the first attempt `full-tr` was red with
+"it answers": the wizard stood still for 4.7 s on a slow machine that took 7.5 minutes; the second attempt, started from the owner's account, was green with the same program. Look at that time again when measuring the setup.
+Session tokens may not rerun jobs (403): push again instead. `tests/windows/wizard.ps1` line 51 used `$n`, which counts the pictures, so none were kept; mended in work-3.3, not run since.
+Downloads have grown: Setup 5.5 MB (3.2.1: 4.8), Portable 4.8 MB (3.8). His rule: not clearly more than 3.2. Look at what it is (`look.webp`, `preview.webp`, languages, remotes) and make it smaller, or say why not.
