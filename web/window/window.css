@@ -254,9 +254,12 @@ button.dev:focus-visible{outline-offset:-2px;border-radius:12px}
   #deep h2{font-size:26px}
 }
 /* a narrow window: two buttons beside three tabs, in every language */
-@media (max-width:719.98px){
+@media (max-width:760px){
   #tabs{gap:6px}
-  #tabs>div{gap:20px}
+  #tabs>div{gap:14px;flex:1 0 auto}
   #pc #tabs .lk{padding:0 11px;font-size:14px;white-space:nowrap}
   #pc #files .lk{padding:0 11px;font-size:14px}
+  /* … and where even that is too much, web/snug.js makes the letters smaller */
+  #pc,#land{grid-template-columns:minmax(0,1fr)}
+  #pc :is(#tabs,#files) .lk{flex:0 1 auto;min-width:0}
 }

@@ -37,4 +37,11 @@ new MutationObserver(l => {
   }
   all.forEach(snugOne);
 }).observe(document.documentElement, { childList: true, subtree: true });
+/* What was out of sight had no size. #app and #pc say by their classes what can be seen. */
+let snugDue = 0;
+const snugSoon = () => { snugDue = snugDue || requestAnimationFrame(() => { snugDue = 0; document.querySelectorAll('button:not([data-snug])').forEach(snugOne); }); };
+let snugWas = '';
+new MutationObserver(l => {
+  const e = l[0].target, is = [...e.classList].filter(c => /^(v-|tab-|sheet|whom|typing|adds|on$)/.test(c)).join(); if (is !== snugWas) { snugWas = is; snugSoon(); }
+}).observe(document.getElementById('app') || document.getElementById('pc') || document.body, { attributes: true, attributeFilter: ['class'] });
 document.fonts.addEventListener('loadingdone', snug); addEventListener('resize', snug);
