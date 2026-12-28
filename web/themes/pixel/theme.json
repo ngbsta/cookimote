@@ -1,5 +1,5 @@
 {
-  "name": {"cs": "Pixel", "de": "Pixel", "en": "Pixel", "es": "Píxel", "fr": "Pixel", "pl": "Piksel", "sk": "Pixel", "tr": "Piksel", "it": "Pixel", "pt-BR": "Pixel", "nl": "Pixel", "sv": "Pixel", "da": "Pixel", "nb": "Piksel", "fi": "Pikseli", "hu": "Pixel", "ro": "Pixel", "id": "Piksel", "el": "Πίξελ", "ru": "Пиксель", "uk": "Піксель", "ja": "ピクセル"},
+  "name": {"cs": "Pixel", "de": "Pixel", "en": "Pixel", "es": "Píxel", "fr": "Pixel", "pl": "Piksel", "sk": "Pixel", "tr": "Piksel", "it": "Pixel", "pt-BR": "Pixel", "nl": "Pixel", "sv": "Pixel", "da": "Pixel", "nb": "Piksel", "fi": "Pikseli", "hu": "Pixel", "ro": "Pixel", "id": "Piksel", "el": "Πίξελ", "ru": "Пиксель", "uk": "Піксель", "ja": "ピクセル", "ko": "픽셀", "zh-Hans": "像素"},
   "place": 3,
   "bar": "#120a28",
   "letters": {"Jersey 10": "jersey10.woff2", "Jersey 15": "jersey15.woff2", "Jersey 20": "jersey20.woff2"},
