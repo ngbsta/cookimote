@@ -34,11 +34,15 @@ if __name__ == '__main__':
         put(False)
         with sync_playwright() as pw:
             # by the address at home, with the link that people copy
-            press('Copy link'); u = subprocess.run(['powershell', '-NoProfile', '-Command', 'Get-Clipboard'], capture_output=True, text=True).stdout.strip(); h = Phone(pw); h.g.goto(u); check(f'{version}: a phone at home', h.until(IN, 25), (u[:40], h.text()[:300])); h.g.wait_for_timeout(1500); h.ev('closeSheet()')
+            press('Copy link'); u = subprocess.run(['powershell', '-NoProfile', '-Command', 'Get-Clipboard'], capture_output=True, text=True).stdout.strip(); h = Phone(pw); h.g.goto(u); asks = not version.startswith(('3.0', '3.1')); asks and press('Allow', sec=40); check(f'{version}: a phone at home', h.until(IN, 25), (u[:40], h.text()[:300])); h.g.wait_for_timeout(1500); h.ev('closeSheet()')
             # from the page on the internet
-            press('Remote access'); until(lambda: 'Ready.' in text(), 25)
-            if 'New device' not in text(): press('Remote access', None)
-            press('New device'); v = until(code, 15); f = Phone(pw); f.g.goto(v); n = f.until("(document.querySelector('.n') || {}).textContent", 25); until(lambda: n and n in text(), 15); press('Allow'); ok = f.until(IN, 40); check(f'{version}: a phone from the page on the internet', ok, f.text()[:300]); shot('1-older'); f.g.wait_for_timeout(2500); f.ev('closeSheet()')
+            # since 3.2 there is one link for home and away, and a phone that the PC does not find in its own house is asked about
+            if asks: press('Copy link'); v = subprocess.run(['powershell', '-NoProfile', '-Command', 'Get-Clipboard'], capture_output=True, text=True).stdout.strip()
+            else:
+                press('Remote access'); until(lambda: 'Ready.' in text(), 25)
+                if 'New device' not in text(): press('Remote access', None)
+                press('New device'); v = until(code, 15)
+            f = Phone(pw); f.g.goto(v); n = f.until("(document.querySelector('.n') || {}).textContent", 25); until(lambda: n and n in text(), 15); press('Allow'); ok = f.until(IN, 40); check(f'{version}: a phone from the page on the internet', ok, f.text()[:300]); shot('1-older'); f.g.wait_for_timeout(2500); f.ev('closeSheet()')
             was = kept(); names = sorted(x['name'] for x in was['devices']); print('      ', names, flush=True); check('two phones are on the list', len(names) >= 2, names)
             # this version
             put(True); shot('2-this'); back(f, 'the phone from the internet', this); back(h, 'the phone at home', this); check('the right-click menu has its row' if setup else 'without a setup nobody has a row in the right-click menu', row() == ('Send with Cookimote' if setup else None), row()); check('nobody was asked anything', 'Allow' not in text() and '#i=' not in f.g.url, text()[:300])
@@ -51,7 +55,7 @@ if __name__ == '__main__':
             # the same once more over itself, as somebody does who is not sure: nobody has to pair again
             put(True); back(f, 'installed over itself, the phone from the internet', this); back(h, 'installed over itself, the other phone', this); check('  … still the same phones, and nothing had to be kept aside', sorted(x['name'] for x in kept()['devices']) == names and not os.path.exists(os.path.join(d, 'settings.kept.json')), [x['name'] for x in kept()['devices']])
             # and back
-            put(False); shot('4-back'); back(f, 'back to the older one, the phone from the internet', version); back(h, 'back to the older one, the other phone', version); check('  … and the older one shows nothing strange', 'Remote access' in text(), text()[:400])
+            put(False); shot('4-back'); back(f, 'back to the older one, the phone from the internet', version); back(h, 'back to the older one, the other phone', version); check('  … and the older one shows nothing strange', asks or 'Remote access' in text(), text()[:400])
             if not setup: put(True); back(f, 'this version once more, the phone from the internet', this); back(h, 'this version once more, the other phone', this); check('  … still the same phones', sorted(x['name'] for x in kept()['devices']) == names, [x['name'] for x in kept()['devices']])
             f.b.close(); h.b.close()
     finally:

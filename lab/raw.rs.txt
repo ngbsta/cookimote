@@ -1,0 +1,14 @@
+use std::{thread::sleep, time::{Duration, Instant}, process::Command};
+use windows::{Gaming::Input::*, UI::Input::Preview::Injection::*, Win32::UI::Input::XboxController::*};
+fn all() -> Vec<(u32, u16, i16)> { (0..4).filter_map(|i| { let mut s = XINPUT_STATE::default(); (unsafe { XInputGetState(i, &mut s) } == 0).then_some((s.dwPacketNumber, s.Gamepad.wButtons.0, s.Gamepad.sThumbLX)) }).collect() }
+fn main() { let a: Vec<String> = std::env::args().collect(); if a[1] == "one" { return one(&a[2]); }
+    let me = &a[0]; let mode = &a[1]; let t = Instant::now();
+    for k in 0..28 { if t.elapsed().as_secs() > 420 { break; } let mut c = Command::new(me).args(["one", mode]).stdout(std::process::Stdio::piped()).spawn().unwrap(); let w = Instant::now(); let mut hung = ""; while c.try_wait().unwrap().is_none() { if w.elapsed().as_secs() > 19 { hung = "HUNG"; let _ = c.kill(); } sleep(Duration::from_millis(5)); } print!("{hung}"); let o = c.wait_with_output().unwrap(); let q = Instant::now(); while !all().is_empty() && q.elapsed().as_secs() < 10 { sleep(Duration::from_millis(5)); } println!("{:4} s  {k}: {} {} gone after {} ms", t.elapsed().as_secs(), String::from_utf8_lossy(&o.stdout).trim().replace('\n', " | "), if o.status.success() { "" } else { "CRASH" }, q.elapsed().as_millis()); if mode.contains('w') { sleep(Duration::from_secs(4)); } } }
+fn one(m: &str) { unsafe { let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED); }
+    let t = Instant::now(); let ms = || t.elapsed().as_millis(); let has = |c| m.contains(c); let mut old = vec![]; print!("before {:?} ", all().len()); if has('g') { let _ = Gamepad::Gamepads(); }
+    let mut i = InputInjector::TryCreate().unwrap(); let r = i.InitializeGamepadInjection(); print!("init {} {} ms ", r.is_ok(), ms()); let (mut seen, mut n, mut again) = (None, 0, 0);
+    loop { n += 1; let p = InjectedInputGamepadInfo::new().unwrap(); let x = if has('z') && seen.is_none() || has('a') && n % 2 == 0 { 0.0 } else { 0.25 }; let _ = p.SetLeftThumbstickX(x); if let Err(e) = i.InjectGamepadInput(&p) { print!("ERR {:x} ", e.code().0); }
+        sleep(Duration::from_millis(15)); let l = all(); if seen.is_none() && !l.is_empty() { seen = Some(ms()); } if l.iter().any(|x| x.2 > 8000) { println!("seen {seen:?} speaks {} ms", ms()); break; }
+        if has('i') && t.elapsed().as_secs() >= 2 * (again + 1) { again += 1; print!("[new injector] "); let j = InputInjector::TryCreate().unwrap(); let _ = j.InitializeGamepadInjection(); old.push(std::mem::replace(&mut i, j)); }
+        if t.elapsed().as_secs() >= if has('q') { 3 } else { 14 } { println!("seen {seen:?} MUTE {l:?}"); break; } }
+    let _ = i.InjectGamepadInput(&InjectedInputGamepadInfo::new().unwrap()); drop(old); drop(i); println!("dropped {}", ms()); std::process::exit(0); }
