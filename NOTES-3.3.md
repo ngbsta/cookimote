@@ -7,6 +7,24 @@ How the tests are run, and what GitHub's machines are like: `git show origin/wor
 `3` design v2, `4` everything he wrote later, `5` the rules that never change. The tools named here (`fast.sh`, `many.sh`, `words.py` ...) are in its folder `araclar`, set up by `kur.sh`. "Devam" now means his second prompt to that session. The old chat does not write to this branch any more.
 State: `v3.3` holds build 38, whose program is the same as here; since then only this file has changed. Builds 30 to 38 were made with [quick], without tests. The introduction service is online in its new form.
 
+## The owner's first prompt to the new session (2 January 2027): faults and wishes
+
+Order: 1 faults (medium), 2 gamepad (high), 3 small things (medium), 4 picture from PC to PC (high), 5 main window (high, three drafts and then stop). After that a pre-release, a short report, and wait for the second prompt. Not in 3.3: the Mac, the tutorial.
+
+**This machine.** `kur.sh` could not get its browser (cdn.playwright.dev is closed here). With the owner's yes Playwright is 1.63.0, which knows the Chromium that is there. `ip` needs `apt-get update` first. The Windows check needs `rustup component add rust-src`.
+
+### 1. Faults
+- **Do devices get lost when it is installed over itself? Not in any trial.** Real Windows, real setup (`updating.py`, run 53358651121): 3.1.0 to this, this over itself, and back: both phones stayed and nobody was asked. So the cause of his two `0 devices` is **not proven**. Reading found three ways in which it could happen, all closed now: the setup wrote
+  a new settings file with nothing but the language if it could not read the old one at that moment; a key that Windows did not open at that moment was thrown away for good; one that Windows did not cover was written down empty. Now it is tried again for 2 s, then a copy stays beside it (`settings.kept.json`) and the log has a line `settings`. If it ever happens again, that line says why.
+- **Player: the page by its name.** `src/sites.rs`: YouTube, Netflix, Prime Video, Hulu, HBO Max, Disney+, Twitch, Crunchyroll. The page stays known while another tab lies over it, but then none of its keys is offered. YouTube has speed, theater mode and miniplayer as buttons. HBO Max says in its help that it has no keys, so none are offered. Of Disney+, Twitch and
+  Crunchyroll no list of keys by their makers was found: C and F as before. Speed is the sign `<` or `>` by the key that writes it in the layout of that window (`input::sign`). **Not tried with a real page.** Pages cannot be opened from here; what the help pages say was read in search results.
+- **Slides: back and on before the show as well** (PowerPoint, LibreOffice; not Google Slides, where the arrows would move what is selected). PowerPoint itself is asked whether a show runs, so the view for the speaker and a show in a window count too. **Not tried with a real PowerPoint.**
+- **Browsers and the Xbox pad: nothing is wrong with the pad.** Windows 11 (ARM runner), ViGEmBus 1.22.0, `lab/browserpad.py`: with the browser really in front Chrome and Edge saw it 6 times out of 6, opened before or after the pad. With anything else in front (Windows' search, the question for a Microsoft account) they never saw it, while XInput did. They also wait for the first
+  button. To do in 2: say that in the settings of the pad.
+- ViGEmBus_1.22.0_x64_x86_arm64.exe: 6,278,576 bytes, SHA-256 89220A7865076B342892F98865F3499FB7C4CFD673159E89D352C360FD014C6A, signed by Nefarius Software Solutions e.U. (valid, with a time stamp), `/quiet /norestart` gives 0. On Windows Server it installs but no pad starts (800701e3), on Server 2022 it gives 1603: to be tried on windows-11-arm only.
+- **ResizeObserver** in the log of iPhones: two observers in `web/menu.js` changed sizes at once; they wait for the next picture now. Not seen on a real iPhone yet.
+- Tests run: cargo 93, computer (slides, sites), code, language 263, player 93, menu 120.
+
 ## Where it stands
 
 | Step | |
