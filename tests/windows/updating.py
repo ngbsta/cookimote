@@ -48,6 +48,8 @@ if __name__ == '__main__':
             now = kept(); check('the same phones, no more and no fewer', sorted(x['name'] for x in now['devices']) == names, [x['name'] for x in now['devices']]); check('language, theme and favourites as before', all(now[k] == was[k] for k in ('lang', 'skin', 'favs')), {k: now.get(k) for k in ('lang', 'skin', 'favs')})
             check('one copy runs', len(runs()) == 1, runs())
             if setup: check('one line in the list of apps, of this version', listed() == [this], listed())
+            # the same once more over itself, as somebody does who is not sure: nobody has to pair again
+            put(True); back(f, 'installed over itself, the phone from the internet', this); back(h, 'installed over itself, the other phone', this); check('  … still the same phones, and nothing had to be kept aside', sorted(x['name'] for x in kept()['devices']) == names and not os.path.exists(os.path.join(d, 'settings.kept.json')), [x['name'] for x in kept()['devices']])
             # and back
             put(False); shot('4-back'); back(f, 'back to the older one, the phone from the internet', version); back(h, 'back to the older one, the other phone', version); check('  … and the older one shows nothing strange', 'Remote access' in text(), text()[:400])
             if not setup: put(True); back(f, 'this version once more, the phone from the internet', this); back(h, 'this version once more, the other phone', this); check('  … still the same phones', sorted(x['name'] for x in kept()['devices']) == names, [x['name'] for x in kept()['devices']])

@@ -754,8 +754,11 @@ begin
   if LoadStringFromFile(Name, Raw) then begin
     S := UTF8Decode(Raw);      // the favourites in there may have names in any script
     if StringChangeEx(S, '"lang": ""', '"lang": "' + L + '"', True) = 0 then Exit;
-  end else
+  end else begin
+    // Something holds on to it right now. It must not be replaced: the paired devices are in there.
+    if FileExists(Name) then Exit;
     S := '{"lang":"' + L + '"}';
+  end;
   ForceDirectories(ExtractFileDir(Name));
   SaveStringToFile(Name, UTF8Encode(S), False);
 end;

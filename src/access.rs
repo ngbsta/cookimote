@@ -146,7 +146,7 @@ fn judge(p: &str, own: &[&str]) -> Result<(), &'static str> {
 pub fn load(dir: &Path) -> io::Result<Access> {
     let mut a: Access = match config::patient(|| std::fs::read(dir.join(FILE))) {
         Err(e) if e.kind() == io::ErrorKind::NotFound => Access::default(),
-        r => serde_json::from_slice(&r?).unwrap_or_default(),
+        r => config::understood(dir, FILE, &r?),
     };
     a.equip();
     Ok(a)

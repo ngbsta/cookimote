@@ -40,6 +40,7 @@ pub fn start(a: &App) {
     let text = format!("{} on {}, {} processors; {} devices", build(), plat::system(), std::thread::available_parallelism().map_or(0, |n| n.get()), c.devices.len());
     drop(c);
     line("start", &text);
+    crate::config::notes().iter().for_each(|n| line("settings", n));
 }
 pub fn line(about: &str, what: &str) {
     let mut l = LOG.get();

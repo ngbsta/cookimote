@@ -1,9 +1,10 @@
 //! Settings kept in the user's app data folder. Nothing is ever written next to the exe or on the desktop.
 use crate::devices::{self, Device, Shared};
-use crate::util::{clip, unix_ms};
+use crate::util::{clip, unix_ms, Lock};
 use serde::{Deserialize, Serialize};
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 
 #[derive(Clone, Serialize, Deserialize, PartialEq, Debug)]
 pub struct Fav {
@@ -101,6 +102,38 @@ pub fn write_as(dir: &Path, name: &str, text: &[u8]) -> std::io::Result<()> {
     patient(|| std::fs::rename(&tmp, dir.join(name)))
 }
 
+/// What went wrong while the files were read. The log begins later and asks for it then.
+static NOTES: Mutex<Vec<String>> = Mutex::new(Vec::new());
+pub fn notes() -> Vec<String> {
+    std::mem::take(&mut *NOTES.get())
+}
+/// What one of our files says. Windows may refuse to open the keys in it for a moment, above all right after it has started, so it is asked again.
+/// If it stays like that, or the file makes no sense, a copy is kept next to it: the file itself is about to be written anew without what could not be read.
+pub fn understood<T: serde::de::DeserializeOwned + Default>(dir: &Path, name: &str, b: &[u8]) -> T {
+    let keep = |why: String| {
+        let _ = std::fs::copy(dir.join(name), dir.join(name).with_extension("kept.json"));
+        NOTES.get().push(format!("{name}: {why}, a copy is kept"));
+    };
+    for turn in 1.. {
+        devices::closed();
+        match serde_json::from_slice::<T>(b) {
+            Err(e) => {
+                keep(format!("makes no sense ({e})"));
+                break;
+            }
+            Ok(v) => match devices::closed() {
+                0 => return v,
+                n if turn == 10 => {
+                    keep(format!("Windows does not open {n} of its keys"));
+                    return v;
+                }
+                _ => std::thread::sleep(std::time::Duration::from_millis(200)),
+            },
+        }
+    }
+    T::default()
+}
+
 impl Config {
     pub fn file(dir: &Path) -> PathBuf {
         dir.join("settings.json")
@@ -110,7 +143,12 @@ impl Config {
         match patient(|| read(dir)) {
             Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
             r => {
-                let mut c = r.ok().and_then(|b| serde_json::from_slice::<Config>(&b).ok()).unwrap_or_default().repaired();
+                let c: Config = r.map(|b| understood(dir, "settings.json", &b)).unwrap_or_default();
+                let listed = c.devices.len();
+                let mut c = c.repaired();
+                if c.devices.len() < listed {
+                    NOTES.get().push(format!("settings.json: {listed} devices are listed, {} can be used", c.devices.len()));
+                }
                 let (pcs, sign) = crate::mates::load(dir, &c.remote.own_key())?;
                 c.devices.extend(pcs);
                 c.sign = sign;
@@ -182,6 +220,22 @@ mod tests {
         assert!(c.shared.is_none() && c.lang.is_empty() && c.skin == "milk" && c.favs.len() == 1 && c.favs[0].name == "School");
         std::fs::write(Config::file(&d), "broken").unwrap();
         assert_eq!(Config::load(&d).unwrap().favs.len(), 3);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+    /// Keys that Windows does not open are not thrown away without a trace: a copy of the file stays, and the log says so.
+    #[test]
+    fn what_cannot_be_opened_is_kept_beside() {
+        let d = std::env::temp_dir().join(format!("cookimote-kept-{}", crate::util::hex(&crate::util::random::<4>())));
+        std::fs::create_dir_all(&d).unwrap();
+        let text = r#"{"lang":"tr","devices":[{"id":"a","name":"Phone","keys":[{"id":"k","key":"nobody opens this"}]}]}"#;
+        std::fs::write(Config::file(&d), text).unwrap();
+        let c = Config::load(&d).unwrap();
+        c.save(&d).unwrap();
+        assert!(c.devices.is_empty() && c.lang == "tr" && std::fs::read_to_string(d.join("settings.kept.json")).unwrap() == text);
+        let said = notes().join("; ");
+        assert!(said.contains("does not open 1 of its keys") && said.contains("1 devices are listed, 0 can be used"), "{said}");
+        std::fs::write(Config::file(&d), "broken").unwrap();
+        assert!(Config::load(&d).unwrap().lang.is_empty() && std::fs::read_to_string(d.join("settings.kept.json")).unwrap() == "broken");
         let _ = std::fs::remove_dir_all(&d);
     }
     /// Does something while another program holds on to the file for a moment.

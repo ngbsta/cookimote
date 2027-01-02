@@ -27,6 +27,10 @@ impl Secret {
 }
 impl Serialize for Secret {
     fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        // Windows refused to cover it when it was new: it may do so now. Otherwise this key would be gone with the next start.
+        if self.covered.is_empty() && !self.plain.is_empty() {
+            return s.serialize_str(&plat::seal(&self.plain));
+        }
         s.serialize_str(&self.covered)
     }
 }
@@ -34,8 +38,17 @@ impl<'a> Deserialize<'a> for Secret {
     /// Whatever Windows cannot open, because the file comes from another user or another PC, is empty and gets thrown out.
     fn deserialize<D: Deserializer<'a>>(d: D) -> Result<Self, D::Error> {
         let covered = String::deserialize(d)?;
-        Ok(Secret { plain: plat::unseal(&covered).unwrap_or_default(), covered })
+        let plain = plat::unseal(&covered);
+        if plain.is_none() && !covered.is_empty() {
+            CLOSED.set(CLOSED.get() + 1);
+        }
+        Ok(Secret { plain: plain.unwrap_or_default(), covered })
     }
+}
+thread_local! { static CLOSED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) } }
+/// How many keys Windows did not open for this thread since it was asked last.
+pub fn closed() -> usize {
+    CLOSED.take()
 }
 
 #[derive(Clone, Serialize, Deserialize)]

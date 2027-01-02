@@ -91,7 +91,7 @@ pub fn load(dir: &Path, own: &str) -> io::Result<(Vec<Device>, Option<[i32; 2]>)
         Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok((Vec::new(), None)),
         r => r?,
     };
-    let mut k: Kept = serde_json::from_slice(&b).unwrap_or_default();
+    let mut k: Kept = config::understood(dir, FILE, &b);
     if k.own != own {
         k.l.clear();
     }
