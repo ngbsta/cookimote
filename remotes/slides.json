@@ -15,6 +15,8 @@
         "startHere": "s,f5",
         "prev": ",pgup",
         "next": ",pgdn",
+        "prevOff": ",pgup",
+        "nextOff": ",pgdn",
         "black": ",b",
         "laser": "c,l",
         "stop": ",esc",
@@ -51,6 +53,8 @@
         "startHere": "s,f5",
         "prev": ",pgup",
         "next": ",pgdn",
+        "prevOff": ",pgup",
+        "nextOff": ",pgdn",
         "black": ",b",
         "stop": ",esc",
         "first": ",home",
@@ -78,6 +82,10 @@
     { "row": "keys", "wide": 1, "fill": true, "when": "off", "buttons": [
       { "id": "start", "icon": "slides", "look": "main" },
       { "id": "startHere", "icon": "play", "look": "strong" }
+    ] },
+    { "row": "keys", "wide": 3, "when": "off", "buttons": [
+      { "id": "prevOff", "text": "prev", "icon": "left", "look": "strong", "large": true },
+      { "id": "nextOff", "text": "next", "icon": "right", "look": "main", "span": 2, "large": true }
     ] },
     { "row": "keys", "wide": 3, "when": "on", "buttons": [
       { "id": "prev", "icon": "left", "look": "strong", "large": true },

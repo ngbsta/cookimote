@@ -305,7 +305,8 @@ impl Board {
     fn with_programs(&self, windows: &[Open], chosen: &str, lang: &str) -> Value {
         let w = Words::of(lang);
         let goes = self.goes(windows, chosen);
-        let at_it = matches!(goes, Goes::To(p, _) if p.is_at_it(windows));
+        // PowerPoint itself knows best: with the view for the speaker, or in a window, its slides look different from outside.
+        let at_it = matches!(goes, Goes::To(p, _) if p.is_at_it(windows) || (p.name == "PowerPoint" && crate::plat::slide().is_some()));
         let open: Vec<&str> = self.open(windows).iter().map(|x| x.0.name.as_str()).collect();
         let to = match goes {
             Goes::To(p, _) => p.name.clone(),
