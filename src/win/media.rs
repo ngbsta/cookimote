@@ -5,11 +5,11 @@ use super::players::{self, before_name, main_window, Card, Key, Look, Talk};
 use super::smtc::{self, Entry, Smtc};
 use super::sound::Sound;
 use super::{input, talk};
-use crate::sites::{site, Site};
+use crate::sites::{self, Page, Site, Tap};
 use crate::keys::tap;
 use crate::media::{Cmd, Pick, Program, Seen, Show, Tracks, Volume};
 use crate::title;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::time::{Duration, Instant};
 use windows::core::HSTRING;
 use windows::Win32::System::Com::{CoInitializeEx, CoTaskMemFree, COINIT_MULTITHREADED};
@@ -47,6 +47,8 @@ pub struct Desk {
     /// In which order they appeared, so that the list on the phone does not jump about.
     order: Vec<String>,
     heard: HashSet<String>,
+    /// For each browser the page that it plays from, as far as it is one that we know.
+    pages: HashMap<String, Page>,
 }
 
 /// Programs that Windows offers for films and songs.
@@ -88,6 +90,10 @@ fn press(w: &Win, k: Key) -> bool {
         Key::None => false,
         Key::Tap(m, n) => keys_for(w.hwnd(), || input::keys(&tap(m, n))),
         Key::Type(t) => keys_for(w.hwnd(), || input::text(t)),
+        Key::Sign(c) => {
+            let mut ok = false;
+            keys_for(w.hwnd(), || ok = input::sign(c)) && ok
+        }
     }
 }
 /// The key of a player for something that it offers no other way for.
@@ -104,14 +110,25 @@ fn key_for(card: &Card, c: &Cmd) -> Key {
 
 /// What a page takes, if it is one that we know: that counts for more than what most of them do.
 fn page_key(s: &Site, c: &Cmd) -> Option<Key> {
+    let of = |k: Option<Tap>| k.map_or(Key::None, |k| match crate::keys::vk(k.1) {
+        Some(_) => Key::Tap(k.0, k.1),
+        None => k.1.chars().next().map_or(Key::None, Key::Sign),
+    });
+    if let Cmd::Page(what) = c {
+        return Some(of(s.extra.iter().find(|e| e.0 == what).map(|e| e.1)));
+    }
+    if s.usual {
+        return None;
+    }
     let k = match c {
         Cmd::Subs(_) => s.subs,
         Cmd::Lang(_) => s.lang,
         Cmd::Next => s.next,
         Cmd::Intro => s.intro,
+        Cmd::Full => s.full,
         _ => return None,
     };
-    Some(k.map_or(Key::None, |k| Key::Tap(k.0, k.1)))
+    Some(of(k))
 }
 
 /// Whether a window belongs to something on Windows' list.
@@ -125,7 +142,7 @@ impl Desk {
         unsafe {
             let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
         }
-        Desk { list: Smtc::new(), sound: Sound::new(), windows: Windows::default(), wins: Vec::new(), open: Vec::new(), entries: Vec::new(), plain: Vec::new(), openers: None, order: Vec::new(), heard: HashSet::new() }
+        Desk { list: Smtc::new(), sound: Sound::new(), windows: Windows::default(), wins: Vec::new(), open: Vec::new(), entries: Vec::new(), plain: Vec::new(), openers: None, order: Vec::new(), heard: HashSet::new(), pages: HashMap::new() }
     }
 
     // ---- sound ----
@@ -162,6 +179,10 @@ impl Desk {
             on && !open.iter().any(|o| part(o) || (o.show.is_some() && fits(&e.id, &o.win)))
         }).collect();
         self.listen();
+        self.pages = self.entries.iter().filter(|e| players::by_listed(&e.id).is_some_and(|c| c.browser)).filter_map(|e| {
+            let titles: Vec<&str> = self.windows_of(&e.id).map(|w| w.title.as_str()).collect();
+            Some((e.id.clone(), sites::page(&e.title, &titles, self.pages.get(&e.id))?))
+        }).collect();
 
         let depth = |f: &dyn Fn(&Win) -> bool| self.wins.iter().find(|w| w.seen && f(w)).map_or(usize::MAX, |w| w.depth);
         let mut v: Vec<Seen> = Vec::new();
@@ -172,7 +193,8 @@ impl Desk {
         }
         for e in &self.entries {
             let card = players::by_listed(&e.id);
-            v.push(Seen { app: card.map_or_else(|| smtc::readable(&e.id), |c| c.name.into()), title: titled(card, &e.title), playing: e.playing, depth: depth(&|w| fits(&e.id, w)), first: e.first, id: e.id.clone() });
+            let page = self.pages.get(&e.id).map(|p| p.site.name.to_string());
+            v.push(Seen { app: page.unwrap_or_else(|| card.map_or_else(|| smtc::readable(&e.id), |c| c.name.into())), title: titled(card, &e.title), playing: e.playing, depth: depth(&|w| fits(&e.id, w)), first: e.first, id: e.id.clone() });
         }
         for p in &self.plain {
             v.push(Seen { id: p.id.clone(), app: p.name.clone(), title: title::shown(on_in(&p.win.title)), playing: p.playing, depth: depth(&|w| w.id == p.win.id), first: false });
@@ -260,8 +282,13 @@ impl Desk {
                 s.langs = if has(k.next_lang) { Tracks::Step { off: false } } else { Tracks::None };
                 s.full = has(k.full);
                 s.can_skip = !s.can_seek && has(k.back);
-                let title = self.window_of(id, &s.title).map(|w| w.title.clone()).unwrap_or_default();
-                if let Some(p) = card.filter(|c| c.browser).and_then(|_| site(&title)) {
+                // Another tab lies over the page: a key would end up there.
+                if self.pages.get(id).is_some_and(|p| p.window.is_none()) {
+                    (s.subs, s.langs, s.full, s.can_skip) = (Tracks::None, Tracks::None, false, false);
+                }
+                if let Some(p) = self.pages.get(id).filter(|p| p.window.is_some() && !p.site.usual).map(|p| p.site) {
+                    s.full = p.full.is_some();
+                    s.page = p.extra.iter().map(|e| e.0.into()).collect();
                     s.subs = if p.subs.is_none() { Tracks::None } else if p.more { Tracks::Step { off: false } } else { Tracks::Switch };
                     s.langs = if p.lang.is_some() { Tracks::Step { off: false } } else { Tracks::None };
                     s.can_next |= p.next.is_some();
@@ -274,6 +301,9 @@ impl Desk {
         Some(Show { title: title::shown(on_in(&p.win.title)), playing: p.playing, rate: 1.0, can_skip: true, ..Default::default() })
     }
 
+    fn windows_of<'a>(&'a self, id: &'a str) -> impl Iterator<Item = &'a Win> {
+        self.wins.iter().filter(move |w| main_window(w) && fits(id, w))
+    }
     /// The window that shows it: a browser can have several.
     fn window_of(&self, id: &str, title: &str) -> Option<&Win> {
         let mine = || self.wins.iter().filter(|w| main_window(w) && fits(id, w));
@@ -302,7 +332,10 @@ impl Desk {
             }
             // Its own key instead, in the window that shows it.
             let (Some(card), Some(w)) = (players::by_listed(id), self.window_of(id, &e.title)) else { return false };
-            let page = if card.browser { site(&w.title).and_then(|s| page_key(s, c)) } else { None };
+            let Some(p) = self.pages.get(id) else { return press(w, key_for(card, c)) };
+            // Only where it can be seen, or the key would go to another page.
+            let Some(w) = p.window.and_then(|i| self.windows_of(id).nth(i)) else { return false };
+            let page = page_key(p.site, c);
             return press(w, page.unwrap_or_else(|| key_for(card, c)));
         }
         let Some(p) = self.plain.iter_mut().find(|p| p.id == id) else { return false };

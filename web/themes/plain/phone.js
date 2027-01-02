@@ -14,7 +14,7 @@ const up = () => app.classList.contains('sheet'), wide = matchMedia('(orientatio
    { id, make, ready, gone, y }: what sheet() got, and how far it was scrolled. The first one has no way back, as the cookie is enough there; nor has one that was opened from the menu. */
 let trail = [], from = 0, quiet = false, waiting = 0, counting = false;
 const IN = ['play', 'board'];      // what stands in the panel itself, and not on a page in it
-const at = id => up() && trail.length > 0 && trail[trail.length - 1].id === id, LISTS = ['more', 'track', 'outs', 'sources'];      // these take the place of the cover
+const at = id => up() && trail.length > 0 && trail[trail.length - 1].id === id, LISTS = ['more', 'track', 'outs', 'sources', 'speed'];      // these take the place of the cover
 const boxOf = p => p.inside ? list : $('sheetb');
 const listed = is => { $('v-play').classList.toggle('listed', is); more.classList.toggle('on', is); more.setAttribute('aria-expanded', is); if (!is) list.textContent = ''; };
 /* The panel grows, or gets smaller, from where its edge was. */
@@ -86,7 +86,7 @@ const then = f => () => { buzz(); f(); }, page_ = (id, make, ready = bind) => th
 const GO = {
   play: then(() => go('play')), scr: then(() => go('scr')), pad: then(() => { closeSheet(); go('pad'); }), power: then(() => powerSheet()), settings: then(() => settings()),
   dial: page_('dial', () => `<div id="pwbox"></div>${title(t('pick'))}${dialHtml()}<div class="eats">${eatHtml('timer', '', 'hold')}</div>`, bindPower), hands: page_('hands', () => title(say('hands')) + HANDS().map(([a, b]) => `<div class="r"><span>${esc(a)}</span><em>${esc(b)}</em></div>`).join('')), rest: page_('rest', restHtml, b => { bindSets(b); if (live) { counting = true; ask({ t: 'devs' }); } }),
-  sub: () => askSub('sub'), lang: () => askSub('lang'), rate: () => turnRate(), mix: () => turnMix(), loop: () => turnLoop(), prev: then(() => act('Pprev')), next: then(() => act('Pnext')), b10: then(() => skip(-10000)), f10: then(() => skip(10000)), outs: () => askOuts(), sources: () => askSource(),
+  sub: () => askSub('sub'), lang: () => askSub('lang'), rate: () => turnRate(), speed: () => askSpeed(), wide: then(() => onPage('wide')), mini: then(() => onPage('mini')), mix: () => turnMix(), loop: () => turnLoop(), prev: then(() => act('Pprev')), next: then(() => act('Pnext')), b10: then(() => skip(-10000)), f10: then(() => skip(10000)), outs: () => askOuts(), sources: () => askSource(),
   conn: page_('conn', () => title(info.pc) + places().map((p, i) => `<button class="r" data-pc="${i}">${icon('pc', 25)}<span>${esc(sayPc(p))}</span></button>`).join('') + row('cut', t('cutOff'), '', 'x'), b => { bind(b); const l = places(); $$('[data-pc]', b).forEach(e => { e.onclick = then(() => { closeSheet(); way.to(l[e.dataset.pc].id); }); }); }), cut: then(() => { closeSheet(); hangUp(); }),
 };
 function bind(b) { $$('[data-go]', b).forEach(e => { e.onclick = () => { GO[e.dataset.go](); if (e.closest('#p-list')) moreNow(); }; }); }
@@ -125,7 +125,7 @@ $('veil').addEventListener('touchstart', e => { if (LAY !== layout) return; e.pr
 const MUSIC = /spotify|apple ?music|itunes|aimp|foobar|winamp|musicbee|tidal|deezer|mediamonkey|amazon ?music|youtube ?music|groove|strawberry|clementine/i, isSong = () => !!P && (!!P.album || MUSIC.test(P.app || ''));
 function moreHtml_() {
   const l = [], add = (is, ...a) => { if (is) l.push(row(...a)); }, yes = v => say(v ? 'on' : 'off'), s = P && P.subs, g = P && P.langs, now_ = v => v && v.l ? (v.i < 0 ? say('off') : trackName(v.l[v.i] || '', v.i)) : '';
-  const words = () => { add(P ? s : web, 'sub', t('ccL'), now_(s)); add(g, 'lang', t('langT'), now_(g)); add(P && P.rates, 'rate', t('rate'), P && dec(P.rate) + '×'); }, turns = () => { add(P && P.mix !== null, 'mix', t('mix'), P && yes(P.mix)); add(P && P.loop !== null, 'loop', t('loop'), P && say({ 0: 'off', 1: 'one', 2: 'every' }[P.loop] || 'off')); };
+  const words = () => { add(P ? s : web, 'sub', t('ccL'), now_(s)); add(g, 'lang', t('langT'), now_(g)); add(P && P.rates, 'rate', t('rate'), P && dec(P.rate) + '×'); add(has('faster'), 'speed', t('rate')); add(has('wide'), 'wide', t('pgWide')); add(has('mini'), 'mini', t('pgMini')); }, turns = () => { add(P && P.mix !== null, 'mix', t('mix'), P && yes(P.mix)); add(P && P.loop !== null, 'loop', t('loop'), P && say({ 0: 'off', 1: 'one', 2: 'every' }[P.loop] || 'off')); };
   if (isSong()) { turns(); add(P.seek || P.skip, 'b10', t('b10')); add(P.seek || P.skip, 'f10', t('f10')); words(); }
   else { words(); add(P ? P.prev : web, 'prev', t('prev')); add(P ? P.next : web, 'next', t('next')); turns(); }
   add(true, 'outs', t('outNo'), outName(V.d)); add(P && P.list.length > 1, 'sources', t('play'), P && P.app); return l.join('');

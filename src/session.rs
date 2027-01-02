@@ -509,6 +509,7 @@ impl Session {
                     "rate" => Cmd::Rate(n.clamp(0.25, 4.0)),
                     "full" => Cmd::Full,
                     "intro" => Cmd::Intro,
+                    "page" => Cmd::Page(x.to_string()),
                     "sub" | "lang" => match Pick::read(x) {
                         Some(p) if c == "sub" => Cmd::Subs(p),
                         Some(p) => Cmd::Lang(p),

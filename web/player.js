@@ -4,6 +4,9 @@ let P = null, web = true, pAt = 0, scrub = null, showTotal = store.get('total', 
 const clock = ms => { const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
 const playPos = () => !P ? 0 : clamp(P.pos + (P.play ? (now() - pAt) * P.rate : 0), 0, P.dur || 0);
 
+/* Something that only the page in the browser has. */
+const has = k => !!(P && P.page && P.page.includes(k)), onPage = k => { buzz(); act('Ppage,' + k); };
+
 /* Who it is by. The program is named here where no button beside it says so. */
 function showBy() {
   if (!P) return; const same = (P.album || '').toLowerCase() === (P.title || '').toLowerCase();
@@ -14,6 +17,7 @@ on.now = v => {
   app.classList.toggle('idle', !P);
   $('bplay').innerHTML = icon(P && P.play ? 'pause' : 'play', 32);
   $('bsub').hidden = !(P ? P.subs || P.langs : web); $('bfull').hidden = !(P ? P.full : web); $('bintro').hidden = !(P && P.intro);
+  $('bspeed').hidden = !has('faster'); $('bwide').hidden = !has('wide'); $('bmini').hidden = !has('mini');
   $('bb10').disabled = $('bf10').disabled = !(P ? P.seek || P.skip : web);
   if (!P) { cover(''); ['bmix', 'bloop', 'brate'].forEach(k => { $(k).hidden = true; }); few(); trackSheet(true); $('bprev').disabled = $('bnext').disabled = false; return; }
   $('ttl').textContent = P.title || P.app || t('unknown');
@@ -105,6 +109,10 @@ $('srcb').addEventListener('click', askSource);
 const askSub = only => { buzz(); if (P && ((P.langs && only !== 'sub') || (P.subs && (P.subs.step || P.subs.l)))) trackSheet(false, only); else act('Psub,t'); };
 press($('bsub'), () => askSub());
 press($('bintro'), () => { buzz(); act('Pintro'); });
+press($('bwide'), () => onPage('wide')); press($('bmini'), () => onPage('mini'));
+/* The page does not say how fast it is, it only goes a step up or down. */
+const askSpeed = () => { buzz(); sheet(() => `<h2>${esc(t('rate'))}</h2><div class="two"><button class="btn" data-n="slower">${esc(t('pgSlower'))}</button><button class="btn" data-n="faster">${esc(t('pgFaster'))}</button></div>`, b => $$('.btn', b).forEach(x => { x.onclick = () => onPage(x.dataset.n); }), null, 'speed'); };
+press($('bspeed'), askSpeed);
 press($('bfull'), () => { buzz(); act('Pfull'); });
 /* "tur<tab>Forced": a player that knows the language only as a code leaves its name to us. */
 function trackName(n, i) {

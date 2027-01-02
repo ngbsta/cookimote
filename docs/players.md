@@ -16,7 +16,8 @@ How Cookimote controls whatever is playing on the PC, and how to teach it a new 
 Nothing is looked at while no phone is connected.
 
 Pages for films (`src/sites.rs`) are a case of their own: the browser is on Windows' list, but only the page knows subtitles or the button that skips the intro. Each page has the keys that it has written down
-itself, and only those are offered. A page that is not on the list gets `C` and `F`, as most of them have.
+itself, and only those are offered. A page that is not on the list gets `C` and `F`, as most of them have, and so does one whose makers have written down nothing (`usual`).
+The phone shows the name of the page instead of that of the browser. While another tab lies over it the name stays, but its keys are not offered: they would end up in that other tab.
 
 ## Rules
 

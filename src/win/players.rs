@@ -12,6 +12,8 @@ pub enum Key {
     Tap(&'static str, &'static str),
     /// A character, wherever it is on the keyboard.
     Type(&'static str),
+    /// A character as well, but by the key that writes it in this layout: pages look at the key.
+    Sign(char),
 }
 
 #[derive(Clone, Copy)]

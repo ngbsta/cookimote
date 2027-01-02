@@ -227,7 +227,7 @@ The first letter says what it is; numbers are written as decimals.
 | `pN,MS` | is anybody there? The PC sends the same back at once. MS is how long that took last. |
 | `fID` | this picture is on the phone's screen now |
 | `VN`, `Vm` | volume of the PC 0…100, sound off or on |
-| `Pplay` `Pnext` `Pprev` `Pfull` `Pintro` | the player. The last one skips the intro of an episode, on the pages that can do that |
+| `Pplay` `Pnext` `Pprev` `Pfull` `Pintro` `Ppage,X` | the player. `Pintro` skips the intro of an episode, on the pages that can do that. X: one of those that `now` names in `page` |
 | `Pseek,MS` `Pskip,MS` `Prate,X` | go to a place, on or back, speed 0.25…4 |
 | `Pmix,0\|1` `Ploop,0\|1\|2` | in any order; again: not, one, all |
 | `Psub,X` `Plang,X` | subtitles and language: a number from the list, `n` for the next, `-1` for none, `t` for on and off |
@@ -272,7 +272,7 @@ comes back by itself, `""`, once somebody has signed in, `ask`, or not at all, `
 | --- | --- |
 | `cX,Y,SHAPE`, `c`, `ch` | where the pointer is (0…10000) and which shape it has; not on this monitor; hidden on purpose, as in a film |
 | `{"t":"shape","id","w","h","x","y","d"}` | a new shape: size, the point that counts, base64 of RGBA |
-| `{"t":"now","on":true, …}` | what is playing: `src`, `app`, `title`, `by`, `album`, `play`, `pos` and `dur` in ms, `rate`; what it can do: `seek`, `skip`, `next`, `prev`, `rates`, `full`, `intro`; `mix`, `loop` (null if not); `subs` and `langs` (null, `{"off"}`, `{"step","off"}` or `{"l":[names],"i":N,"off"}`); `art` the path of a picture or `""`; `hint`; `list` of all players `[[id,app,title]…]` |
+| `{"t":"now","on":true, …}` | what is playing: `src`, `app`, `title`, `by`, `album`, `play`, `pos` and `dur` in ms, `rate`; what it can do: `seek`, `skip`, `next`, `prev`, `rates`, `full`, `intro`; `page`, what only the page in the browser has (`slower`, `faster`, `wide`, `mini`); `mix`, `loop` (null if not); `subs` and `langs` (null, `{"off"}`, `{"step","off"}` or `{"l":[names],"i":N,"off"}`); `art` the path of a picture or `""`; `hint`; `list` of all players `[[id,app,title]…]` |
 | `{"t":"now","on":false,"web":BOOL}` | nothing; `web`: a browser is in front, and the keys of video sites go there |
 | `{"t":"vol","v":N,"m":BOOL,"d":DEVICE}` | volume; `v` null if there is no output |
 | `{"t":"outs","l":[[id,name]…],"cur":ID,"apps":[[id,name,volume 0…100,sound off]…]}`, `{"t":"outbad"}` | outputs and programs with sound; a change did not work |

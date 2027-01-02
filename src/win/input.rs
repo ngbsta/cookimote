@@ -133,6 +133,20 @@ pub fn keyboard() -> String {
         n => format!("{n:04x}"),
     }
 }
+/// Presses the key that writes this, with Shift if it takes that. False if this keyboard has none for it, or only with AltGr.
+pub fn sign(c: char) -> bool {
+    let mut b = [0u16; 2];
+    let [u] = c.encode_utf16(&mut b) else { return false };
+    let k = unsafe { VkKeyScanExW(*u, typed_into()) };
+    let (vk, with) = (k as u16 & 0xff, (k as u16) >> 8);
+    if k == -1 || with > 1 {
+        return false;
+    }
+    let shift = (VK_SHIFT.0, with == 1);
+    let all = [(shift.0, true), (vk, true), (vk, false), (shift.0, false)];
+    keys(if shift.1 { &all } else { &all[1..3] });
+    true
+}
 /// A key of a real keyboard goes down or comes up.
 pub fn press(k: keys::Key, down: bool) {
     let second = k.place & 0xff00 == keys::SECOND;
