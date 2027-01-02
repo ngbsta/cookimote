@@ -3,6 +3,10 @@
 The order of work and every rule stand in the instructions of 26 December 2026 (a file that is not in the repository). The design is a page that is not in the repository either.
 How the tests are run, and what GitHub's machines are like: `git show origin/work-3.2:NOTES-3.2.md`.
 
+**Hand-over, 2 January 2027.** The work moves from the chat in which 3.3 was written to a new session of Claude Code. Whatever this file calls "the prompt", "the chat", "his instructions" or "design v1 / v2" is in a package that the owner gives to the new session, never in the repository: `talimatlar/1` the prompt of 26 December (18 parts), `2` design v1,
+`3` design v2, `4` everything he wrote later, `5` the rules that never change. The tools named here (`fast.sh`, `many.sh`, `words.py` ...) are in its folder `araclar`, set up by `kur.sh`. "Devam" now means his second prompt to that session. The old chat does not write to this branch any more.
+State: `v3.3` holds build 38, whose program is the same as here; since then only this file has changed. Builds 30 to 38 were made with [quick], without tests. The introduction service is online in its new form.
+
 ## Where it stands
 
 | Step | |
