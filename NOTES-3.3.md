@@ -478,3 +478,49 @@ By the owner's word he ran `signal.yml` himself on `work-3.3` (run 52324336698, 
 - **Not wanted** (22:26): "Smallest turn" beginning at 0, "this is the middle", and taking the tremble out of tilting. Leave tilting as it is in build 38, apart from the page that must not turn and the missing tests and layout checks.
 9. **The sticks of the gamepad come to the thumb** (29 December, 14:49, only written down). Where the thumb first touches is the middle of the stick; the cookie moves there and goes back when it is let go. Reason in his words: while playing it is not easy to keep hold of a stick that cannot be felt. To settle: a zone on each side that no button is in (not over
    the D-pad, A B X Y, the shoulders), what happens near the edge of the glass, whether the middle follows when the thumb goes further than the rim, a short tap is still L3/R3 and tap-then-drag still holds it, tilting goes on until a thumb is there. For both kinds (keys and Xbox), four themes, the smallest phone, with the larger LB, RB, LT and RT at once.
+   Stays a note: he asked for it at once, then wrote "stop, only add to the notes" (2 January). Read meanwhile: the place of the first touch already counts as the middle (`down` in `web/core/gamepad.js`). What is missing is the area: a stick is only taken within its circle and 18 points, and the cookie moves by 26 at most. A free zone must not turn
+   a near miss of LB, RB, LT, RT into a tap on a stick (L3/R3), so those get their wider edge in the same piece of work.
+10. **Sending a file: ask whom it is for** (2 January 2027, only written down). In his words: with more than two connections from the PC it has to ask which one. Read in the code, not tried: `candidates()` in `src/send.rs` does ask as soon as more than one device comes into question, but phones that are not connected are left out while another one is,
+   and then the file goes to the only candidate without a word. To do: first find the case in which he was not asked (two phones; phone and PC; two PCs; dropped on the window, "Send with Cookimote", the button; a question left open; a file dropped on the window with another PC's screen, which goes to that PC on purpose). Then: two or more
+   possible receivers always means a question, with name, icon and "connected" or "offline" for each, the last one used first, several files one question, Esc sends nothing. Exactly one: no question, but it says to whom it went. A test for each case.
+
+### Prompt: the main window, designed again (2 January 2027, asked for by the owner; nothing begun)
+
+**Before anything else.** List the steps below with the effort each needs, and stop for a change of effort when it differs (he sets it himself, to save quota). Load the skill `anthropic-skills:frontend-design` and follow its two passes: a plan, held against this brief, and only then code. Use any other skill for design that the session has and that fits.
+Read this part, his design v2 (in the chat) and the code as it is then; do not work from memory.
+
+**What he said.** The main screen looks cramped. Make it wider, for instance, or look for a better version of the design.
+
+**What it is for.** The one window of Cookimote on Windows 11. Somebody opens it for a few seconds to do one of four things: let a phone or PC in, get onto another PC, send a file, or see who is connected. Each of these must be found at a glance, by people who know nothing about computers, in 24 languages.
+
+**What is wrong today** (his picture of 2 January, 900 x 700, Milk, in English, nobody connected):
+- The heading nearly touches the two cards, and the cards nearly touch each other. The upper half is full to the edge.
+- The lower half is nearly empty, above all under Files. Space is there, but in the wrong place.
+- "No device connected" is the largest thing in the window and the least useful. Code, number, password, two fields and a button compete under it.
+- The left card holds four things of equal weight. In the right one there is a hole between the button and its sentence.
+- Once devices are paired, the cards for adding one still take the best place, although they are rarely needed then, and the list of devices lies at the bottom.
+
+**What has to come of it**
+1. Room: one scale of distances, used everywhere (for instance 8, 16, 24, 40), at least 24 inside a card and 32 between groups. Try a wider window (about 1040 to 1120 x 720), but it has to fit on 1366 x 768 and on 1920 x 1080 at 150 %, where about 1280 x 680 is left. If it can be resized, its smallest size still works.
+2. Order by what is needed: with nobody paired, adding a device is the main thing. With devices, they are the main thing, each with its state and its one action (Connect, Send file), and adding one becomes a smaller place or a button.
+3. One thing to remember it by: the cookie, the hill and the night sky belong to Cookimote. Keep what gives it its face, and keep the rest quiet. No row of equal cards, no decoration without a purpose, no small capitals above headings.
+4. All of today's functions stay, in every state: number and password (show, change, **copy for both, see 7**), QR code, six digits while there is no number, password off, adding a PC, devices and their menu, removing with its confirmation, files and progress, **the question whom a file is for, see 10**, shared folders, settings, no internet, messages.
+5. Texts stay as they are unless the new order makes one wrong or needless. A new one goes into all 24 languages.
+6. Milk, Oven and Pixel in their own materials with the same arrangement; Plain may have its own. The same quality in all four.
+
+**How to go about it**
+1. Pictures of the window as it is: every state, four themes, 100, 150 and 200 %. Measure the distances. That is the "before".
+2. A short look at how others solve the same: AnyDesk, RustDesk, TeamViewer, Parsec, Windows' own Phone Link, and Microsoft's advice on spacing for Windows 11. Write down what is worth taking and why. Copy no look, no icon and no text.
+3. **Three drafts that differ in arrangement, not only in distances**, each as a picture in Milk, in Turkish, in three states: nobody paired, three devices with one connected, a file waiting for the answer whom it is for. One of them is today's arrangement with enough room. Two sentences for each: what gets better, what it costs. Say which one you would take.
+4. **Stop and let him choose.** No code for the window before that. Nothing of this needs GitHub's machines.
+5. Build the chosen one in Milk, look at it, take one thing away, then the other themes.
+
+**Limits.** HTML and CSS in `web/window`, no new library, nothing from the net. The phone stays as it is. Opening the window must not get slower, memory not larger. Moving code and changing the design are separate commits. English in the repository; no number, password or name of his in any picture. Where design v2 and this part disagree, this part is newer; what this part
+does not mention stays as in v2.
+
+**It is done when**
+- nothing touches, is cut off or overlaps in any state, in four themes, 24 languages and the longest text, at 100, 150 and 200 %, at the smallest and the usual size (`test_window`, `test_far`, `test_skins`, `test_language`);
+- contrast is at least 4.5, everything can be reached by keyboard with a visible focus, Reduce Motion is heeded;
+- a phone reads the QR code from the window at every size and in every theme;
+- each of the four purposes above is reached with one click or none from an open window;
+- he has seen before and after side by side and says it is good; then README and docs get new pictures.
